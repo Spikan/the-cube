@@ -767,13 +767,6 @@ impl CubeGame {
                 false
             }
         });
-        self.world
-            .fx.afterimages
-            .retain_mut(|a| if a.2 > 1 { a.2 -= 1; true } else { false });
-        self.world
-            .fx.shockwaves
-            .retain_mut(|s| if s.2 > 1 { s.2 -= 1; true } else { false });
-
         self.check_room_clear_and_boss_unlock();
 
         let track = self.current_music_track();
@@ -918,6 +911,14 @@ impl CubeGame {
             }
         }
         self.world.fx.particles = keep;
+        self.world
+            .fx
+            .afterimages
+            .retain_mut(|a| if a.2 > 1 { a.2 -= 1; true } else { false });
+        self.world
+            .fx
+            .shockwaves
+            .retain_mut(|s| if s.2 > 1 { s.2 -= 1; true } else { false });
     }
 
     #[cfg(debug_assertions)]
