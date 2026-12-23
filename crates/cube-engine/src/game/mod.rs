@@ -295,7 +295,12 @@ impl CubeGame {
             match room.key {
                 "silent_narthex" => Some(("enter:silent_narthex", 17u8)),
                 "belfry_shaft" => Some(("enter:belfry_shaft", 18u8)),
+                "bell_rope_nave" => Some(("enter:bell_rope_nave", 24u8)),
+                "soot_cistern" => Some(("enter:soot_cistern", 25u8)),
                 "kiln_threshold" => Some(("enter:kiln_threshold", 20u8)),
+                "cooling_flue" => Some(("enter:cooling_flue", 26u8)),
+                "prism_cloister" => Some(("enter:prism_cloister", 27u8)),
+                "ember_gauntlet" => Some(("enter:ember_gauntlet", 28u8)),
                 _ => None,
             }
         } else {
@@ -361,6 +366,7 @@ impl CubeGame {
             self.world
                 .fx.banner
                 .push_or_replace(item.name().into(), item.desc().into(), item.color(), 165);
+            self.trigger_radio_bark("relic_get", Some(29));
         }
         self.spawn_burst(self.world.player.px, self.world.player.py - 12.0, item.color(), 22);
         self.sync_save();

@@ -38,7 +38,13 @@
   "radio_barks": {
     "enter:silent_narthex": ["ashton", "...Hello? Wait—is yours stuck ON? Oh no. I can hear literally everything you say."],
     "enter:belfry_shaft": ["ashton", "Tall shaft ahead. There's a cold Font down-left if you start melting."],
+    "enter:bell_rope_nave": ["ashton", "Half the bells in there are rusted loose. Oh, great, you're aiming at them."],
+    "enter:soot_cistern": ["ashton", "Hear that dripping? That's the cooling engine. Stop splashing in it."],
     "enter:kiln_threshold": ["ashton", "Heat's spiking through the stone. Big warden behind that arch. Stay sharp."],
+    "enter:cooling_flue": ["ashton", "Wait—you actually beat the Warden? Don't gloat. That flue drops straight down."],
+    "enter:prism_cloister": ["ashton", "Where did you go? The skylight wing? Those mirrors aren't toys, Cube."],
+    "enter:ember_gauntlet": ["ashton", "If you trip into that slag, I am NOT coming down there with a spatula."],
+    "relic_get": ["ashton", "Stop pocketing antique abbey relics. This isn't a gift bag."],
     "bell_combo_3": ["ashton", "Stop ringing every bell in the abbey! You're waking the whole Keep!"]
   },
   "tablets": [
