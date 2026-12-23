@@ -938,22 +938,24 @@
       const startGate = document.getElementById('btn-start-gate');
       let started = false;
       let wasInIntro = false;
+      let introSeekedOnce = false;
       let last = performance.now();
       let acc = 0;
       let fpsFrames = 0, fpsLast = last;
       const FRAME_MS = 1000 / 60;
 
-      // Sync audio playback position to exact intro frame (or skip straight to 22.0s groove!).
+      // Sync audio playback position ONCE at intro start (never re-seek every frame, which stalls decoding!)
+      // and jump cleanly to the 22.0s Frost Walk groove when skipping/finishing the intro.
       const syncIntroSeek = () => {
         if (!window.__cubeBgm || !ex.is_in_intro) return;
         const inIntro = ex.is_in_intro() !== 0;
-        if (inIntro && ex.current_intro_tick) {
+        if (inIntro && !introSeekedOnce && ex.current_intro_tick) {
+          introSeekedOnce = true;
           const targetSec = ex.current_intro_tick() / 60;
-          if (Math.abs(window.__cubeBgm.getTime() - targetSec) > 0.35) {
+          if (targetSec > 0.35) {
             window.__cubeBgm.setTime(targetSec);
           }
         } else if (wasInIntro && !inIntro) {
-          // Skipped or finished intro: jump cleanly to the 22.0s Frost Walk groove if still in intro section.
           if (window.__cubeBgm.getTime() < 21.5) {
             window.__cubeBgm.setTime(22.0);
           }
