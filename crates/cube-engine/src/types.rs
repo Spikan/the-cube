@@ -453,6 +453,8 @@ pub struct MenuState {
     pub pending_menu_cancel: bool,
     pub pending_start_new: bool,
     pub pending_r00_intro: bool,
+    pub r00_intro_stage: u8,
+    pub r00_ashton_y: f32,
     pub pending_continue: bool,
 }
 

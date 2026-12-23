@@ -331,6 +331,8 @@ impl CubeGame {
                 pending_menu_cancel: false,
                 pending_start_new: false,
                 pending_r00_intro: false,
+                r00_intro_stage: 0,
+                r00_ashton_y: -24.0,
                 pending_continue: false,
             },
             input: InputTracker {

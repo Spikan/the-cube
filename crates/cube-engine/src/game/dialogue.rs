@@ -187,43 +187,76 @@ pub const SEEN_R00_INTRO: u64 = 1u64 << 16;
 
 impl CubeGame {
     /// Proto Man–style drop-in: when the player reaches the `R00` exit door for the first time,
-    /// Ashton jumps in front of the doorway, nudges The Cube back slightly, delivers his *Prank'd*
-    /// warning & radio handoff, and vanishes dramatically when the dialogue closes.
-    pub(super) fn maybe_trigger_r00_intro(&mut self) {
+    /// Ashton drops down from the open sky in front of the doorway, physically pushes The Cube
+    /// back slightly, delivers his *Prank'd* warning & radio handoff, and vanishes when done.
+    /// Returns `true` while the drop/push cutscene is actively animating (pauses normal input).
+    pub(super) fn step_r00_intro_cutscene(&mut self) -> bool {
         if self.world.dialogue.is_some()
             || self.world.mode != crate::types::Mode::Playing
             || self.world.fx.fade_alpha > 40
             || self.world.rooms[self.world.cur_room].key != "frost_causeway"
             || (self.world.progress.seen_flags & SEEN_R00_INTRO) != 0
             || !self.world.menu.pending_r00_intro
-            || self.world.player.px < 840.0
-            || self.world.player.py < 200.0
         {
-            return;
+            return false;
         }
-        self.world.menu.pending_r00_intro = false;
         let cur = self.world.cur_room;
         let ax = 908.0;
-        let ay = 240.0;
-        self.world.rooms[cur].ashton = Some((ax, ay));
-        // Nudge The Cube back slightly so both actors frame cleanly in front of the doorway
-        self.world.player.px = 860.0;
-        self.world.player.vx = 0.0;
-        self.world.player.facing_right = true;
-        // Dramatic Proto Man landing impact!
-        self.world.fx.shockwaves.push((ax, ay - 6.0, 18, 0xFF5A6E));
-        self.spawn_burst(ax, ay - 8.0, 0x6E6478, 16);
-        self.spawn_burst(ax, ay - 16.0, 0xFF4458, 10);
-        self.spawn_dust(860.0, self.world.player.py, 1.0, 6);
-        self.world.fx.shake = 6;
-        self.audio.trigger(Sfx::Land);
-
-        let Some(lines) = self.dialogue_bank.scripted_events.get("r00_ashton_intro").cloned() else {
-            return;
-        };
-        self.world.progress.seen_flags |= SEEN_R00_INTRO;
-        let borrowed: Vec<(Speaker, &str)> = lines.iter().map(|(s, t)| (*s, t.as_str())).collect();
-        self.start_scripted_dialogue(borrowed);
+        let ground_y = 240.0;
+        match self.world.menu.r00_intro_stage {
+            0 => {
+                if self.world.player.px >= 840.0 && self.world.player.py >= 200.0 {
+                    self.world.menu.r00_intro_stage = 1;
+                    self.world.menu.r00_ashton_y = -24.0;
+                    self.world.player.vx = 0.0;
+                    self.world.player.facing_right = true;
+                    self.world.rooms[cur].ashton = Some((ax, -24.0));
+                    return true;
+                }
+                false
+            }
+            1 => {
+                // Ashton drops straight down from the open sky with crimson scarf ember trail!
+                let ny = (self.world.menu.r00_ashton_y + 11.0).min(ground_y);
+                self.world.menu.r00_ashton_y = ny;
+                self.world.rooms[cur].ashton = Some((ax, ny));
+                self.spawn_burst(ax, ny - 14.0, 0xFF4458, 2);
+                self.world.player.vx = 0.0;
+                self.world.player.facing_right = true;
+                if ny >= ground_y {
+                    // Landing impact!
+                    self.world.fx.shockwaves.push((ax, ground_y - 6.0, 18, 0xFF5A6E));
+                    self.spawn_burst(ax, ground_y - 8.0, 0x6E6478, 14);
+                    self.spawn_burst(ax, ground_y - 16.0, 0xFF4458, 8);
+                    self.world.fx.shake = 5;
+                    self.audio.trigger(Sfx::Land);
+                    self.world.menu.r00_intro_stage = 2;
+                }
+                true
+            }
+            2 => {
+                // Physically push The Cube back slightly across the causeway snow!
+                self.world.rooms[cur].ashton = Some((ax, ground_y));
+                let target_px = 844.0;
+                if self.world.player.px > target_px {
+                    self.world.player.px = (self.world.player.px - 4.0).max(target_px);
+                    self.world.player.facing_right = true;
+                    self.spawn_dust(self.world.player.px, self.world.player.py, 1.0, 2);
+                    return true;
+                }
+                // Pushback complete — clear shake and open the dialogue box rock-steady!
+                self.world.menu.pending_r00_intro = false;
+                self.world.menu.r00_intro_stage = 0;
+                self.world.fx.shake = 0;
+                self.world.progress.seen_flags |= SEEN_R00_INTRO;
+                if let Some(lines) = self.dialogue_bank.scripted_events.get("r00_ashton_intro").cloned() {
+                    let borrowed: Vec<(Speaker, &str)> = lines.iter().map(|(s, t)| (*s, t.as_str())).collect();
+                    self.start_scripted_dialogue(borrowed);
+                }
+                true
+            }
+            _ => false,
+        }
     }
 
     /// Shows a non-blocking bottom-corner radio toast while the player keeps moving.

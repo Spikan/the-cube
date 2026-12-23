@@ -554,7 +554,11 @@ impl CubeGame {
                 self.world.fx.radio_toast = None;
             }
         }
-        self.maybe_trigger_r00_intro();
+        if self.step_r00_intro_cutscene() {
+            self.update_particles();
+            let track = self.current_music_track();
+            return self.audio.step_frame_stereo_track(true, track);
+        }
         if self.world.fx.hitstop > 0 {
             self.world.fx.hitstop -= 1;
             self.update_particles();
