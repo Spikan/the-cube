@@ -105,6 +105,35 @@
       pointer-events: none;
       display: none;
     }
+    .stick-hint {
+      position: absolute;
+      left: max(28px, env(safe-area-inset-left));
+      bottom: max(28px, env(safe-area-inset-bottom));
+      width: 96px;
+      height: 96px;
+      border-radius: 999px;
+      border: 2px dashed rgba(124, 243, 255, 0.32);
+      color: rgba(168, 244, 255, 0.48);
+      font-size: 10px;
+      letter-spacing: 1px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+    .stick-hint.hidden { opacity: 0; }
+    #btn-slide::after {
+      content: '';
+      position: absolute;
+      inset: -8px;
+      border-radius: 999px;
+      border: 1.5px dashed rgba(255, 210, 63, 0.38);
+      pointer-events: none;
+    }
+    #btn-slide.cancel::after {
+      border-color: rgba(255, 107, 122, 0.65);
+    }
     .stick-base.show { display: block; }
     .stick-nub {
       position: absolute;
@@ -204,6 +233,7 @@
 
   <div id="touch">
     <div id="stick-zone"></div>
+    <div class="stick-hint" id="stick-hint">MOVE</div>
     <div class="stick-base" id="stick-base">
       <div class="stick-nub" id="stick-nub"></div>
     </div>
@@ -443,6 +473,7 @@
 
     // Disappearing floating analog thumbstick (spawns wherever left thumb touches, hides on release!)
     const stickZone = document.getElementById('stick-zone');
+    const stickHint = document.getElementById('stick-hint');
     const stickBase = document.getElementById('stick-base');
     const stickNub = document.getElementById('stick-nub');
     const haptic = (ms) => { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (_) {} };
@@ -481,6 +512,7 @@
       stickBase.style.left = `${e.clientX.toFixed(1)}px`;
       stickBase.style.top = `${e.clientY.toFixed(1)}px`;
       stickBase.classList.add('show');
+      stickHint.classList.add('hidden');
       stickNub.style.transform = '';
       stickZone.setPointerCapture(e.pointerId);
       activeInputDevice = 3;
@@ -736,7 +768,7 @@
       if (document.visibilityState === 'visible') requestWakeLock();
     });
 
-      const WASM_URL = './cube_web.wasm?v=20261223n';
+      const WASM_URL = './cube_web.wasm?v=20261223o';
       let res = await fetch(WASM_URL);
       let instance;
       if (WebAssembly.instantiateStreaming) {
