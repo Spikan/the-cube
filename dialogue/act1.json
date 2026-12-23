@@ -25,22 +25,25 @@
   },
   "scripted_events": {
     "r00_ashton_intro": [
-      ["ashton", "Hey. Stop. Don't go in there—the First Kiln is waking up."],
-      ["cube", "WHOA! Ashton from Prank'd?! Whole burning abbey just for The Cube, yeah?"],
-      ["ashton", "I'm not doing a bit. The Kilns are dangerous. Go home."],
-      ["cube", "Classic Ashton! Okay, where are the cameras? Under the snow, uh yeah?"],
-      ["ashton", "...Fine. If you're going in anyway, take this radio."],
-      ["cube", "Whoa, a secret producer earpiece? Awesome! Talk to The Cube anytime, yeah?"],
-      ["ashton", "Don't break anything. And stay away from the big furnace."]
+      ["ashton", "Whoa, hey. Hold it right there. You cannot go in there."],
+      ["cube", "WAIT. Hold everything. Is that Ashton from Prank'd?!"],
+      ["ashton", "No. I mean yes. I mean—that show ended years ago. Turn around."],
+      ["cube", "An entire burning abbey just for The Cube? Huge budget, uh yeah."],
+      ["ashton", "The First Kiln is waking up down there. If it cracks open, everything burns. Go home."],
+      ["cube", "Oh yeah, totally. Super scary. Where's the camera guy, behind that bell, yeah?"],
+      ["ashton", "...There are no cameras. Why am I talking to an ice cube."],
+      ["cube", "Because The Cube is the guest star? Come on, roll the tape, uh yeah!"],
+      ["ashton", "Look. If you're going to walk in anyway doing whatever crazy ice cube shit you do..."],
+      ["ashton", "...take this radio. At least I can try to steer you away from the Kiln."],
+      ["cube", "Whoa, a secret producer earpiece? Awesome! The Cube is ready for cues, yeah!"],
+      ["ashton", "I am not your producer. Don't touch anything. Goodbye."]
     ]
   },
   "radio_barks": {
-    "enter:silent_narthex": ["ashton", "Radio check. Keep moving right and stop licking the bells."],
-    "enter:belfry_shaft": ["ashton", "Tall shaft. Font is down-left if you melt. Don't jump blind."],
-    "enter:cryo_sanctuary": ["cube", "Ooh, glowing birdbath! Good vibes on the radio, uh yeah?"],
-    "enter:kiln_threshold": ["ashton", "Heat's spiking ahead. Big warden behind that arch. Dash through embers."],
+    "enter:silent_narthex": ["ashton", "Radio check. Can you hear me? Stop staring at the bells and go right."],
+    "enter:belfry_shaft": ["ashton", "Tall shaft ahead. There's a cold Font down-left if you start melting."],
+    "enter:kiln_threshold": ["ashton", "Heat's spiking through the stone. Big warden behind that arch. Stay sharp."],
     "enter:first_kiln": ["cube", "Enemy picture of a really big toaster inbound! Rolling cameras, yeah?"],
-    "enter:high_spire_overlook": ["ashton", "...How are you even on the roof? Never mind. I'm right there."],
     "bell_combo_3": ["ashton", "Stop ringing every bell in the abbey! You're waking the whole Keep!"]
   },
   "tablets": [

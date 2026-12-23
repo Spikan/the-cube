@@ -286,14 +286,12 @@ impl CubeGame {
             self.world.fx.boss_drop_timer = 0;
         }
 
-        let enter_bark = if self.world.fx.biome_card.is_none() && room.id != 0 {
+        let enter_bark = if self.world.fx.biome_card.is_none() && room.id != 0 && room.ashton.is_none() {
             match room.key {
                 "silent_narthex" => Some(("enter:silent_narthex", 17u8)),
                 "belfry_shaft" => Some(("enter:belfry_shaft", 18u8)),
-                "cryo_sanctuary" => Some(("enter:cryo_sanctuary", 19u8)),
                 "kiln_threshold" => Some(("enter:kiln_threshold", 20u8)),
                 "first_kiln" => Some(("enter:first_kiln", 21u8)),
-                "high_spire_overlook" => Some(("enter:high_spire_overlook", 22u8)),
                 _ => None,
             }
         } else {
@@ -426,6 +424,10 @@ impl CubeGame {
                     self.meta_dirty = true;
                     self.restart(0, true);
                     self.world.menu.pending_r00_intro = true;
+                    // Physically place Ashton on the causeway in front of the player before fade-in!
+                    if let Some(r0) = self.world.rooms.iter_mut().find(|r| r.key == "frost_causeway") {
+                        r0.ashton = Some((156.0, 240.0));
+                    }
                     self.world.fx.fade_alpha = 256;
                     self.world.fx.fade_dir = -1;
                     self.sync_save();

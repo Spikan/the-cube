@@ -199,6 +199,10 @@ impl CubeGame {
             return;
         }
         self.world.menu.pending_r00_intro = false;
+        let cur = self.world.cur_room;
+        if self.world.rooms[cur].ashton.is_none() {
+            self.world.rooms[cur].ashton = Some((156.0, 240.0));
+        }
         let Some(lines) = self.dialogue_bank.scripted_events.get("r00_ashton_intro").cloned() else {
             return;
         };
