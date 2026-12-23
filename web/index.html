@@ -6,6 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#090612" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='2' y='2' width='12' height='12' rx='2' fill='%237cf3ff'/%3E%3Crect x='4' y='6' width='8' height='3' fill='%23090612'/%3E%3C/svg%3E" />
   <title>THE CUBE — Act I: The Ashen Belfry</title>
   <style>
     :root {
@@ -56,10 +57,11 @@
     }
     .topbar {
       position: fixed;
-      top: max(8px, env(safe-area-inset-top));
-      right: max(10px, env(safe-area-inset-right));
+      top: max(6px, env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%);
       display: flex;
-      gap: 6px;
+      gap: 5px;
       z-index: 20;
     }
     .pill {
@@ -611,7 +613,7 @@
       dashTapPulse = 2; // guarantees even <16ms micro-taps always register!
       btnSlide.classList.add('active');
       btnSlide.classList.remove('cancel');
-      btnSlide.textContent = 'DASH';
+      if (btnSlide.textContent !== 'DASH') btnSlide.textContent = 'DASH';
       activeInputDevice = 3;
       canvas.classList.add('cursor-hidden');
     });
@@ -634,13 +636,20 @@
         touchSlide = false;
         dashCancel = false;
         btnSlide.classList.remove('active', 'cancel');
-        btnSlide.textContent = 'DASH';
+        if (btnSlide.textContent !== 'DASH') btnSlide.textContent = 'DASH';
         btnSlide.style.transform = '';
       }
     };
     window.addEventListener('pointerup', endDashPtr);
     window.addEventListener('pointercancel', endDashPtr);
     btnSlide.addEventListener('lostpointercapture', endDashPtr);
+    // Hardware touchscreen fallback: if all fingers leave the screen and pointerup was dropped, force-clear!
+    window.addEventListener('touchend', (e) => {
+      if (e.touches && e.touches.length === 0) resetAllTouch();
+    }, { passive: true });
+    window.addEventListener('touchcancel', (e) => {
+      if (e.touches && e.touches.length === 0) resetAllTouch();
+    }, { passive: true });
 
     // Bulletproof global reset so no touch button or stick can ever get stuck held down.
     function resetAllTouch() {
@@ -661,7 +670,7 @@
       stickBase.classList.remove('show');
       stickNub.style.transform = '';
       btnSlide.classList.remove('active', 'cancel');
-      btnSlide.textContent = 'DASH';
+      if (btnSlide.textContent !== 'DASH') btnSlide.textContent = 'DASH';
       btnSlide.style.transform = '';
       document.getElementById('btn-jump').classList.remove('active');
       document.getElementById('btn-prism').classList.remove('active');
@@ -768,7 +777,7 @@
       if (document.visibilityState === 'visible') requestWakeLock();
     });
 
-      const WASM_URL = './cube_web.wasm?v=20261223o';
+      const WASM_URL = './cube_web.wasm?v=20261223p';
       let res = await fetch(WASM_URL);
       let instance;
       if (WebAssembly.instantiateStreaming) {
