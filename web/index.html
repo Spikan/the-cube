@@ -178,7 +178,9 @@
     #btn-jump  { width: 66px; height: 66px; right: 56px; bottom: 6px; border-color: #7cf3ff; color: #e6fcff; }
     #btn-slide { width: 62px; height: 62px; right: 2px; bottom: 52px; border-color: #ffd23f; color: #fff7b8; font-size: 11px; }
     #btn-slide.cancel { border-color: #ff6b7a; background: rgba(90, 20, 32, 0.72); color: #ffd4d8; }
-    #btn-prism { width: 56px; height: 56px; right: 61px; bottom: 102px; border-color: #57e37a; color: #b8ffca; font-size: 11px; }
+    #btn-prism { display: none; width: 56px; height: 56px; right: 61px; bottom: 102px; border-color: #57e37a; color: #b8ffca; font-size: 11px; }
+    #btn-prism.unlocked { display: flex; }
+    #btn-prism.toggled { background: rgba(45, 195, 95, 0.45); border-color: #b8ffca; box-shadow: 0 0 12px rgba(87, 227, 122, 0.55); }
     #rotate-hint {
       position: fixed;
       left: 50%;
@@ -562,7 +564,16 @@
       el.addEventListener('lostpointercapture', release);
     }
     bindTouchBtn('btn-jump', (v) => { if (v) touchMask |= BTN.A; else touchMask &= ~BTN.A; });
-    bindTouchBtn('btn-prism', (v) => { touchPrism = v; });
+    // SPIKE button is hidden until Frost Spikes are unlocked, and works as a thumb-friendly toggle!
+    const btnPrism = document.getElementById('btn-prism');
+    btnPrism.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      ensureAudio.unlock();
+      haptic(10);
+      touchPrism = !touchPrism;
+      btnPrism.classList.toggle('toggled', touchPrism);
+    });
 
     // DASH button supports reliable micro-tap (dashTapPulse), hold+drag 360° aim, and drag >88px to CANCEL!
     const btnSlide = document.getElementById('btn-slide');
@@ -651,7 +662,6 @@
       stickAimY = 0;
       dashPtrId = null;
       touchSlide = false;
-      touchPrism = false;
       dashCancel = false;
       touchMask = 0;
       stickBase.classList.remove('show');
@@ -660,7 +670,6 @@
       if (btnSlide.textContent !== 'DASH') btnSlide.textContent = 'DASH';
       btnSlide.style.transform = '';
       document.getElementById('btn-jump').classList.remove('active');
-      document.getElementById('btn-prism').classList.remove('active');
     }
     window.addEventListener('touchend', (e) => {
       if (e.touches && e.touches.length === 0) clearHeldPointers();
@@ -795,7 +804,7 @@
       if (document.visibilityState === 'visible') requestWakeLock();
     });
 
-      const WASM_URL = './cube_web.wasm?v=20261223p';
+      const WASM_URL = './cube_web.wasm?v=20261223q';
       let res = await fetch(WASM_URL);
       let instance;
       if (WebAssembly.instantiateStreaming) {
@@ -919,6 +928,14 @@
           if (ex.set_input_device) ex.set_input_device(device);
           if (ex.set_aim) ex.set_aim(aimX, aimY);
           ex.step(mask, slide ? 1 : 0, spikes ? 1 : 0, musicEnabled ? 1 : 0, stereoWarm ? 1 : 0);
+          if (ex.is_spikes_unlocked) {
+            const spOn = ex.is_spikes_unlocked() !== 0;
+            btnPrism.classList.toggle('unlocked', spOn);
+            if (!spOn && touchPrism) {
+              touchPrism = false;
+              btnPrism.classList.remove('toggled');
+            }
+          }
           if (ex.current_music_track_id && window.__cubeBgm) {
             const engMusic = ex.is_music_enabled ? ex.is_music_enabled() !== 0 : true;
             const mVol = ex.current_music_volume ? ex.current_music_volume() : 0.5;
