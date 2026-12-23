@@ -696,20 +696,18 @@ impl CubeGame {
             }
 
             let cy = py - 12.0;
-            if sim_slide_timer > 0 {
-                if let Some(b) = bumpers
-                    .iter()
-                    .find(|b| (px - b.x).hypot(cy - b.y) < b.r + 11.0)
-                {
-                    let (nvx, nvy) = Self::compute_bell_bounce(vx, vy, self.world.player.facing_right);
-                    vx = nvx;
-                    vy = nvy;
-                    sim_slide_timer = 10;
-                    bounced = true;
-                    bounce_pt = Some((b.x, b.y));
-                    pts.push((b.x, b.y, true));
-                    continue;
-                }
+            if let Some(b) = bumpers
+                .iter()
+                .find(|b| (px - b.x).hypot(cy - b.y) < b.r + 11.0)
+            {
+                let (nvx, nvy) = Self::compute_bell_bounce(vx, vy, self.world.player.facing_right);
+                vx = nvx;
+                vy = nvy;
+                sim_slide_timer = 10;
+                bounced = true;
+                bounce_pt = Some((b.x, b.y));
+                pts.push((b.x, b.y, true));
+                continue;
             }
             if !bounced {
                 if sim_enemy_cd == 0 {
