@@ -270,7 +270,7 @@ pub extern "C" fn meta_buf_ptr() -> *const u8 {
 
 #[no_mangle]
 pub extern "C" fn meta_import_prepare(len: u32) -> *mut u8 {
-    const MAX_META_BYTES: usize = 256;
+    const MAX_META_BYTES: usize = 4096;
     if len == 0 || (len as usize) > MAX_META_BYTES {
         return std::ptr::null_mut();
     }
