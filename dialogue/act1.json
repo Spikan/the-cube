@@ -40,7 +40,7 @@
     ]
   },
   "radio_barks": {
-    "enter:silent_narthex": ["ashton", "Radio check. Can you hear me? Stop staring at the bells and go right."],
+    "enter:silent_narthex": ["ashton", "...Hello? Wait—is yours stuck ON? Oh no. I can hear literally everything you say."],
     "enter:belfry_shaft": ["ashton", "Tall shaft ahead. There's a cold Font down-left if you start melting."],
     "enter:kiln_threshold": ["ashton", "Heat's spiking through the stone. Big warden behind that arch. Stay sharp."],
     "enter:first_kiln": ["ashton", "Stop yelling! I can hear you. That's the Kiln Warden—dash right through his embers."],
