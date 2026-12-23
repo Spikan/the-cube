@@ -359,6 +359,52 @@ impl CubeGame {
     }
 
     fn draw_controls_overlay(&self, fb: &mut [u32]) {
+        if self.world.menu.rebind_supported {
+            fill_rect_alpha(fb, 0, 0, SCREEN_W as i32, SCREEN_H as i32, 0x05030B, 196);
+            crate::gfx::draw_bevel_panel(fb, 102, 26, 276, 218, 0x0B0918, 0x05030B, 0x7CF3FF, 0x2A4F7A);
+            draw_gothic_header(fb, 240, 38, "CONTROLS", 0x9DEFFF, 2, 3);
+            draw_filigree_divider(fb, 240, 62, 100, 0x4E5A7A);
+
+            let labels = [
+                "Jump / Long-Jump",
+                "Dash / Aimed Launch",
+                "Frost Spikes",
+                "World Map",
+                "Reset Defaults",
+                "Back",
+            ];
+            let waiting = self.world.menu.rebind_action;
+            for (i, &lbl) in labels.iter().enumerate() {
+                let sel = i as u8 == self.world.menu.controls_cursor;
+                let y = 78 + i as i32 * 22;
+                if sel {
+                    let border = if waiting == Some(i as u8) { 0xFFD23F } else { 0x7CF3FF };
+                    crate::gfx::draw_bevel_panel(fb, 116, y - 5, 248, 17, 0x172A46, 0x07040C, border, 0x2A4F7A);
+                }
+                if i >= 4 {
+                    draw_text_centered(fb, 240, y, lbl, if sel { 0xFFFFFF } else { 0xB8C6DB }, 1);
+                    continue;
+                }
+                draw_text_shadow(fb, 128, y, lbl, if sel { 0xFFFFFF } else { 0xB8C6DB }, 1);
+                let is_wait = waiting == Some(i as u8);
+                let (bg, border, txt, tcol) = if is_wait {
+                    let pulse = (self.world.tick / 12) % 2 == 0;
+                    (0x3D2E14, if pulse { 0xFFF2A6 } else { 0xFFD23F }, "KEY...", 0xFFF2A6)
+                } else {
+                    (0x164454, if sel { 0x9DEFFF } else { 0x5CEBFF }, self.world.menu.key_bind_labels[i].as_str(), 0xE6FCFF)
+                };
+                fill_rect(fb, 294, y - 2, 58, 11, bg);
+                stroke_rect(fb, 294, y - 2, 58, 11, border);
+                draw_text_centered(fb, 323, y, txt, tcol, 1);
+            }
+            let foot = if waiting.is_some() {
+                "Press any key to bind   Esc: Cancel"
+            } else {
+                "Enter/Click: Rebind   Esc: Back"
+            };
+            draw_text_centered(fb, 240, 222, foot, 0x9C94B8, 1);
+            return;
+        }
         let dev = self.world.input.input_device;
         crate::gfx::draw_bevel_panel(fb, 34, 54, 412, 166, 0x0A0816, 0x05030B, 0x7CF3FF, 0x2A4F7A);
         draw_gothic_header(fb, 240, 68, "CONTROLS", 0x9DEFFF, 2, 3);
@@ -402,11 +448,11 @@ impl CubeGame {
                 "Menus: Wheel / L-Click / R-Click   Map: Tab",
             ),
             InputDevice::Touch | InputDevice::Xbox | InputDevice::PlayStation => (
-                "Move / Slope Dive        D-Pad (Hold Down)",
+                "Move / Slope Dive        Floating Stick (Down: Dive)",
                 "Jump / Long-Jump         Jump Button",
-                "Dash / Tackle (1 dmg)    Quick Swipe on Screen",
-                "Aimed Launch (2 dmg)     Drag & Release on Screen",
-                "Frost Spikes (1 side)    Hold Spikes Button",
+                "Dash / Tackle (1 dmg)    Tap DASH Button",
+                "Aimed Launch (2 dmg)     Hold & Drag DASH (360)",
+                "Frost Spikes (1 side)    Toggle SPIKE Button",
                 "Interact: Up    Map: Map    Pause: Menu",
             ),
         };

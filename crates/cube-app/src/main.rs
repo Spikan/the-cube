@@ -2,6 +2,7 @@
 //! 60 Hz fixed loop, live cpal stereo chiptune audio, PS5 DualSense HID + gilrs gamepad,
 //! Hold Slick (L2/Shift), Dash/Launch (R2/X), and 360° mouse/stick aim).
 
+mod bindings;
 mod dualsense;
 mod gamepad;
 mod music;
@@ -10,6 +11,7 @@ use std::collections::VecDeque;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
+use bindings::{is_rebindable_key, key_label, KeyBindings, CONTROLS_FILE};
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use cube_engine::{btn, CubeGame, InputDevice, InputState, SpriteKey, SCREEN_H, SCREEN_W};
 use gamepad::GamepadManager;
@@ -198,7 +200,7 @@ impl AudioOutput {
     }
 }
 
-fn read_keyboard(win: &Window) -> (u16, bool, bool) {
+fn read_keyboard(win: &Window, binds: &KeyBindings) -> (u16, bool, bool) {
     let mut m = 0u16;
     if win.is_key_down(Key::Left) || win.is_key_down(Key::A) {
         m |= btn::LEFT;
@@ -212,10 +214,10 @@ fn read_keyboard(win: &Window) -> (u16, bool, bool) {
     if win.is_key_down(Key::Down) || win.is_key_down(Key::S) {
         m |= btn::DOWN;
     }
-    if win.is_key_down(Key::Z) || win.is_key_down(Key::Space) {
+    if win.is_key_down(binds.jump) || win.is_key_down(Key::Space) {
         m |= btn::JUMP;
     }
-    if win.is_key_down(Key::X) || win.is_key_down(Key::J) {
+    if win.is_key_down(binds.dash) || win.is_key_down(Key::J) {
         m |= btn::SLIDE;
     }
     if win.is_key_down(Key::Enter) {
@@ -224,11 +226,11 @@ fn read_keyboard(win: &Window) -> (u16, bool, bool) {
     if win.is_key_down(Key::Escape) {
         m |= btn::ESCAPE;
     }
-    if win.is_key_down(Key::Tab) || win.is_key_down(Key::P) {
+    if win.is_key_down(binds.map) || win.is_key_down(Key::P) {
         m |= btn::MAP;
     }
     let slide = win.is_key_down(Key::K);
-    let spikes = win.is_key_down(Key::C)
+    let spikes = win.is_key_down(binds.spikes)
         || win.is_key_down(Key::Q)
         || win.is_key_down(Key::E)
         || win.is_key_down(Key::L);
@@ -402,6 +404,10 @@ fn create_window(fullscreen: bool) -> Window {
 
     let mut fullscreen = false;
     let mut win = create_window(fullscreen);
+    let controls_path = std::path::Path::new(CONTROLS_FILE);
+    let mut binds = KeyBindings::load(controls_path);
+    game.world.menu.rebind_supported = true;
+    game.world.menu.key_bind_labels = binds.labels();
 
     let frame_dur = Duration::from_secs_f64(1.0 / 60.0);
     let mut next_frame = Instant::now();
@@ -463,8 +469,32 @@ fn create_window(fullscreen: bool) -> Window {
             game.restart(ns, true);
         }
 
+        if game.world.menu.pending_reset_controls {
+            game.world.menu.pending_reset_controls = false;
+            binds = KeyBindings::default();
+            binds.save(controls_path);
+            game.world.menu.key_bind_labels = binds.labels();
+        }
+        if let Some(action) = game.world.menu.rebind_action {
+            if win.is_key_pressed(Key::Escape, KeyRepeat::No) {
+                game.cancel_rebind();
+            } else {
+                for key in win.get_keys_pressed(KeyRepeat::No) {
+                    if is_rebindable_key(key) {
+                        binds.set_action(action, key);
+                        binds.save(controls_path);
+                        game.finish_rebind(action, key_label(key).to_string());
+                        break;
+                    }
+                }
+            }
+        }
         let in_menu = game.world.mode != cube_engine::Mode::Playing;
-        let (kb_mask, kb_slide, kb_spikes) = read_keyboard(&win);
+        let (kb_mask, kb_slide, kb_spikes) = if game.world.menu.rebind_action.is_some() {
+            (0, false, false)
+        } else {
+            read_keyboard(&win, &binds)
+        };
         let pad = pads.poll();
         let (mut aim_x, mut aim_y) = (pad.aim_x, pad.aim_y);
         let mouse_slide = win.get_mouse_down(MouseButton::Left);

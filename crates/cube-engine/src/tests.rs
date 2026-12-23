@@ -2202,3 +2202,28 @@ fn settings_submenu_toggles_and_sliders_persist_in_named_flags() {
     assert!(!g2.show_timer_enabled());
     assert!(g2.scanlines_enabled());
 }
+
+#[test]
+fn controls_rebind_menu_captures_resets_and_cancels_cleanly() {
+    let mut g = CubeGame::new(48_000, 0);
+    g.world.menu.rebind_supported = true;
+    g.world.mode = Mode::PauseMenu;
+    g.world.menu.show_controls = true;
+    g.world.menu.controls_cursor = 1; // Dash / Aimed Launch
+    // Confirm opens capture state
+    g.step_frame(InputState { buttons: btn::JUMP }, false, false);
+    assert_eq!(g.world.menu.rebind_action, Some(1));
+    // Cancel clears capture state cleanly
+    g.cancel_rebind();
+    assert_eq!(g.world.menu.rebind_action, None);
+    // Finish updates label & clears capture
+    g.world.menu.rebind_action = Some(1);
+    g.finish_rebind(1, "Shift".to_string());
+    assert_eq!(g.world.menu.rebind_action, None);
+    assert_eq!(g.world.menu.key_bind_labels[1], "Shift");
+    // Reset Defaults row sets pending_reset_controls flag (release Jump first so edge triggers)
+    g.step_frame(InputState::default(), false, false);
+    g.world.menu.controls_cursor = 4;
+    g.step_frame(InputState { buttons: btn::JUMP }, false, false);
+    assert!(g.world.menu.pending_reset_controls);
+}

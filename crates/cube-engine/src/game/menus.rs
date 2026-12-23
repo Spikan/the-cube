@@ -33,6 +33,20 @@ impl CubeGame {
     /// Hover menu items at `480×270` logical canvas coordinates.
     pub fn mouse_menu_move(&mut self, sx: f32, sy: f32) {
         match self.world.mode {
+            Mode::Title if self.world.menu.show_controls && self.world.menu.rebind_supported && self.world.menu.rebind_action.is_none() => {
+                if (106.0..=374.0).contains(&sx) {
+                    for i in 0..6u8 {
+                        let y = 78.0 + i as f32 * 22.0;
+                        if sy >= y - 5.0 && sy <= y + 14.0 {
+                            if self.world.menu.controls_cursor != i {
+                                self.world.menu.controls_cursor = i;
+                                self.audio.trigger(Sfx::UiMove);
+                            }
+                            break;
+                        }
+                    }
+                }
+            }
             Mode::Title if self.world.menu.show_settings => {
                 self.hover_settings(sx, sy);
             }
@@ -58,6 +72,20 @@ impl CubeGame {
                         if sy >= y - 4.0 && sy <= y + 12.0 {
                             if self.world.menu.overwrite_cursor != i {
                                 self.world.menu.overwrite_cursor = i;
+                                self.audio.trigger(Sfx::UiMove);
+                            }
+                            break;
+                        }
+                    }
+                }
+            }
+            Mode::PauseMenu if self.world.menu.show_controls && self.world.menu.rebind_supported && self.world.menu.rebind_action.is_none() => {
+                if (106.0..=374.0).contains(&sx) {
+                    for i in 0..6u8 {
+                        let y = 78.0 + i as f32 * 22.0;
+                        if sy >= y - 5.0 && sy <= y + 14.0 {
+                            if self.world.menu.controls_cursor != i {
+                                self.world.menu.controls_cursor = i;
                                 self.audio.trigger(Sfx::UiMove);
                             }
                             break;
@@ -96,7 +124,18 @@ impl CubeGame {
         match self.world.mode {
             Mode::Title => {
                 if self.world.menu.show_controls {
-                    self.world.menu.pending_menu_cancel = true;
+                    if self.world.menu.rebind_supported && self.world.menu.rebind_action.is_none() && (106.0..=374.0).contains(&sx) {
+                        for i in 0..6u8 {
+                            let y = 78.0 + i as f32 * 22.0;
+                            if sy >= y - 5.0 && sy <= y + 14.0 {
+                                self.world.menu.controls_cursor = i;
+                                self.world.menu.pending_menu_confirm = true;
+                                return;
+                            }
+                        }
+                    } else {
+                        self.world.menu.pending_menu_cancel = true;
+                    }
                 } else if self.world.menu.show_settings {
                     self.click_settings(sx, sy);
                 } else if (42.0..=182.0).contains(&sx) {
@@ -125,7 +164,18 @@ impl CubeGame {
             }
             Mode::PauseMenu => {
                 if self.world.menu.show_controls {
-                    self.world.menu.pending_menu_cancel = true;
+                    if self.world.menu.rebind_supported && self.world.menu.rebind_action.is_none() && (106.0..=374.0).contains(&sx) {
+                        for i in 0..6u8 {
+                            let y = 78.0 + i as f32 * 22.0;
+                            if sy >= y - 5.0 && sy <= y + 14.0 {
+                                self.world.menu.controls_cursor = i;
+                                self.world.menu.pending_menu_confirm = true;
+                                return;
+                            }
+                        }
+                    } else {
+                        self.world.menu.pending_menu_cancel = true;
+                    }
                 } else if self.world.menu.show_settings {
                     self.click_settings(sx, sy);
                 } else if (134.0..=346.0).contains(&sx) {
@@ -201,10 +251,10 @@ impl CubeGame {
             slide_edge,
             pause_edge,
             map_edge,
-            cancel_edge,
+            cancel_edge: _,
             escape_edge,
             m_confirm,
-            m_cancel,
+            m_cancel: _,
             menu_ok,
             menu_back,
         } = inp;
@@ -212,20 +262,7 @@ impl CubeGame {
             Mode::Title => {
                 self.world.tick = self.world.tick.wrapping_add(1);
                 if self.world.menu.show_controls {
-                    if jump_edge
-                        || slide_edge
-                        || cancel_edge
-                        || escape_edge
-                        || pause_edge
-                        || map_edge
-                        || up_edge
-                        || down_edge
-                        || m_confirm
-                        || m_cancel
-                    {
-                        self.world.menu.show_controls = false;
-                        self.audio.trigger(Sfx::UiCancel);
-                    }
+                    self.step_controls_menu(up_edge, down_edge, menu_ok, menu_back);
                     let track = self.current_music_track();
                     return Some(self.audio.step_frame_stereo_track(true, track));
                 }
@@ -326,10 +363,7 @@ impl CubeGame {
             Mode::PauseMenu => {
                 self.world.tick = self.world.tick.wrapping_add(1);
                 if self.world.menu.show_controls {
-                    if menu_back || menu_ok {
-                        self.world.menu.show_controls = false;
-                        self.audio.trigger(Sfx::UiCancel);
-                    }
+                    self.step_controls_menu(up_edge, down_edge, menu_ok, menu_back);
                     let track = self.current_music_track();
                     return Some(self.audio.step_frame_stereo_track(false, track));
                 }
@@ -486,6 +520,70 @@ impl CubeGame {
             }
         }
         None
+    }
+
+    pub fn finish_rebind(&mut self, action: u8, label: String) {
+        if let Some(slot) = self.world.menu.key_bind_labels.get_mut(action as usize) {
+            *slot = label;
+        }
+        self.world.menu.rebind_action = None;
+        self.audio.trigger(Sfx::UiConfirm);
+    }
+
+    pub fn cancel_rebind(&mut self) {
+        self.world.menu.rebind_action = None;
+        self.audio.trigger(Sfx::UiCancel);
+    }
+
+    fn step_controls_menu(
+        &mut self,
+        up_edge: bool,
+        down_edge: bool,
+        menu_ok: bool,
+        menu_back: bool,
+    ) {
+        if self.world.menu.rebind_action.is_some() {
+            if menu_back {
+                self.cancel_rebind();
+            }
+            return;
+        }
+        if !self.world.menu.rebind_supported {
+            if menu_back || menu_ok {
+                self.world.menu.show_controls = false;
+                self.audio.trigger(Sfx::UiCancel);
+            }
+            return;
+        }
+        const N: u8 = 6;
+        if self.world.menu.controls_cursor >= N {
+            self.world.menu.controls_cursor = 0;
+        }
+        if menu_back {
+            self.world.menu.show_controls = false;
+            self.audio.trigger(Sfx::UiCancel);
+        } else if up_edge {
+            self.world.menu.controls_cursor = (self.world.menu.controls_cursor + N - 1) % N;
+            self.audio.trigger(Sfx::UiMove);
+        } else if down_edge {
+            self.world.menu.controls_cursor = (self.world.menu.controls_cursor + 1) % N;
+            self.audio.trigger(Sfx::UiMove);
+        } else if menu_ok {
+            match self.world.menu.controls_cursor {
+                0..=3 => {
+                    self.world.menu.rebind_action = Some(self.world.menu.controls_cursor);
+                    self.audio.trigger(Sfx::UiConfirm);
+                }
+                4 => {
+                    self.world.menu.pending_reset_controls = true;
+                    self.audio.trigger(Sfx::UiConfirm);
+                }
+                _ => {
+                    self.world.menu.show_controls = false;
+                    self.audio.trigger(Sfx::UiCancel);
+                }
+            }
+        }
     }
 
     fn hover_settings(&mut self, sx: f32, sy: f32) {
