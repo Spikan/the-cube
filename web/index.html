@@ -460,6 +460,7 @@
     const stickNub = document.getElementById('stick-nub');
     const haptic = (ms) => { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (_) {} };
     let stickPtrId = null, stickOriginX = 0, stickOriginY = 0;
+    let stickAimX = 0, stickAimY = 0;
     function updateStick(clientX, clientY) {
       const dx = clientX - stickOriginX;
       const dy = clientY - stickOriginY;
@@ -471,6 +472,13 @@
       stickNub.style.transform = `translate(${nx.toFixed(1)}px, ${ny.toFixed(1)}px)`;
       touchMask &= ~(BTN.UP | BTN.DOWN | BTN.LEFT | BTN.RIGHT);
       const dead = 12;
+      if (dist > dead) {
+        stickAimX = dx / dist;
+        stickAimY = dy / dist;
+      } else {
+        stickAimX = 0;
+        stickAimY = 0;
+      }
       if (dx < -dead) touchMask |= BTN.LEFT;
       if (dx > dead) touchMask |= BTN.RIGHT;
       if (dy < -dead) touchMask |= BTN.UP;
@@ -498,6 +506,8 @@
     const clearStick = (e) => {
       if (e.pointerId === stickPtrId || (stickPtrId !== null && (e.type === 'lostpointercapture' || e.type === 'pointercancel'))) {
         stickPtrId = null;
+        stickAimX = 0;
+        stickAimY = 0;
         stickBase.classList.remove('show');
         stickNub.style.transform = '';
         touchMask &= ~(BTN.UP | BTN.DOWN | BTN.LEFT | BTN.RIGHT);
@@ -600,6 +610,8 @@
     // Bulletproof global reset so no touch button or stick can ever get stuck held down.
     function resetAllTouch() {
       stickPtrId = null;
+      stickAimX = 0;
+      stickAimY = 0;
       dashPtrId = null;
       canvasAimPtr = null;
       canvasAimActive = false;
@@ -669,6 +681,10 @@
           dashAimGrace--;
           if (dashAimGrace === 0) dashAimActive = false;
         }
+      } else if (stickPtrId !== null && Math.hypot(stickAimX, stickAimY) > 0.1) {
+        // Holding DASH + tilting the floating left stick gives smooth 360° analog aim!
+        aimX = stickAimX;
+        aimY = stickAimY;
       } else if (canvasAimActive && Math.hypot(canvasAimX, canvasAimY) > 10) {
         aimX = canvasAimX;
         aimY = canvasAimY;
@@ -717,7 +733,7 @@
       if (document.visibilityState === 'visible') requestWakeLock();
     });
 
-      const WASM_URL = './cube_web.wasm?v=20261223l';
+      const WASM_URL = './cube_web.wasm?v=20261223m';
       let res = await fetch(WASM_URL);
       let instance;
       if (WebAssembly.instantiateStreaming) {
