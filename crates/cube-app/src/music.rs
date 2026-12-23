@@ -44,6 +44,10 @@ impl MusicPlayer {
         }
     }
 
+    pub fn stream_handle(&self) -> Option<&OutputStreamHandle> {
+        self.handle.as_ref()
+    }
+
     pub fn update(&mut self, track: MusicTrack, enabled: bool, volume: f32) {
         let Some(ref handle) = self.handle else {
             return;

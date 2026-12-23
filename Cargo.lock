@@ -227,7 +227,6 @@ dependencies = [
 name = "cube-app"
 version = "0.2.0"
 dependencies = [
- "cpal",
  "cube-engine",
  "gilrs",
  "minifb",

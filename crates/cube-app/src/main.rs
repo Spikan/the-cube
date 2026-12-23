@@ -12,240 +12,87 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use bindings::{is_rebindable_key, key_label, KeyBindings, CONTROLS_FILE};
-use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use cube_engine::{btn, CubeGame, InputDevice, InputState, SpriteKey, SCREEN_H, SCREEN_W};
 use gamepad::GamepadManager;
 use music::MusicPlayer;
 use minifb::{Key, KeyRepeat, MouseButton, MouseMode, Scale, ScaleMode, Window, WindowOptions};
 
 const MAX_AUDIO_BUFFER_SAMPLES: usize = 16_384;
+const AUDIO_SAMPLE_RATE: u32 = 48_000;
 const SAVE_FILE: &str = "the_cube_save.txt";
 
+/// Interleaved stereo `i16` ring source fed by `cube-engine`'s WAV + YM2612 mixer into `rodio`
+/// so BGM and SFX share a single OS audio output stream.
+struct StereoQueueSource {
+    buffer: Arc<Mutex<VecDeque<i16>>>,
+    sample_rate: u32,
+    prev: f32,
+}
+
+impl Iterator for StereoQueueSource {
+    type Item = f32;
+
+    fn next(&mut self) -> Option<Self::Item> {
+        if let Ok(mut q) = self.buffer.try_lock() {
+            if let Some(s) = q.pop_front() {
+                self.prev = s as f32 / 32768.0;
+                return Some(self.prev);
+            }
+        }
+        self.prev *= 0.992;
+        Some(self.prev)
+    }
+}
+
+impl rodio::Source for StereoQueueSource {
+    fn current_frame_len(&self) -> Option<usize> {
+        None
+    }
+
+    fn channels(&self) -> u16 {
+        2
+    }
+
+    fn sample_rate(&self) -> u32 {
+        self.sample_rate
+    }
+
+    fn total_duration(&self) -> Option<Duration> {
+        None
+    }
+}
+
 struct AudioOutput {
-    _stream: Option<cpal::Stream>,
     buffer: Arc<Mutex<VecDeque<i16>>>,
     sample_rate: u32,
 }
 
 impl AudioOutput {
-    fn open() -> Self {
+    fn open(handle: Option<&rodio::OutputStreamHandle>) -> Self {
         let buffer = Arc::new(Mutex::new(VecDeque::from(vec![0i16; 6144])));
-        let host = cpal::default_host();
-        let Some(device) = host.default_output_device() else {
-            eprintln!("Audio warning: no output device found, running muted.");
-            return Self {
-                _stream: None,
-                buffer,
-                sample_rate: 48_000,
+        let sample_rate = AUDIO_SAMPLE_RATE;
+        if let Some(h) = handle {
+            let src = StereoQueueSource {
+                buffer: Arc::clone(&buffer),
+                sample_rate,
+                prev: 0.0,
             };
-        };
-        let Ok(config) = device.default_output_config() else {
-            eprintln!("Audio warning: failed to query output config, running muted.");
-            return Self {
-                _stream: None,
-                buffer,
-                sample_rate: 48_000,
-            };
-        };
-
-        let sample_rate = config.sample_rate().0;
-        let channels = config.channels() as usize;
-        let stream_config: cpal::StreamConfig = config.clone().into();
-        let buf_cb = Arc::clone(&buffer);
-        let err_fn = |err| eprintln!("Audio stream error: {err}");
-
-        let stream_res = match config.sample_format() {
-            cpal::SampleFormat::F32 => {
-                let mut pl = 0.0f32;
-                let mut pr = 0.0f32;
-                device.build_output_stream(
-                    &stream_config,
-                    move |out: &mut [f32], _| {
-                        let Ok(mut q) = buf_cb.try_lock() else {
-                            for frame in out.chunks_mut(channels) {
-                                pl *= 0.992;
-                                pr *= 0.992;
-                                if channels >= 2 {
-                                    frame[0] = pl;
-                                    frame[1] = pr;
-                                    for ch in frame.iter_mut().skip(2) {
-                                        *ch = 0.5 * (pl + pr);
-                                    }
-                                } else if channels == 1 {
-                                    frame[0] = 0.5 * (pl + pr);
-                                }
-                            }
-                            return;
-                        };
-                        for frame in out.chunks_mut(channels) {
-                            let (l, r) = if q.len() >= 2 {
-                                let lv = q.pop_front().unwrap_or(0) as f32 / 32768.0;
-                                let rv = q.pop_front().unwrap_or(0) as f32 / 32768.0;
-                                pl = lv;
-                                pr = rv;
-                                (lv, rv)
-                            } else {
-                                pl *= 0.992;
-                                pr *= 0.992;
-                                (pl, pr)
-                            };
-                            if channels >= 2 {
-                                frame[0] = l;
-                                frame[1] = r;
-                                for ch in frame.iter_mut().skip(2) {
-                                    *ch = 0.5 * (l + r);
-                                }
-                            } else if channels == 1 {
-                                frame[0] = 0.5 * (l + r);
-                            }
-                        }
-                    },
-                    err_fn,
-                    None,
-                )
+            if let Err(e) = h.play_raw(src) {
+                eprintln!("Audio warning: failed to attach SFX mixer to rodio stream ({e}).");
+            } else {
+                println!("Audio: unified rodio stream @ {sample_rate} Hz stereo (BGM + SFX/YM2612)");
             }
-            cpal::SampleFormat::I16 => {
-                let mut pl = 0i32;
-                let mut pr = 0i32;
-                device.build_output_stream(
-                    &stream_config,
-                    move |out: &mut [i16], _| {
-                        let Ok(mut q) = buf_cb.try_lock() else {
-                            for frame in out.chunks_mut(channels) {
-                                pl = (pl * 992) / 1000;
-                                pr = (pr * 992) / 1000;
-                                if channels >= 2 {
-                                    frame[0] = pl as i16;
-                                    frame[1] = pr as i16;
-                                    for ch in frame.iter_mut().skip(2) {
-                                        *ch = ((pl + pr) / 2) as i16;
-                                    }
-                                } else if channels == 1 {
-                                    frame[0] = ((pl + pr) / 2) as i16;
-                                }
-                            }
-                            return;
-                        };
-                        for frame in out.chunks_mut(channels) {
-                            let (l, r) = if q.len() >= 2 {
-                                let lv = q.pop_front().unwrap_or(0) as i32;
-                                let rv = q.pop_front().unwrap_or(0) as i32;
-                                pl = lv;
-                                pr = rv;
-                                (lv, rv)
-                            } else {
-                                pl = (pl * 992) / 1000;
-                                pr = (pr * 992) / 1000;
-                                (pl, pr)
-                            };
-                            if channels >= 2 {
-                                frame[0] = l as i16;
-                                frame[1] = r as i16;
-                                for ch in frame.iter_mut().skip(2) {
-                                    *ch = ((l + r) / 2) as i16;
-                                }
-                            } else if channels == 1 {
-                                frame[0] = ((l + r) / 2) as i16;
-                            }
-                        }
-                    },
-                    err_fn,
-                    None,
-                )
-            }
-            cpal::SampleFormat::U16 => {
-                let mut pl = 0i32;
-                let mut pr = 0i32;
-                device.build_output_stream(
-                    &stream_config,
-                    move |out: &mut [u16], _| {
-                        let Ok(mut q) = buf_cb.try_lock() else {
-                            for frame in out.chunks_mut(channels) {
-                                pl = (pl * 992) / 1000;
-                                pr = (pr * 992) / 1000;
-                                if channels >= 2 {
-                                    frame[0] = (pl + 32768) as u16;
-                                    frame[1] = (pr + 32768) as u16;
-                                    for ch in frame.iter_mut().skip(2) {
-                                        *ch = ((pl + pr) / 2 + 32768) as u16;
-                                    }
-                                } else if channels == 1 {
-                                    frame[0] = ((pl + pr) / 2 + 32768) as u16;
-                                }
-                            }
-                            return;
-                        };
-                        for frame in out.chunks_mut(channels) {
-                            let (l, r) = if q.len() >= 2 {
-                                let lv = q.pop_front().unwrap_or(0) as i32;
-                                let rv = q.pop_front().unwrap_or(0) as i32;
-                                pl = lv;
-                                pr = rv;
-                                (lv, rv)
-                            } else {
-                                pl = (pl * 992) / 1000;
-                                pr = (pr * 992) / 1000;
-                                (pl, pr)
-                            };
-                            if channels >= 2 {
-                                frame[0] = (l + 32768) as u16;
-                                frame[1] = (r + 32768) as u16;
-                                for ch in frame.iter_mut().skip(2) {
-                                    *ch = ((l + r) / 2 + 32768) as u16;
-                                }
-                            } else if channels == 1 {
-                                frame[0] = ((l + r) / 2 + 32768) as u16;
-                            }
-                        }
-                    },
-                    err_fn,
-                    None,
-                )
-            }
-            other => {
-                eprintln!("Audio warning: unsupported sample format {other:?}, running muted.");
-                return Self {
-                    _stream: None,
-                    buffer,
-                    sample_rate: 48_000,
-                };
-            }
-        };
-
-        match stream_res {
-            Ok(stream) => {
-                if let Err(e) = stream.play() {
-                    eprintln!("Audio warning: failed to start stream: {e}");
-                    Self {
-                        _stream: None,
-                        buffer,
-                        sample_rate,
-                    }
-                } else {
-                    println!(
-                        "Audio: {sample_rate} Hz, {channels} ch ({:?})",
-                        config.sample_format()
-                    );
-                    Self {
-                        _stream: Some(stream),
-                        buffer,
-                        sample_rate,
-                    }
-                }
-            }
-            Err(e) => {
-                eprintln!("Audio warning: failed to build stream: {e}");
-                Self {
-                    _stream: None,
-                    buffer,
-                    sample_rate,
-                }
-            }
+        }
+        Self {
+            buffer,
+            sample_rate,
         }
     }
 
     fn push_stereo(&self, interleaved: &[i16]) {
-        let mut q = self.buffer.lock().unwrap();
+        let Ok(mut q) = self.buffer.try_lock() else {
+            return;
+        };
         if q.len() + interleaved.len() > MAX_AUDIO_BUFFER_SAMPLES {
             let excess = ((q.len() + interleaved.len()) - MAX_AUDIO_BUFFER_SAMPLES + 1) & !1;
             for _ in 0..excess.min(q.len()) {
@@ -466,8 +313,8 @@ fn main() {
     let data_dir = user_data_dir(&asset_root);
     let save_path = data_dir.join(SAVE_FILE);
     let legacy_save_path = asset_root.join(SAVE_FILE);
-    let audio = AudioOutput::open();
     let mut music = MusicPlayer::open(&asset_root);
+    let audio = AudioOutput::open(music.stream_handle());
     let mut game = CubeGame::new(audio.sample_rate, seed);
     if let Ok(saved) = std::fs::read_to_string(&save_path)
         .or_else(|_| std::fs::read_to_string(&legacy_save_path))

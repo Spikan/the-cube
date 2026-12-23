@@ -7,7 +7,6 @@ license.workspace = true
 [dependencies]
 cube-engine = { path = "../cube-engine" }
 minifb = "0.27"
-cpal = "0.15"
 rodio = { version = "0.19", default-features = false, features = ["symphonia-mp3"] }
 gilrs = "0.11"
 png = "0.17"
