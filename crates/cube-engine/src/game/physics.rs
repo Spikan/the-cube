@@ -776,6 +776,8 @@ impl CubeGame {
                 let hit_plat =
                     t == RoomTile::Platform && !drop_through && prev_y <= bot as f32 * 16.0 + 4.0;
                 if t == RoomTile::Solid || hit_plat {
+                    let impact_vy = self.world.player.vy;
+                    let was_air = !self.world.player.on_ground;
                     self.world.player.py = bot as f32 * 16.0;
                     if let Some((bvy, bst)) =
                         Self::compute_floor_bounce(self.world.player.vy, self.world.player.slide_timer)
@@ -784,6 +786,9 @@ impl CubeGame {
                         self.world.player.jump_launched = false;
                         self.world.player.slide_timer = bst;
                         self.world.player.squash = -0.35;
+                        self.world.fx.shake = self.world.fx.shake.max(2);
+                        self.world.fx.shockwaves.push((self.world.player.px, self.world.player.py - 2.0, 11, 0x9DEFFF));
+                        self.spawn_burst(self.world.player.px, self.world.player.py - 2.0, 0x9DEFFF, 6);
                         self.audio.trigger(Sfx::Land);
                     } else {
                         self.world.player.vy = 0.0;
@@ -791,6 +796,21 @@ impl CubeGame {
                         self.world.player.on_ground = true;
                         self.world.player.air_launches_left = self.max_air_launches();
                         self.world.player.bell_pitch_step = 0;
+                        if was_air && impact_vy >= 2.2 {
+                            let dust_n = if impact_vy > 5.0 { 6 } else { 3 };
+                            self.spawn_dust(self.world.player.px, self.world.player.py, 0.0, dust_n);
+                            self.world.player.squash =
+                                self.world.player.squash.min(-(impact_vy * 0.045).clamp(0.10, 0.34));
+                            if impact_vy > 6.5 {
+                                self.world.fx.shake = self.world.fx.shake.max(2);
+                                self.world.fx.shockwaves.push((
+                                    self.world.player.px,
+                                    self.world.player.py - 1.0,
+                                    9,
+                                    0xD8F8FF,
+                                ));
+                            }
+                        }
                     }
                     break;
                 } else if t == RoomTile::Spike {

@@ -254,12 +254,32 @@ impl CubeGame {
                     draw_ashton(fb, 382, 224, false, self.world.tick);
                 }
 
-        radial_glow(fb, 112, 62, 74, 0x5CEBFF, 28);
-        draw_gothic_header(fb, 114, 34, "THE", 0x0A1024, 2, 6);
-        draw_gothic_header(fb, 112, 32, "THE", 0x9DEFFF, 2, 6);
-        draw_gothic_header(fb, 115, 61, "CUBE", 0x09142B, 4, 6);
-        draw_gothic_header(fb, 112, 59, "CUBE", 0x5CEBFF, 4, 6);
-        draw_gothic_header(fb, 112, 57, "CUBE", 0xFFFFFF, 4, 6);
+        // Gentle diagonal twilight snowfall across the title scene.
+        let t = self.world.tick;
+        for m in 0..30u32 {
+            let speed = 1 + (m % 2);
+            let my = ((t * speed + m * 31) % (SCREEN_H as u32 + 12)) as i32 - 6;
+            let drift = ((t as f32 * 0.04 + m as f32 * 1.5).sin() * 5.0) as i32;
+            let mx = (((m * 59 + 13) as i32 - (t as i32 * speed as i32) / 2 + drift)
+                .rem_euclid(SCREEN_W as i32 + 16))
+                - 8;
+            let col = if m % 3 == 0 { 0xEAF8FF } else { 0x8CDFFF };
+            if m % 5 == 0 {
+                fill_circle_alpha(fb, mx, my, 1, col, 130);
+                put_px(fb, mx, my, 0xFFFFFF);
+            } else {
+                put_px(fb, mx, my, col);
+            }
+        }
+
+        let logo_bob = ((self.world.tick as f32 * 0.045).sin() * 1.6).round() as i32;
+        let pulse = ((self.world.tick as f32 * 0.06).sin() * 10.0).round() as i32;
+        radial_glow(fb, 112, 62 + logo_bob, 74 + pulse / 2, 0x5CEBFF, 28 + pulse.max(0) as u32);
+        draw_gothic_header(fb, 114, 34 + logo_bob, "THE", 0x0A1024, 2, 6);
+        draw_gothic_header(fb, 112, 32 + logo_bob, "THE", 0x9DEFFF, 2, 6);
+        draw_gothic_header(fb, 115, 61 + logo_bob, "CUBE", 0x09142B, 4, 6);
+        draw_gothic_header(fb, 112, 59 + logo_bob, "CUBE", 0x5CEBFF, 4, 6);
+        draw_gothic_header(fb, 112, 57 + logo_bob, "CUBE", 0xFFFFFF, 4, 6);
         draw_filigree_divider(fb, 112, 98, 84, 0x7CF3FF);
         draw_text_centered(fb, 112, 108, "Act I: The Ashen Belfry", 0xE8C89B, 1);
 
@@ -267,6 +287,11 @@ impl CubeGame {
             &["Continue", "New Game", "Controls", "Exit"]
         } else {
             &["Begin Journey", "Controls", "Exit"]
+        };
+        let sel_border = if (self.world.tick / 18) % 2 == 0 {
+            0x7CF3FF
+        } else {
+            0xC8F8FF
         };
         for (i, &lbl) in labels.iter().enumerate() {
             let sel = i as u8 == self.world.menu.title_cursor;
@@ -280,7 +305,7 @@ impl CubeGame {
                     14,
                     0x172A46,
                     0x07040C,
-                    0x7CF3FF,
+                    sel_border,
                     0x2A4F7A,
                 );
                 fill_circle(fb, 51, y + 4, 2, 0xFFFFFF);

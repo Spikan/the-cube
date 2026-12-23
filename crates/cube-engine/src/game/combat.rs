@@ -587,15 +587,21 @@ impl CubeGame {
             life: 24,
         });
         if killed {
-            self.world.fx.shake = if is_boss { 10 } else { 4 };
-            self.world.fx.hitstop = if is_boss { 7 } else { 3 };
+            self.world.fx.shake = if is_boss { 10 } else { 5 };
+            self.world.fx.hitstop = if is_boss { 7 } else { 4 };
             self.world.fx.shockwaves.push((
                 ex,
                 ey,
-                if is_boss { 20 } else { 12 },
+                if is_boss { 22 } else { 14 },
                 if is_boss { 0xFFF2A6 } else { 0x7CF3FF },
             ));
+            let secondary_col = match dead_kind {
+                EnemyKind::KilnBrute | EnemyKind::KilnWarden => 0xFF9B42,
+                EnemyKind::CenserWisp => 0xC8A8FF,
+                EnemyKind::AshHusk | EnemyKind::ShieldAcolyte => 0xE8FCFF,
+            };
             self.spawn_burst(ex, ey, 0x7CF3FF, if is_boss { 28 } else { 12 });
+            self.spawn_burst(ex, ey - 4.0, secondary_col, if is_boss { 18 } else { 7 });
             self.audio.trigger(Sfx::Kill);
             let base_gold = match dead_kind {
                 EnemyKind::AshHusk | EnemyKind::CenserWisp => 2,
@@ -637,7 +643,10 @@ impl CubeGame {
                 });
             }
         } else {
-            self.spawn_burst(ex, ey, 0xFFFFFF, 7);
+            self.world.fx.hitstop = self.world.fx.hitstop.max(2);
+            let hit_col = if dmg >= 3 { 0xFFD23F } else { 0xFFFFFF };
+            self.spawn_burst(ex, ey, hit_col, 7);
+            self.spawn_burst(ex, ey, 0x7CF3FF, 3);
             self.audio.trigger(Sfx::Hurt);
         }
     }
