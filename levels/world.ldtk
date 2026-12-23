@@ -1138,56 +1138,6 @@
               "__worldY": 544
             },
             {
-              "__identifier": "Bell",
-              "__grid": [
-                35,
-                9
-              ],
-              "__pivot": [
-                0.5,
-                1
-              ],
-              "__tags": [],
-              "__tile": null,
-              "__smartColor": "#FFFFFF",
-              "iid": "00000000-0000-4000-8000-000000000900",
-              "width": 32,
-              "height": 32,
-              "defUid": 11,
-              "px": [
-                560,
-                156
-              ],
-              "fieldInstances": [],
-              "__worldX": -396,
-              "__worldY": 594
-            },
-            {
-              "__identifier": "Bell",
-              "__grid": [
-                39,
-                9
-              ],
-              "__pivot": [
-                0.5,
-                1
-              ],
-              "__tags": [],
-              "__tile": null,
-              "__smartColor": "#FFFFFF",
-              "iid": "00000000-0000-4000-8000-000000000901",
-              "width": 32,
-              "height": 32,
-              "defUid": 11,
-              "px": [
-                636,
-                146
-              ],
-              "fieldInstances": [],
-              "__worldX": -324,
-              "__worldY": 582
-            },
-            {
               "__identifier": "PitRespawn",
               "__grid": [
                 26,
@@ -1213,10 +1163,10 @@
               "__worldY": 656
             },
             {
-              "__identifier": "Coin",
+              "__identifier": "Bell",
               "__grid": [
-                31,
-                12
+                37,
+                8
               ],
               "__pivot": [
                 0.5,
@@ -1225,13 +1175,63 @@
               "__tags": [],
               "__tile": null,
               "__smartColor": "#FFFFFF",
-              "iid": "00000000-0000-4000-8000-00000000251e",
+              "iid": "r00-arc-bell-0",
+              "width": 32,
+              "height": 32,
+              "defUid": 11,
+              "px": [
+                598,
+                132
+              ],
+              "fieldInstances": [],
+              "__worldX": -396,
+              "__worldY": 594
+            },
+            {
+              "__identifier": "Bell",
+              "__grid": [
+                43,
+                7
+              ],
+              "__pivot": [
+                0.5,
+                1
+              ],
+              "__tags": [],
+              "__tile": null,
+              "__smartColor": "#FFFFFF",
+              "iid": "r00-arc-bell-1",
+              "width": 32,
+              "height": 32,
+              "defUid": 11,
+              "px": [
+                696,
+                120
+              ],
+              "fieldInstances": [],
+              "__worldX": -396,
+              "__worldY": 594
+            },
+            {
+              "__identifier": "Coin",
+              "__grid": [
+                32,
+                10
+              ],
+              "__pivot": [
+                0.5,
+                1
+              ],
+              "__tags": [],
+              "__tile": null,
+              "__smartColor": "#FFFFFF",
+              "iid": "r00-arc-coin-0",
               "width": 10,
               "height": 10,
               "defUid": 22,
               "px": [
-                504,
-                206
+                523,
+                168
               ],
               "fieldInstances": [],
               "__worldX": -456,
@@ -1240,8 +1240,8 @@
             {
               "__identifier": "Coin",
               "__grid": [
-                33,
-                12
+                34,
+                8
               ],
               "__pivot": [
                 0.5,
@@ -1250,23 +1250,23 @@
               "__tags": [],
               "__tile": null,
               "__smartColor": "#FFFFFF",
-              "iid": "00000000-0000-4000-8000-00000000251f",
+              "iid": "r00-arc-coin-1",
               "width": 10,
               "height": 10,
               "defUid": 22,
               "px": [
-                534,
-                192
+                558,
+                137
               ],
               "fieldInstances": [],
-              "__worldX": -426,
-              "__worldY": 608
+              "__worldX": -456,
+              "__worldY": 622
             },
             {
               "__identifier": "Coin",
               "__grid": [
-                37,
-                9
+                39,
+                6
               ],
               "__pivot": [
                 0.5,
@@ -1275,23 +1275,23 @@
               "__tags": [],
               "__tile": null,
               "__smartColor": "#FFFFFF",
-              "iid": "00000000-0000-4000-8000-000000002520",
+              "iid": "r00-arc-coin-2",
               "width": 10,
               "height": 10,
               "defUid": 22,
               "px": [
-                606,
-                146
+                636,
+                98
               ],
               "fieldInstances": [],
-              "__worldX": -354,
-              "__worldY": 562
+              "__worldX": -456,
+              "__worldY": 622
             },
             {
               "__identifier": "Coin",
               "__grid": [
-                42,
-                9
+                41,
+                6
               ],
               "__pivot": [
                 0.5,
@@ -1300,23 +1300,23 @@
               "__tags": [],
               "__tile": null,
               "__smartColor": "#FFFFFF",
-              "iid": "00000000-0000-4000-8000-000000002521",
+              "iid": "r00-arc-coin-3",
               "width": 10,
               "height": 10,
               "defUid": 22,
               "px": [
-                684,
-                144
+                666,
+                98
               ],
               "fieldInstances": [],
-              "__worldX": -276,
-              "__worldY": 560
+              "__worldX": -456,
+              "__worldY": 622
             },
             {
               "__identifier": "Coin",
               "__grid": [
-                44,
-                11
+                45,
+                10
               ],
               "__pivot": [
                 0.5,
@@ -1325,17 +1325,17 @@
               "__tags": [],
               "__tile": null,
               "__smartColor": "#FFFFFF",
-              "iid": "00000000-0000-4000-8000-000000002522",
+              "iid": "r00-arc-coin-4",
               "width": 10,
               "height": 10,
               "defUid": 22,
               "px": [
-                712,
-                184
+                732,
+                162
               ],
               "fieldInstances": [],
-              "__worldX": -248,
-              "__worldY": 600
+              "__worldX": -456,
+              "__worldY": 622
             }
           ]
         },

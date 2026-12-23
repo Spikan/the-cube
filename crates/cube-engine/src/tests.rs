@@ -1936,40 +1936,19 @@ fn r00_aim_to_bell_tutorial_gap_requires_aimed_launch_or_bell_bounce() {
     }
     let _ = max_x_wd;
 
-    // 3. Holding Aimed Launch straight toward the hero Bell (576, 214) MUST hit it and land on x >= 672!
+    // 3. Running straight into the R00 KickerRight automatically rings the hero Bell arc and lands on x >= 720!
     let mut g3 = CubeGame::new(48_000, 0);
     g3.restart(0, true);
     g3.world.fx.fade_alpha = 0;
     g3.world.fx.fade_dir = 0;
-    g3.world.player.px = 468.0;
+    g3.world.player.px = 430.0;
     g3.world.player.py = 240.0;
     g3.world.player.on_ground = true;
-    let (bx, by) = (g3.world.rooms[0].bumpers[0].x, g3.world.rooms[0].bumpers[0].y);
-    // Aim slightly above the high Bell to arc right into it (bullet-time dotted preview shows the bounce!)
-    let dx = bx - g3.world.player.px;
-    let dy = (by - 34.0) - (g3.world.player.py - 12.0);
-    let len = (dx * dx + dy * dy).sqrt();
-    g3.set_analog_aim(dx / len, dy / len);
-    for _ in 0..9 {
-        let _ = g3.step_frame(InputState::default(), true, false);
-    }
-    assert!(g3.world.player.aiming);
-    let (pts, bounce) = g3.simulate_aim_preview();
-    assert!(
-        bounce.is_some(),
-        "Aiming at R00 hero Bell ({bx:.1},{by:.1}) from ({:.1},{:.1}) aim=({:.2},{:.2}) pts_len={} last={:?} must preview a bell bounce!",
-        g3.world.player.px,
-        g3.world.player.py,
-        g3.world.player.aim_dx,
-        g3.world.player.aim_dy,
-        pts.len(),
-        pts.last()
-    );
-    let _ = g3.step_frame(InputState::default(), false, false);
+    g3.world.player.vx = 3.45;
     let mut landed_far = false;
     let mut hit_bell = false;
     let mut max_x = 0.0f32;
-    for _ in 0..110 {
+    for _ in 0..140 {
         let _ = g3.step_frame(InputState { buttons: btn::RIGHT }, false, false);
         if g3.world.player.py < 260.0 {
             max_x = max_x.max(g3.world.player.px);
@@ -1982,7 +1961,7 @@ fn r00_aim_to_bell_tutorial_gap_requires_aimed_launch_or_bell_bounce() {
             break;
         }
     }
-    assert!(hit_bell, "Aimed Launch at R00 hero Bell must ring the Bell!");
+    assert!(hit_bell, "Running into R00 moat Kicker must ring the Bell!");
     assert!(
         landed_far,
         "Bell bounce from R00 hero Bell must land cleanly on the far ledge (x>=720)! max_x={max_x:.1} final=({:.1},{:.1})",
