@@ -363,12 +363,9 @@ impl CubeGame {
     /// Select the active Genesis music track from room state, Cryo Font sanctuary presence, and boss state.
     pub fn current_music_track(&self) -> crate::audio::MusicTrack {
         use crate::audio::MusicTrack;
-        if self.world.mode == Mode::Intro {
-            return MusicTrack::HighSpire;
-        }
         if matches!(
             self.world.mode,
-            Mode::Title | Mode::ConfirmOverwrite | Mode::DashTutorial
+            Mode::Intro | Mode::Title | Mode::ConfirmOverwrite | Mode::DashTutorial
         ) {
             return MusicTrack::FrostCauseway;
         }
