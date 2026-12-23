@@ -53,6 +53,7 @@ pub extern "C" fn screen_h() -> u32 {
 pub extern "C" fn init(seed_lo: u32, seed_hi: u32, sample_rate: u32) {
     let seed = (seed_lo as u64) | ((seed_hi as u64) << 32);
     let mut game = CubeGame::new(sample_rate.max(8000), seed);
+    game.world.mode = cube_engine::Mode::Intro;
     game.render();
     let mut rgba = vec![0u8; SCREEN_W * SCREEN_H * 4];
     fill_rgba(&game.fb, &mut rgba);
