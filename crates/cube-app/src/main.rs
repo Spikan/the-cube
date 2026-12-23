@@ -350,7 +350,7 @@ fn resolve_asset_root() -> std::path::PathBuf {
     std::path::PathBuf::from(".")
 }
 
-fn reload_external_assets(game: &mut CubeGame, root: &std::path::Path) -> (usize, usize, usize, usize) {
+fn load_external_assets(game: &mut CubeGame, root: &std::path::Path) -> (usize, usize, usize, usize) {
     let act = cube_engine::ACT_1;
 
     // 1. LDtk level overrides
@@ -442,8 +442,8 @@ fn main() {
     {
         game.load_meta(&saved);
     }
-    let (r_cnt, s_cnt, w_cnt, d_cnt) = reload_external_assets(&mut game, &asset_root);
-    println!("Assets: {r_cnt} LDtk rooms, {s_cnt} PNG sprites, {w_cnt} WAV SFX, {d_cnt} dialogue entries, 6 MP3 BGM tracks (F5 to hot-reload)");
+    let (r_cnt, s_cnt, w_cnt, d_cnt) = load_external_assets(&mut game, &asset_root);
+    println!("Assets: {r_cnt} LDtk rooms, {s_cnt} PNG sprites, {w_cnt} WAV SFX, {d_cnt} dialogue entries, {} MP3 BGM tracks", cube_engine::MusicTrack::ALL.len());
     let mut pads = GamepadManager::new();
 
 fn user_data_dir(fallback: &std::path::Path) -> std::path::PathBuf {
@@ -528,16 +528,6 @@ fn create_window(fullscreen: bool) -> Window {
         }
         if win.is_key_pressed(Key::M, KeyRepeat::No) {
             game.audio.music_enabled = !game.audio.music_enabled;
-        }
-        if win.is_key_pressed(Key::F5, KeyRepeat::No) {
-            let (r_cnt, s_cnt, w_cnt, d_cnt) = reload_external_assets(&mut game, &asset_root);
-            println!("Hot-reloaded: {r_cnt} LDtk rooms, {s_cnt} PNG sprites, {w_cnt} WAV SFX, {d_cnt} dialogue entries");
-            game.world.fx.banner = Some((
-                "Assets Reloaded".into(),
-                format!("{r_cnt} rooms   {s_cnt} sprites   {w_cnt} sfx   {d_cnt} dlg"),
-                0x7CF3FF,
-                110,
-            ));
         }
         if win.is_key_pressed(Key::F6, KeyRepeat::No) {
             game.audio.stereo_warm = !game.audio.stereo_warm;

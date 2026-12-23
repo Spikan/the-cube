@@ -446,7 +446,11 @@ impl CubeGame {
             if !on_ground {
                 vx *= if skating { 0.988 } else { 0.94 };
             }
-            GRAVITY
+            if vy > 1.2 {
+                GRAVITY * 1.14
+            } else {
+                GRAVITY
+            }
         };
         if vy.abs() > 0.25 || !on_ground {
             vy = (vy + grav).min(MAX_FALL);
@@ -650,13 +654,23 @@ impl CubeGame {
                         }
                         break;
                     } else if t == RoomTile::Spike {
-                        py = bot as f32 * 16.0;
-                        vy = -6.2;
-                        if !bounced {
-                            bounced = true;
-                            bounce_pt = Some((px, py));
+                        if self.world.player.spikes_out
+                            && self.world.player.spike_face == crate::types::SpikeFace::Down
+                        {
+                            py = bot as f32 * 16.0;
+                            vy = -6.2;
+                            if !bounced {
+                                bounced = true;
+                                bounce_pt = Some((px, py));
+                            }
+                            break;
+                        } else if py >= bot as f32 * 16.0 + 7.0
+                            && px + HALF_W - 4.0 >= tx as f32 * 16.0 + 3.0
+                            && px - HALF_W + 4.0 <= (tx + 1) as f32 * 16.0 - 3.0
+                        {
+                            pts.push((px, py - 12.0, false));
+                            return (pts, bounce_pt);
                         }
-                        break;
                     }
                 }
             } else {

@@ -251,65 +251,13 @@ pub fn build_world() -> Vec<WorldRoom> {
         link_rooms(&mut rooms, a, side_a, pos_a, b, pos_b, gate_flag);
     }
 
-    // Declarative room metadata keyed by stable `WorldRoom::key` (no brittle numeric indices!).
-    const TABLET_DEFS: &[(&str, f32, f32, u8, &str, &[&str])] = &[
-        (
-            "frost_causeway",
-            780.0,
-            240.0,
-            0,
-            "Pilgrim, turn back. Hot ash drifts up from the First Kiln.",
-            &[
-                "Enemy picture of a hot ash inbound? Um, yeah, that's melting all the good snow.",
-                "Whoa, a whole ruined church for Prank'd? Ashton must have sold his boat, uh yeah.",
-                "Okay Ashton, come on out! The Cube knows you're hiding behind a bush, yeah?",
-            ],
-        ),
-        (
-            "belfry_shaft",
-            112.0,
-            832.0,
-            1,
-            "Only those clad in rime-thorns may scale the High Spire Flue.",
-            &[
-                "Super smooth walls going straight up? The Cube slid right back down, uh yeah.",
-                "Needs pointy ice spikes to climb that. Like a tactical ladder, yeah?",
-                "Um, something cold is glowing behind that left door. Good vibes, yeah.",
-            ],
-        ),
-        (
-            "cryo_sanctuary",
-            248.0,
-            240.0,
-            2,
-            "Drink of the Cryo Font, that thy frost endure the ash.",
-            &[
-                "Enemy birdbath secured. Um, feels awesome on The Cube's corners, uh yeah.",
-                "Wait, if this is the green room, where are the little triangle sandwiches?",
-            ],
-        ),
-        (
-            "kiln_threshold",
-            168.0,
-            240.0,
-            3,
-            "Beyond stands the First Warden. Dash cleanly through his embers to snuff them out.",
-            &[
-                "Warning: hostile really big toaster inbound? Shades are getting all foggy, yeah.",
-                "Um, Ashton, come out before The Cube gets toasted! Pretty big prank, uh yeah.",
-            ],
-        ),
-        (
-            "high_spire_overlook",
-            240.0,
-            240.0,
-            4,
-            "Ahead rises the Clockwork Keep, where the Second Kiln slumbers.",
-            &[
-                "Big castle in the clouds! The Cube bets there is a giant trophy up there. Or a dog?",
-                "Episode 1 complete! Okay Ashton, come on out with the cameras, uh yeah!",
-            ],
-        ),
+    // Tablet placement anchors only — all inscription & Cube text lives in `dialogue/act1.json`.
+    const TABLET_DEFS: &[(&str, f32, f32, u8)] = &[
+        ("frost_causeway", 780.0, 240.0, 0),
+        ("belfry_shaft", 112.0, 832.0, 1),
+        ("cryo_sanctuary", 248.0, 240.0, 2),
+        ("kiln_threshold", 168.0, 240.0, 3),
+        ("high_spire_overlook", 240.0, 240.0, 4),
     ];
 
     const PEDESTAL_DEFS: &[(&str, f32, f32, ItemId)] = &[
@@ -320,14 +268,14 @@ pub fn build_world() -> Vec<WorldRoom> {
 
     const BOSS_DEFS: &[(&str, u8, &str)] = &[("first_kiln", 0, "THE KILN WARDEN")];
 
-    for &(rkey, x, y, flag_bit, inscription, lines) in TABLET_DEFS {
+    for &(rkey, x, y, flag_bit) in TABLET_DEFS {
         if let Some(r) = rooms.iter_mut().find(|r| r.key == rkey) {
             r.tablets.push(RuneTablet {
                 x,
                 y,
                 flag_bit,
-                inscription,
-                cube_lines: lines.to_vec(),
+                inscription: "",
+                cube_lines: Vec::new(),
             });
         }
     }

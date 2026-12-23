@@ -702,7 +702,6 @@ impl CubeGame {
             "Powers & Status",
             "Settings",
             "Controls",
-            "Return to Sanctuary",
             "Title Screen",
         ];
         for (i, &lbl) in items.iter().enumerate() {

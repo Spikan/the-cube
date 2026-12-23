@@ -96,7 +96,7 @@ impl CubeGame {
             }
             Mode::PauseMenu if !self.world.menu.show_controls => {
                 if (134.0..=346.0).contains(&sx) {
-                    for i in 0..7u8 {
+                    for i in 0..6u8 {
                         let y = 84.0 + i as f32 * 17.0;
                         if sy >= y - 3.0 && sy <= y + 11.0 {
                             if self.world.menu.pause_cursor != i {
@@ -177,7 +177,7 @@ impl CubeGame {
                 } else if self.world.menu.show_settings {
                     self.click_settings(sx, sy);
                 } else if (134.0..=346.0).contains(&sx) {
-                    for i in 0..7u8 {
+                    for i in 0..6u8 {
                         let y = 84.0 + i as f32 * 17.0;
                         if sy >= y - 3.0 && sy <= y + 11.0 {
                             self.world.menu.pause_cursor = i;
@@ -390,7 +390,7 @@ impl CubeGame {
                     let track = self.current_music_track();
                     return Some(self.audio.step_frame_stereo_track(false, track));
                 }
-                const N: u8 = 7;
+                const N: u8 = 6;
                 if self.world.menu.pause_cursor >= N {
                     self.world.menu.pause_cursor = 0;
                 }
@@ -427,26 +427,6 @@ impl CubeGame {
                         }
                         4 => {
                             self.world.menu.show_controls = true;
-                            self.audio.trigger(Sfx::UiConfirm);
-                        }
-                        5 => {
-                            let sh = self.world.progress.shrine_room;
-                            let (sx, sy) = Self::shrine_spawn_in(&self.world.rooms, sh);
-                            self.world.mode = Mode::Playing;
-                            self.world.player.hp = self.world.progress.stats.max_hp;
-                            self.world.player.soul_hp = self
-                                .world
-                                .player
-                                .soul_hp
-                                .max(self.world.progress.stats.base_armor)
-                                .min(6);
-                            self.world.player.vx = 0.0;
-                            self.world.player.vy = 0.0;
-                            self.world.player.slide_timer = 0;
-                            self.world.player.clinging_wall = 0;
-                            self.reset_regular_enemies_on_rest();
-                            self.sync_save();
-                            self.enter_room(sh, sx, sy, None);
                             self.audio.trigger(Sfx::UiConfirm);
                         }
                         _ => {

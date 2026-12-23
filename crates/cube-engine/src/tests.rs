@@ -419,11 +419,9 @@ fn stele_ignores_up_while_airborne_or_hurt_and_ashton_cameo_works() {
     assert!(dlg3.pages[0].contains("furnace guy"));
 
     // Ensure no tablet references phantom statues / crying stone figures
-    for r in &g.world.rooms {
-        for t in &r.tablets {
-            for l in &t.cube_lines {
-                assert!(!l.contains("statue person") && !l.contains("crying stone"));
-            }
+    for t in &g.dialogue_bank.tablets {
+        for l in &t.cube_lines {
+            assert!(!l.contains("statue person") && !l.contains("crying stone"));
         }
     }
 }
@@ -993,13 +991,13 @@ fn room_keys_ashton_scripts_third_person_kicker_preview_and_cube3_saves() {
     assert_eq!(g.room_by_key("high_spire_overlook"), Some(9));
     assert_eq!(g.room_by_key("nonexistent"), None);
 
-    // 2. Every Cube line in declarative ASHTON_SCENES stays strictly third-person
-    for scene in game::dialogue::ASHTON_SCENES {
-        for &(spk, line) in scene.lines {
-            if spk == Speaker::Cube {
+    // 2. Every Cube line in JSON-backed ashton_scenes stays strictly third-person
+    for scene in &g.dialogue_bank.ashton_scenes {
+        for (spk, line) in &scene.lines {
+            if *spk == Speaker::Cube {
                 assert!(
                     !line.contains(" I ") && !line.starts_with("I ") && !line.contains("I'm"),
-                    "ASHTON_SCENES Cube line must be strictly third-person: {line}"
+                    "ashton_scenes Cube line must be strictly third-person: {line}"
                 );
             }
         }
