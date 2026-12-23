@@ -87,6 +87,10 @@ impl CubeGame {
         !self.meta.named_flags.contains("opt:hide_timer")
     }
 
+    pub fn scanlines_enabled(&self) -> bool {
+        self.meta.named_flags.contains("opt:scanlines")
+    }
+
     pub(super) fn toggle_named_opt(&mut self, key: &str) {
         if !self.meta.named_flags.remove(key) {
             self.meta.named_flags.insert(key.to_string());

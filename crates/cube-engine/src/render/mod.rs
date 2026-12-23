@@ -934,6 +934,9 @@ impl CubeGame {
             if self.world.fx.fade_alpha > 0 {
                 fill_rect_alpha(&mut t_fb, 0, 0, SCREEN_W as i32, SCREEN_H as i32, 0x05030A, self.world.fx.fade_alpha as u32);
             }
+            if self.scanlines_enabled() {
+                Self::apply_scanlines(&mut t_fb);
+            }
             self.draw_mouse_cursor(&mut t_fb);
             self.fb = t_fb;
             return;
@@ -990,6 +993,9 @@ impl CubeGame {
                 Mode::StatsView => self.render_stats_view(&mut copy),
                 _ => {}
             }
+            if self.scanlines_enabled() {
+                Self::apply_scanlines(&mut copy);
+            }
             self.draw_mouse_cursor(&mut copy);
             self.fb = copy;
             return;
@@ -1001,6 +1007,9 @@ impl CubeGame {
         if self.world.fx.fade_alpha > 0 {
             fill_rect_alpha(fb, 0, 0, SCREEN_W as i32, SCREEN_H as i32, 0x05030A, self.world.fx.fade_alpha as u32);
         }
+        if self.scanlines_enabled() {
+            Self::apply_scanlines(fb);
+        }
         Self::draw_mouse_cursor_raw(
             fb,
             self.world.input.input_device,
@@ -1010,6 +1019,19 @@ impl CubeGame {
             self.world.mode == Mode::Playing,
         );
         self.fb = fb_tmp;
+    }
+
+    fn apply_scanlines(fb: &mut [u32]) {
+        for y in (1..SCREEN_H).step_by(2) {
+            let row = y * SCREEN_W;
+            for x in 0..SCREEN_W {
+                let c = fb[row + x];
+                let r = (((c >> 16) & 0xFF) * 13) >> 4;
+                let g = (((c >> 8) & 0xFF) * 13) >> 4;
+                let b = ((c & 0xFF) * 13) >> 4;
+                fb[row + x] = (r << 16) | (g << 8) | b;
+            }
+        }
     }
 
 }

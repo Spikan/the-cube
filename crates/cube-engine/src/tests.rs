@@ -347,11 +347,12 @@ fn shield_acolyte_flank_physical_cube_relics_and_cube3_save_round_trip() {
     assert!((g2.music_volume() - 1.0).abs() < 0.01);
     assert!((g2.sfx_volume() - 1.0).abs() < 0.01);
     g2.world.mode = Mode::PauseMenu;
-    g2.world.menu.pause_cursor = 4; // Music Vol
+    g2.world.menu.show_settings = true;
+    g2.world.menu.settings_cursor = 0; // Music Vol in Settings submenu
     let _ = g2.step_frame(InputState { buttons: btn::LEFT }, false, false);
     assert!((g2.music_volume() - 0.9).abs() < 0.01);
     let _ = g2.step_frame(InputState::default(), false, false);
-    g2.world.menu.pause_cursor = 5; // SFX Vol
+    g2.world.menu.settings_cursor = 1; // SFX Vol in Settings submenu
     let _ = g2.step_frame(InputState { buttons: btn::LEFT }, false, false);
     assert!((g2.sfx_volume() - 0.9).abs() < 0.01);
     g2.sync_save();
@@ -530,15 +531,15 @@ fn mouse_wheel_hover_and_clicks_navigate_menus_cleanly() {
     let _ = g.step_frame(InputState::default(), false, false);
     assert_eq!(g.world.menu.title_cursor, 0);
 
-    // Hover over "Controls" (index 1 when no save -> y = 160)
-    g.mouse_menu_move(112.0, 160.0);
-    assert_eq!(g.world.menu.title_cursor, 1);
+    // Hover over "Controls" (index 2 when no save -> y = 136 + 2*17 = 170)
+    g.mouse_menu_move(112.0, 170.0);
+    assert_eq!(g.world.menu.title_cursor, 2);
 
     // Left-click "Controls" opens Controls overlay; right-click closes it
-    g.mouse_menu_click(112.0, 160.0, false);
+    g.mouse_menu_click(112.0, 170.0, false);
     let _ = g.step_frame(InputState::default(), false, false);
     assert!(g.world.menu.show_controls);
-    g.mouse_menu_click(112.0, 160.0, true);
+    g.mouse_menu_click(112.0, 170.0, true);
     let _ = g.step_frame(InputState::default(), false, false);
     assert!(!g.world.menu.show_controls);
 
@@ -2168,4 +2169,36 @@ fn spike_hitbox_is_forgiving_and_dash_buffer_fires_on_cooldown() {
         }
     }
     assert!(fired, "buffered Dash must fire automatically when slide_cd hits 0!");
+}
+
+#[test]
+fn settings_submenu_toggles_and_sliders_persist_in_named_flags() {
+    let mut g = CubeGame::new(48_000, 0);
+    assert!(g.screen_shake_enabled());
+    assert!(g.show_timer_enabled());
+    assert!(!g.scanlines_enabled());
+
+    g.world.mode = Mode::PauseMenu;
+    g.world.menu.show_settings = true;
+    // Toggle Screen Shake (row 2)
+    g.world.menu.settings_cursor = 2;
+    g.step_frame(InputState { buttons: btn::JUMP }, false, false);
+    assert!(!g.screen_shake_enabled());
+    // Toggle HUD Timer (row 3)
+    g.world.menu.settings_cursor = 3;
+    g.step_frame(InputState { buttons: btn::RIGHT }, false, false);
+    assert!(!g.show_timer_enabled());
+    // Toggle CRT Scanlines (row 4)
+    g.world.menu.settings_cursor = 4;
+    g.step_frame(InputState { buttons: btn::JUMP }, false, false);
+    assert!(g.scanlines_enabled());
+
+    // Ensure serialization round-trips cleanly via cube3; named_flags.
+    g.sync_save();
+    let raw = g.export_meta();
+    let mut g2 = CubeGame::new(48_000, 0);
+    g2.load_meta(&raw);
+    assert!(!g2.screen_shake_enabled());
+    assert!(!g2.show_timer_enabled());
+    assert!(g2.scanlines_enabled());
 }

@@ -57,6 +57,14 @@ fn main() {
             g.world.fx.fade_dir = 0;
             g.world.mode = Mode::PauseMenu;
         }
+        "settings" => {
+            g.restart(0, true);
+            g.world.fx.fade_alpha = 0;
+            g.world.fx.fade_dir = 0;
+            g.world.mode = Mode::PauseMenu;
+            g.world.menu.show_settings = true;
+            g.world.menu.settings_cursor = 0;
+        }
         "map" => {
             g.restart(0, true);
             g.world.fx.fade_alpha = 0;

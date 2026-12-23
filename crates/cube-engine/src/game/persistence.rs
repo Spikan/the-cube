@@ -284,6 +284,8 @@ impl CubeGame {
                 pause_cursor: 0,
                 overwrite_cursor: 0,
                 show_controls: false,
+                show_settings: false,
+                settings_cursor: 0,
                 tutorial_tick: 0,
                 pending_wheel: 0,
                 pending_menu_confirm: false,

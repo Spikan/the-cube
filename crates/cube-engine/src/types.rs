@@ -438,6 +438,8 @@ pub struct MenuState {
     pub pause_cursor: u8,
     pub overwrite_cursor: u8,
     pub show_controls: bool,
+    pub show_settings: bool,
+    pub settings_cursor: u8,
     pub tutorial_tick: u16,
     pub pending_wheel: i8, // -1 = up, +1 = down (consumed by menu navigation)
     pub pending_menu_confirm: bool,

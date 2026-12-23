@@ -284,9 +284,9 @@ impl CubeGame {
         draw_text_centered(fb, 112, 108, "Act I: The Ashen Belfry", 0xE8C89B, 1);
 
         let labels: &[&str] = if self.meta.has_save {
-            &["Continue", "New Game", "Controls", "Exit"]
+            &["Continue", "New Game", "Settings", "Controls", "Exit"]
         } else {
-            &["Begin Journey", "Controls", "Exit"]
+            &["Begin Journey", "Settings", "Controls", "Exit"]
         };
         let sel_border = if (self.world.tick / 18) % 2 == 0 {
             0x7CF3FF
@@ -295,7 +295,7 @@ impl CubeGame {
         };
         for (i, &lbl) in labels.iter().enumerate() {
             let sel = i as u8 == self.world.menu.title_cursor;
-            let y = 142 + i as i32 * 18;
+            let y = 136 + i as i32 * 17;
             if sel {
                 crate::gfx::draw_bevel_panel(
                     fb,
@@ -337,6 +337,9 @@ impl CubeGame {
 
         if self.world.menu.show_controls {
             self.draw_controls_overlay(fb);
+        }
+        if self.world.menu.show_settings {
+            self.draw_settings_overlay(fb);
         }
 
         if self.world.mode == Mode::ConfirmOverwrite {
@@ -415,6 +418,78 @@ impl CubeGame {
         draw_text_shadow(fb, 58, 180, meta_s, 0x9C94B8, 1);
     }
 
+    pub(super) fn draw_settings_overlay(&self, fb: &mut [u32]) {
+        fill_rect_alpha(fb, 0, 0, SCREEN_W as i32, SCREEN_H as i32, 0x05030B, 190);
+        crate::gfx::draw_bevel_panel(fb, 102, 26, 276, 218, 0x0B0918, 0x05030B, 0x7CF3FF, 0x2A4F7A);
+        draw_gothic_header(fb, 240, 38, "SETTINGS", 0x9DEFFF, 2, 3);
+        draw_filigree_divider(fb, 240, 62, 100, 0x4E5A7A);
+
+        let m_step = if !self.audio.music_enabled {
+            0
+        } else {
+            ((self.audio.music_volume * 10.0).round() as i32).clamp(0, 10)
+        };
+        let s_step = ((self.audio.sfx_volume * 10.0).round() as i32).clamp(0, 10);
+        let shake_on = self.screen_shake_enabled();
+        let timer_on = self.show_timer_enabled();
+        let scan_on = self.scanlines_enabled();
+
+        let labels = [
+            "Music Volume",
+            "SFX Volume",
+            "Screen Shake",
+            "HUD Timer",
+            "CRT Scanlines",
+            "Back",
+        ];
+        for (i, &lbl) in labels.iter().enumerate() {
+            let sel = i as u8 == self.world.menu.settings_cursor;
+            let y = 78 + i as i32 * 22;
+            if sel {
+                crate::gfx::draw_bevel_panel(fb, 116, y - 5, 248, 17, 0x172A46, 0x07040C, 0x7CF3FF, 0x2A4F7A);
+            }
+            if i == 5 {
+                draw_text_centered(fb, 240, y, lbl, if sel { 0xFFFFFF } else { 0xB8C6DB }, 1);
+                continue;
+            }
+            draw_text_shadow(fb, 128, y, lbl, if sel { 0xFFFFFF } else { 0xB8C6DB }, 1);
+            if i == 0 || i == 1 {
+                let step = if i == 0 { m_step } else { s_step };
+                // Segmented 10-pip pixel slider bar + right-aligned percentage.
+                for seg in 0..10i32 {
+                    let sx = 248 + seg * 7;
+                    let on = seg < step;
+                    let col = if on {
+                        if sel { 0x9DEFFF } else { 0x5CEBFF }
+                    } else {
+                        0x212438
+                    };
+                    fill_rect(fb, sx, y, 5, 7, col);
+                    if on {
+                        fill_rect(fb, sx, y, 5, 1, 0xE6FCFF);
+                    }
+                }
+                let pct = format!("{:>3}%", step * 10);
+                draw_text_shadow(fb, 324, y, &pct, if sel { 0xFFF2A6 } else { 0x9C94B8 }, 1);
+            } else {
+                let on = match i {
+                    2 => shake_on,
+                    3 => timer_on,
+                    _ => scan_on,
+                };
+                let (bg, border, txt, tcol) = if on {
+                    (0x164454, 0x7CF3FF, "ON", 0xE6FCFF)
+                } else {
+                    (0x1B1829, 0x4E5368, "OFF", 0x8F94AD)
+                };
+                fill_rect(fb, 308, y - 2, 42, 11, bg);
+                stroke_rect(fb, 308, y - 2, 42, 11, border);
+                draw_text_centered(fb, 329, y, txt, tcol, 1);
+            }
+        }
+        draw_text_centered(fb, 240, 222, "Arrows / Click: Adjust   Esc / B: Back", 0x9C94B8, 1);
+    }
+
     pub(super) fn render_pause_menu(&self, fb: &mut [u32]) {
         fill_rect_alpha(fb, 0, 0, SCREEN_W as i32, SCREEN_H as i32, 0x06040D, 208);
         if self.world.menu.show_controls {
@@ -443,45 +518,28 @@ impl CubeGame {
             }
             return;
         }
+        if self.world.menu.show_settings {
+            self.draw_settings_overlay(fb);
+            return;
+        }
         crate::gfx::draw_bevel_panel(fb, 134, 30, 212, 210, 0x0B0918, 0x05030B, 0x7CF3FF, 0x2A4F7A);
         draw_gothic_header(fb, 240, 42, "PAUSED", 0x9DEFFF, 2, 3);
         let room = &self.world.rooms[self.world.cur_room];
         draw_text_centered(fb, 240, 64, room.name, 0x7CF3FF, 1);
-        let m_pct = if !self.audio.music_enabled {
-            0
-        } else {
-            ((self.audio.music_volume * 100.0).round() as i32).clamp(0, 100)
-        };
-        let s_pct = ((self.audio.sfx_volume * 100.0).round() as i32).clamp(0, 100);
-        let music_lbl = format!("Music Vol: < {:>3}% >", m_pct);
-        let sfx_lbl = format!("SFX Vol:   < {:>3}% >", s_pct);
-        let shake_lbl = if self.screen_shake_enabled() {
-            "Screen Shake: On"
-        } else {
-            "Screen Shake: Off"
-        };
-        let timer_lbl = if self.show_timer_enabled() {
-            "HUD Timer: On"
-        } else {
-            "HUD Timer: Off"
-        };
         let items = [
             "Resume",
             "World Map",
             "Powers & Status",
+            "Settings",
             "Controls",
-            music_lbl.as_str(),
-            sfx_lbl.as_str(),
-            shake_lbl,
-            timer_lbl,
             "Return to Sanctuary",
             "Title Screen",
         ];
         for (i, &lbl) in items.iter().enumerate() {
             let sel = i as u8 == self.world.menu.pause_cursor;
-            let y = 78 + i as i32 * 13;
+            let y = 84 + i as i32 * 17;
             if sel {
-                crate::gfx::draw_bevel_panel(fb, 148, y - 3, 184, 13, 0x172A46, 0x07040C, 0x7CF3FF, 0x2A4F7A);
+                crate::gfx::draw_bevel_panel(fb, 148, y - 3, 184, 14, 0x172A46, 0x07040C, 0x7CF3FF, 0x2A4F7A);
             }
             draw_text_centered(fb, 240, y, lbl, if sel { 0xFFFFFF } else { 0xB8C6DB }, 1);
         }

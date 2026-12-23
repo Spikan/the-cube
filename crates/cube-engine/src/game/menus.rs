@@ -33,12 +33,15 @@ impl CubeGame {
     /// Hover menu items at `480×270` logical canvas coordinates.
     pub fn mouse_menu_move(&mut self, sx: f32, sy: f32) {
         match self.world.mode {
+            Mode::Title if self.world.menu.show_settings => {
+                self.hover_settings(sx, sy);
+            }
             Mode::Title if !self.world.menu.show_controls => {
                 if (42.0..=182.0).contains(&sx) {
-                    let item_count = if self.meta.has_save { 4u8 } else { 3u8 };
+                    let item_count = if self.meta.has_save { 5u8 } else { 4u8 };
                     for i in 0..item_count {
-                        let y = 142.0 + i as f32 * 18.0;
-                        if sy >= y - 4.0 && sy <= y + 12.0 {
+                        let y = 136.0 + i as f32 * 17.0;
+                        if sy >= y - 4.0 && sy <= y + 11.0 {
                             if self.world.menu.title_cursor != i {
                                 self.world.menu.title_cursor = i;
                                 self.audio.trigger(Sfx::UiMove);
@@ -62,11 +65,14 @@ impl CubeGame {
                     }
                 }
             }
+            Mode::PauseMenu if self.world.menu.show_settings => {
+                self.hover_settings(sx, sy);
+            }
             Mode::PauseMenu if !self.world.menu.show_controls => {
                 if (134.0..=346.0).contains(&sx) {
-                    for i in 0..10u8 {
-                        let y = 78.0 + i as f32 * 13.0;
-                        if sy >= y - 2.0 && sy <= y + 10.0 {
+                    for i in 0..7u8 {
+                        let y = 84.0 + i as f32 * 17.0;
+                        if sy >= y - 3.0 && sy <= y + 11.0 {
                             if self.world.menu.pause_cursor != i {
                                 self.world.menu.pause_cursor = i;
                                 self.audio.trigger(Sfx::UiMove);
@@ -91,11 +97,13 @@ impl CubeGame {
             Mode::Title => {
                 if self.world.menu.show_controls {
                     self.world.menu.pending_menu_cancel = true;
+                } else if self.world.menu.show_settings {
+                    self.click_settings(sx, sy);
                 } else if (42.0..=182.0).contains(&sx) {
-                    let item_count = if self.meta.has_save { 4u8 } else { 3u8 };
+                    let item_count = if self.meta.has_save { 5u8 } else { 4u8 };
                     for i in 0..item_count {
-                        let y = 142.0 + i as f32 * 18.0;
-                        if sy >= y - 4.0 && sy <= y + 12.0 {
+                        let y = 136.0 + i as f32 * 17.0;
+                        if sy >= y - 4.0 && sy <= y + 11.0 {
                             self.world.menu.title_cursor = i;
                             self.world.menu.pending_menu_confirm = true;
                             break;
@@ -118,10 +126,12 @@ impl CubeGame {
             Mode::PauseMenu => {
                 if self.world.menu.show_controls {
                     self.world.menu.pending_menu_cancel = true;
+                } else if self.world.menu.show_settings {
+                    self.click_settings(sx, sy);
                 } else if (134.0..=346.0).contains(&sx) {
-                    for i in 0..10u8 {
-                        let y = 78.0 + i as f32 * 13.0;
-                        if sy >= y - 2.0 && sy <= y + 10.0 {
+                    for i in 0..7u8 {
+                        let y = 84.0 + i as f32 * 17.0;
+                        if sy >= y - 3.0 && sy <= y + 11.0 {
                             self.world.menu.pause_cursor = i;
                             self.world.menu.pending_menu_confirm = true;
                             break;
@@ -219,7 +229,12 @@ impl CubeGame {
                     let track = self.current_music_track();
                     return Some(self.audio.step_frame_stereo_track(true, track));
                 }
-                let item_count = if self.meta.has_save { 4u8 } else { 3u8 };
+                if self.world.menu.show_settings {
+                    self.step_settings_menu(up_edge, down_edge, left_edge, right_edge, menu_ok, menu_back);
+                    let track = self.current_music_track();
+                    return Some(self.audio.step_frame_stereo_track(true, track));
+                }
+                let item_count = if self.meta.has_save { 5u8 } else { 4u8 };
                 if self.world.menu.title_cursor >= item_count {
                     self.world.menu.title_cursor = 0;
                 }
@@ -254,6 +269,11 @@ impl CubeGame {
                             }
                         }
                         2 => {
+                            self.world.menu.show_settings = true;
+                            self.world.menu.settings_cursor = 0;
+                            self.audio.trigger(Sfx::UiConfirm);
+                        }
+                        3 => {
                             self.world.menu.show_controls = true;
                             self.audio.trigger(Sfx::UiConfirm);
                         }
@@ -313,12 +333,15 @@ impl CubeGame {
                     let track = self.current_music_track();
                     return Some(self.audio.step_frame_stereo_track(false, track));
                 }
-                const N: u8 = 10;
-                let adjust_step = |cur_f: f32, delta: i32| -> (f32, u8) {
-                    let cur_i = ((cur_f * 10.0).round() as i32).clamp(0, 10);
-                    let next_i = (cur_i + delta).clamp(0, 10) as u8;
-                    (next_i as f32 / 10.0, next_i)
-                };
+                if self.world.menu.show_settings {
+                    self.step_settings_menu(up_edge, down_edge, left_edge, right_edge, menu_ok, menu_back);
+                    let track = self.current_music_track();
+                    return Some(self.audio.step_frame_stereo_track(false, track));
+                }
+                const N: u8 = 7;
+                if self.world.menu.pause_cursor >= N {
+                    self.world.menu.pause_cursor = 0;
+                }
                 if menu_back {
                     self.world.mode = Mode::Playing;
                     self.audio.trigger(Sfx::UiCancel);
@@ -330,27 +353,6 @@ impl CubeGame {
                     self.audio.trigger(Sfx::UiMove);
                 } else if down_edge {
                     self.world.menu.pause_cursor = (self.world.menu.pause_cursor + 1) % N;
-                    self.audio.trigger(Sfx::UiMove);
-                } else if (left_edge || right_edge) && self.world.menu.pause_cursor == 4 {
-                    let delta = if right_edge { 1 } else { -1 };
-                    let (v, s) = adjust_step(self.audio.music_volume, delta);
-                    self.audio.music_volume = v;
-                    self.audio.music_enabled = s > 0;
-                    self.meta.music_vol = s;
-                    self.meta_dirty = true;
-                    self.audio.trigger(Sfx::UiMove);
-                } else if (left_edge || right_edge) && self.world.menu.pause_cursor == 5 {
-                    let delta = if right_edge { 1 } else { -1 };
-                    let (v, s) = adjust_step(self.audio.sfx_volume, delta);
-                    self.audio.sfx_volume = v;
-                    self.meta.sfx_vol = s;
-                    self.meta_dirty = true;
-                    self.audio.trigger(Sfx::UiMove);
-                } else if (left_edge || right_edge) && self.world.menu.pause_cursor == 6 {
-                    self.toggle_named_opt("opt:no_shake");
-                    self.audio.trigger(Sfx::UiMove);
-                } else if (left_edge || right_edge) && self.world.menu.pause_cursor == 7 {
-                    self.toggle_named_opt("opt:hide_timer");
                     self.audio.trigger(Sfx::UiMove);
                 } else if menu_ok {
                     match self.world.menu.pause_cursor {
@@ -367,35 +369,15 @@ impl CubeGame {
                             self.audio.trigger(Sfx::UiConfirm);
                         }
                         3 => {
-                            self.world.menu.show_controls = true;
+                            self.world.menu.show_settings = true;
+                            self.world.menu.settings_cursor = 0;
                             self.audio.trigger(Sfx::UiConfirm);
                         }
                         4 => {
-                            let cur_i = ((self.audio.music_volume * 10.0).round() as i32).clamp(0, 10);
-                            let next_i = ((cur_i + 1) % 11) as u8;
-                            self.audio.music_volume = next_i as f32 / 10.0;
-                            self.audio.music_enabled = next_i > 0;
-                            self.meta.music_vol = next_i;
-                            self.meta_dirty = true;
-                            self.audio.trigger(Sfx::UiMove);
+                            self.world.menu.show_controls = true;
+                            self.audio.trigger(Sfx::UiConfirm);
                         }
                         5 => {
-                            let cur_i = ((self.audio.sfx_volume * 10.0).round() as i32).clamp(0, 10);
-                            let next_i = ((cur_i + 1) % 11) as u8;
-                            self.audio.sfx_volume = next_i as f32 / 10.0;
-                            self.meta.sfx_vol = next_i;
-                            self.meta_dirty = true;
-                            self.audio.trigger(Sfx::UiMove);
-                        }
-                        6 => {
-                            self.toggle_named_opt("opt:no_shake");
-                            self.audio.trigger(Sfx::UiMove);
-                        }
-                        7 => {
-                            self.toggle_named_opt("opt:hide_timer");
-                            self.audio.trigger(Sfx::UiMove);
-                        }
-                        8 => {
                             let sh = self.world.progress.shrine_room;
                             let (sx, sy) = Self::shrine_spawn_in(&self.world.rooms, sh);
                             self.world.mode = Mode::Playing;
@@ -504,5 +486,145 @@ impl CubeGame {
             }
         }
         None
+    }
+
+    fn hover_settings(&mut self, sx: f32, sy: f32) {
+        if (114.0..=366.0).contains(&sx) {
+            for i in 0..6u8 {
+                let y = 78.0 + i as f32 * 22.0;
+                if sy >= y - 5.0 && sy <= y + 14.0 {
+                    if self.world.menu.settings_cursor != i {
+                        self.world.menu.settings_cursor = i;
+                        self.audio.trigger(Sfx::UiMove);
+                    }
+                    break;
+                }
+            }
+        }
+    }
+
+    fn click_settings(&mut self, sx: f32, sy: f32) {
+        if (114.0..=366.0).contains(&sx) {
+            for i in 0..6u8 {
+                let y = 78.0 + i as f32 * 22.0;
+                if sy >= y - 5.0 && sy <= y + 14.0 {
+                    self.world.menu.settings_cursor = i;
+                    // Direct click-to-set on the 10-segment slider bars (x = 248..320).
+                    if (i == 0 || i == 1) && (244.0..=324.0).contains(&sx) {
+                        let step = (((sx - 248.0) / 72.0) * 10.0).round().clamp(0.0, 10.0) as u8;
+                        if i == 0 {
+                            self.audio.music_volume = step as f32 / 10.0;
+                            self.audio.music_enabled = step > 0;
+                            self.meta.music_vol = step;
+                        } else {
+                            self.audio.sfx_volume = step as f32 / 10.0;
+                            self.meta.sfx_vol = step;
+                        }
+                        self.meta_dirty = true;
+                        self.audio.trigger(Sfx::UiMove);
+                    } else {
+                        self.world.menu.pending_menu_confirm = true;
+                    }
+                    return;
+                }
+            }
+        } else {
+            self.world.menu.pending_menu_cancel = true;
+        }
+    }
+
+    fn step_settings_menu(
+        &mut self,
+        up_edge: bool,
+        down_edge: bool,
+        left_edge: bool,
+        right_edge: bool,
+        menu_ok: bool,
+        menu_back: bool,
+    ) {
+        const N: u8 = 6;
+        let adjust_step = |cur_f: f32, delta: i32| -> (f32, u8) {
+            let cur_i = ((cur_f * 10.0).round() as i32).clamp(0, 10);
+            let next_i = (cur_i + delta).clamp(0, 10) as u8;
+            (next_i as f32 / 10.0, next_i)
+        };
+        if menu_back {
+            self.world.menu.show_settings = false;
+            self.audio.trigger(Sfx::UiCancel);
+        } else if up_edge {
+            self.world.menu.settings_cursor = (self.world.menu.settings_cursor + N - 1) % N;
+            self.audio.trigger(Sfx::UiMove);
+        } else if down_edge {
+            self.world.menu.settings_cursor = (self.world.menu.settings_cursor + 1) % N;
+            self.audio.trigger(Sfx::UiMove);
+        } else if left_edge || right_edge {
+            let delta = if right_edge { 1 } else { -1 };
+            match self.world.menu.settings_cursor {
+                0 => {
+                    let (v, s) = adjust_step(self.audio.music_volume, delta);
+                    self.audio.music_volume = v;
+                    self.audio.music_enabled = s > 0;
+                    self.meta.music_vol = s;
+                    self.meta_dirty = true;
+                    self.audio.trigger(Sfx::UiMove);
+                }
+                1 => {
+                    let (v, s) = adjust_step(self.audio.sfx_volume, delta);
+                    self.audio.sfx_volume = v;
+                    self.meta.sfx_vol = s;
+                    self.meta_dirty = true;
+                    self.audio.trigger(Sfx::UiMove);
+                }
+                2 => {
+                    self.toggle_named_opt("opt:no_shake");
+                    self.audio.trigger(Sfx::UiMove);
+                }
+                3 => {
+                    self.toggle_named_opt("opt:hide_timer");
+                    self.audio.trigger(Sfx::UiMove);
+                }
+                4 => {
+                    self.toggle_named_opt("opt:scanlines");
+                    self.audio.trigger(Sfx::UiMove);
+                }
+                _ => {}
+            }
+        } else if menu_ok {
+            match self.world.menu.settings_cursor {
+                0 => {
+                    let cur_i = ((self.audio.music_volume * 10.0).round() as i32).clamp(0, 10);
+                    let next_i = ((cur_i + 1) % 11) as u8;
+                    self.audio.music_volume = next_i as f32 / 10.0;
+                    self.audio.music_enabled = next_i > 0;
+                    self.meta.music_vol = next_i;
+                    self.meta_dirty = true;
+                    self.audio.trigger(Sfx::UiMove);
+                }
+                1 => {
+                    let cur_i = ((self.audio.sfx_volume * 10.0).round() as i32).clamp(0, 10);
+                    let next_i = ((cur_i + 1) % 11) as u8;
+                    self.audio.sfx_volume = next_i as f32 / 10.0;
+                    self.meta.sfx_vol = next_i;
+                    self.meta_dirty = true;
+                    self.audio.trigger(Sfx::UiMove);
+                }
+                2 => {
+                    self.toggle_named_opt("opt:no_shake");
+                    self.audio.trigger(Sfx::UiMove);
+                }
+                3 => {
+                    self.toggle_named_opt("opt:hide_timer");
+                    self.audio.trigger(Sfx::UiMove);
+                }
+                4 => {
+                    self.toggle_named_opt("opt:scanlines");
+                    self.audio.trigger(Sfx::UiMove);
+                }
+                _ => {
+                    self.world.menu.show_settings = false;
+                    self.audio.trigger(Sfx::UiCancel);
+                }
+            }
+        }
     }
 }
