@@ -328,6 +328,29 @@ impl CubeGame {
                     self.world.fx.biome_card = Some((1, 165));
                     self.world.fx.fade_alpha = 220;
                     self.world.fx.fade_dir = -1;
+                    // Open with Ashton's reluctant CRT TV "guy in the chair" broadcast in R00!
+                    if (self.world.progress.seen_flags & (1 << 14)) == 0 {
+                        self.world.progress.seen_flags |= 1 << 14;
+                        if let Some(sc) = self
+                            .dialogue_bank
+                            .ashton_scenes
+                            .iter()
+                            .find(|s| s.room_key.as_deref() == Some("frost_causeway"))
+                        {
+                            let lines: Vec<(Speaker, String)> = sc.lines.clone();
+                            let first_speaker = lines.first().map(|l| l.0).unwrap_or(Speaker::Cube);
+                            let page_speakers = lines.iter().map(|l| l.0).collect();
+                            let pages = lines.into_iter().map(|l| l.1).collect();
+                            self.world.dialogue = Some(crate::types::Dialogue {
+                                speaker: first_speaker,
+                                page_speakers,
+                                pages,
+                                page_idx: 0,
+                                char_idx: 0,
+                                char_tick: 0,
+                            });
+                        }
+                    }
                     self.audio.trigger(Sfx::UiConfirm);
                 } else if self.world.menu.tutorial_tick >= 540 {
                     self.world.menu.tutorial_tick = 0; // loop smoothly until player skips/begins

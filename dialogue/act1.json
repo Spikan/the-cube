@@ -74,6 +74,17 @@
   ],
   "ashton_scenes": [
     {
+      "room_key": "frost_causeway",
+      "flag_bit": 14,
+      "cond": "always",
+      "lines": [
+        ["ashton", "*kssht* ...Cube? I tapped into the old tower monitors. The First Kiln is melting everything."],
+        ["cube", "WHOA! Ashton on a TV?! The Cube knew this was a live broadcast, uh yeah! Hi moms!"],
+        ["ashton", "There is no broadcast. Stop waving at the glass. Aim-launch at the bells and don't fall."],
+        ["cube", "Totally sick prank script, yeah? The Cube is ready for his close-up, um yeah!"]
+      ]
+    },
+    {
       "room_key": "high_spire_overlook",
       "flag_bit": null,
       "cond": "always",

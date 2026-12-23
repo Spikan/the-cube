@@ -22,7 +22,7 @@ use crate::items::draw_coin_icon;
 use crate::png_sheet::SpriteKey;
 use crate::rooms::{floor_biome, EnemyKind, PedestalKind, RoomKind, TILE};
 use crate::sprites::{
-    draw_ash_coffer, draw_ash_husk, draw_ashton, draw_censer_wisp, draw_cryo_font,
+    draw_ash_coffer, draw_ash_husk, draw_ashton, draw_censer_wisp, draw_crt_tv, draw_cryo_font,
     draw_door_emblem, draw_gate_lever, draw_kiln_brute, draw_kiln_warden, draw_merchant,
     draw_pedestal, draw_rime_barrier, draw_rune_tablet, draw_shield_acolyte, draw_tarnished_bell,
 };
@@ -523,6 +523,10 @@ impl CubeGame {
 
         for b in &room.bumpers {
             draw_tarnished_bell(fb, b.x as i32 + ox, b.y as i32 + oy, b.r as i32, b.hit_flash, self.world.tick);
+        }
+        if room.key == "frost_causeway" {
+            let tv_active = self.world.dialogue.is_some();
+            draw_crt_tv(fb, 92 + ox, 144 + oy, tv_active, self.world.tick);
         }
         for bar in &room.barriers {
             if !bar.broken {
