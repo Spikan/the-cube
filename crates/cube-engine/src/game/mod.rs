@@ -547,6 +547,9 @@ impl CubeGame {
         }
         if self.world.player.slide_cd > 0 {
             self.world.player.slide_cd -= 1;
+            if self.world.player.slide_cd == 0 {
+                self.world.player.shade_glint = self.world.player.shade_glint.max(6);
+            }
         }
         if self.world.player.on_ground {
             self.world.player.coyote = 7;

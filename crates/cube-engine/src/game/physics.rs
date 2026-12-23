@@ -87,7 +87,7 @@ impl CubeGame {
         } else {
             let spd = TACKLE_SPD + boost * 0.75;
             self.world.player.slide_timer = TACKLE_FRAMES;
-            self.world.player.slide_cd = 8;
+            self.world.player.slide_cd = 24;
             // Normal Dash / Tackle always fires straight ahead in the Cube's facing direction!
             // (360° directional aiming is reserved for held Bullet-Time Aimed Launch.)
             let dir = if left_now && !right_now {
@@ -201,6 +201,7 @@ impl CubeGame {
         self.world.player.vx = 0.0;
         self.world.player.vy = 0.0;
         self.world.player.slide_timer = 0;
+        self.world.player.slide_cd = 0;
         self.world.player.air_launches_left = self.max_air_launches();
         self.world.player.shade_glint = 10;
         self.world.player.squash = -0.2;
@@ -301,6 +302,7 @@ impl CubeGame {
         self.world.player.on_ground = false;
         self.world.player.jump_launched = false;
         self.world.player.slide_timer = SLIDE_FRAMES;
+        self.world.player.slide_cd = 0;
         self.world.player.is_heavy_launch = true;
         self.world.player.air_launches_left = self.max_air_launches();
         self.world.player.prism_cd = 6;
@@ -373,6 +375,7 @@ impl CubeGame {
         self.world.player.jump_launched = false;
         self.world.player.skating = true;
         self.world.player.slide_timer = 0;
+        self.world.player.slide_cd = 0;
         self.world.player.air_launches_left = self.max_air_launches();
         self.world.player.prism_cd = 8;
         self.world.player.shade_glint = 10;
