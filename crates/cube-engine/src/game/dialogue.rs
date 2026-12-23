@@ -244,7 +244,19 @@ impl CubeGame {
                     self.spawn_dust(self.world.player.px, self.world.player.py, 1.0, 2);
                     return true;
                 }
-                // Pushback complete — clear shake and open the dialogue box rock-steady!
+                // Pushback complete — let landing ash/scarf particles & shockwave finish cleanly!
+                self.world.menu.r00_intro_stage = 3;
+                self.world.menu.r00_ashton_y = 0.0; // reuse as short settle counter (max ~0.65s)
+                true
+            }
+            3 => {
+                self.world.rooms[cur].ashton = Some((ax, ground_y));
+                self.world.menu.r00_ashton_y += 1.0;
+                if (!self.world.fx.particles.is_empty() || !self.world.fx.shockwaves.is_empty())
+                    && self.world.menu.r00_ashton_y < 40.0
+                {
+                    return true;
+                }
                 self.world.menu.pending_r00_intro = false;
                 self.world.menu.r00_intro_stage = 0;
                 self.world.fx.shake = 0;

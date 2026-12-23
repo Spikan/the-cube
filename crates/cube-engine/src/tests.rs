@@ -2283,8 +2283,8 @@ fn r00_ashton_intro_and_live_radio_barks_are_third_person_and_fire_once() {
     g.world.fx.fade_alpha = 0;
     g.world.player.px = 868.0;
     g.world.player.py = 240.0;
-    // Step through sky drop (stage 1) + pushback (stage 2) until dialogue opens
-    for _ in 0..45 {
+    // Step through sky drop (stage 1) + pushback (stage 2) + VFX settle (stage 3) until dialogue opens
+    for _ in 0..120 {
         let _ = g.step_frame(InputState::default(), false, false);
         if g.world.dialogue.is_some() {
             break;

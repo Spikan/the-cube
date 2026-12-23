@@ -248,6 +248,7 @@ impl CubeGame {
                 }
             }
             let track = self.current_music_track();
+            self.update_particles();
             return Some(self.audio.step_frame_stereo_track(true, track));
         }
         None
