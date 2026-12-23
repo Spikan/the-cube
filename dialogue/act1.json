@@ -43,7 +43,7 @@
     "enter:silent_narthex": ["ashton", "Radio check. Can you hear me? Stop staring at the bells and go right."],
     "enter:belfry_shaft": ["ashton", "Tall shaft ahead. There's a cold Font down-left if you start melting."],
     "enter:kiln_threshold": ["ashton", "Heat's spiking through the stone. Big warden behind that arch. Stay sharp."],
-    "enter:first_kiln": ["cube", "Enemy picture of a really big toaster inbound! Rolling cameras, yeah?"],
+    "enter:first_kiln": ["ashton", "Stop yelling! I can hear you. That's the Kiln Warden—dash right through his embers."],
     "bell_combo_3": ["ashton", "Stop ringing every bell in the abbey! You're waking the whole Keep!"]
   },
   "tablets": [
