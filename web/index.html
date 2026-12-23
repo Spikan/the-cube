@@ -956,7 +956,9 @@
             window.__cubeBgm.setTime(targetSec);
           }
         } else if (wasInIntro && !inIntro) {
-          if (window.__cubeBgm.getTime() < 21.5) {
+          // Only jump to 22.0s when the player skipped early; if the intro played through naturally,
+          // let the audio flow seamlessly across the 0:22.0 beat into the Title Screen with no cut!
+          if (window.__cubeBgm.getTime() < 18.0) {
             window.__cubeBgm.setTime(22.0);
           }
         }
