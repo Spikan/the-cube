@@ -637,13 +637,30 @@ impl CubeGame {
                 }
             }
             let hurt_blink = self.world.player.hurt_timer > 0 && (self.world.tick & 2) == 0;
-            if !self.sprites.blit_bottom_center(
+            if self.sprites.has(SpriteKey::Cube) && self.world.player.on_ground {
+                fill_ellipse_alpha(
+                    fb,
+                    self.world.player.px as i32 + ox,
+                    self.world.player.py as i32 + oy - 1,
+                    11,
+                    2,
+                    0x06040D,
+                    150,
+                );
+            }
+            let sq = self.world.player.squash.clamp(-0.45, 0.45);
+            let scale_x = 1.0 - sq * 0.48;
+            let scale_y = 1.0 + sq * 0.52;
+            if !self.sprites.blit_bottom_center_transformed(
                 SpriteKey::Cube,
                 fb,
                 self.world.player.px as i32 + ox,
                 self.world.player.py as i32 + oy,
                 !self.world.player.facing_right,
                 hurt_blink,
+                self.world.player.visual_angle,
+                scale_x,
+                scale_y,
             ) {
                 crate::sprites::draw_the_cube_rotated(
                     fb,

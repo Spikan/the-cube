@@ -12,6 +12,7 @@ use crate::gfx::{
     fill_ellipse_alpha, fill_triangle, radial_glow,
 };
 use crate::items::draw_item_icon;
+use crate::png_sheet::SpriteKey;
 use crate::rooms::{floor_biome, RoomKind};
 use crate::sprites::{draw_ash_husk, draw_ashton, draw_tarnished_bell, draw_the_cube};
 use crate::types::{InputDevice, Mode, SpikeFace};
@@ -243,8 +244,15 @@ impl CubeGame {
             fill_rect_alpha(fb, fx - 14, 224, 28, 2, 0xFF9F43, 110);
         }
 
-        draw_the_cube(fb, 336, 224, true, true, false, false, false, false, SpikeFace::Right, false, 0.0, if (self.world.tick / 35) % 4 == 0 { 8 } else { 0 }, self.world.tick);
-        draw_ashton(fb, 382, 224, false, self.world.tick);
+                if self.sprites.has(SpriteKey::Cube) {
+                    fill_ellipse_alpha(fb, 336, 223, 12, 2, 0x06040D, 150);
+                }
+                if !self.sprites.blit_bottom_center(SpriteKey::Cube, fb, 336, 224, false, false) {
+                    draw_the_cube(fb, 336, 224, true, true, false, false, false, false, SpikeFace::Right, false, 0.0, if (self.world.tick / 35) % 4 == 0 { 8 } else { 0 }, self.world.tick);
+                }
+                if !self.sprites.blit_bottom_center(SpriteKey::Ashton, fb, 382, 224, true, false) {
+                    draw_ashton(fb, 382, 224, false, self.world.tick);
+                }
 
         radial_glow(fb, 112, 62, 74, 0x5CEBFF, 28);
         draw_gothic_header(fb, 114, 34, "THE", 0x0A1024, 2, 6);

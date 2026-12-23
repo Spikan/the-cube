@@ -34,6 +34,20 @@ fn main() {
 
     let mut g = CubeGame::new(48_000, 0);
     g.world.tick = 48;
+    if let Ok(dir) = env::var("PREVIEW_RGBA_DIR") {
+        for (name, key) in [
+            ("cube.rgba", cube_engine::SpriteKey::Cube),
+            ("kiln_warden.rgba", cube_engine::SpriteKey::KilnWarden),
+        ] {
+            if let Ok(bytes) = std::fs::read(format!("{dir}/{name}")) {
+                if bytes.len() >= 8 {
+                    let w = u32::from_le_bytes([bytes[0], bytes[1], bytes[2], bytes[3]]) as usize;
+                    let h = u32::from_le_bytes([bytes[4], bytes[5], bytes[6], bytes[7]]) as usize;
+                    g.sprites.set_rgba(key, w, h, &bytes[8..]);
+                }
+            }
+        }
+    }
 
     match target.as_str() {
         "title" => g.world.mode = Mode::Title,

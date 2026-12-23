@@ -109,4 +109,67 @@ impl SpriteBank {
         }
         true
     }
+
+    /// Blit a custom PNG sprite anchored at bottom-center `(cx, by)` with nearest-neighbor
+    /// rotation (for 45-degree slope locking & mid-air spins), squash/stretch, and horizontal flip.
+    #[allow(clippy::too_many_arguments)]
+    pub fn blit_bottom_center_transformed(
+        &self,
+        key: SpriteKey,
+        fb: &mut [u32],
+        cx: i32,
+        by: i32,
+        flip_x: bool,
+        flash_white: bool,
+        angle_rad: f32,
+        scale_x: f32,
+        scale_y: f32,
+    ) -> bool {
+        let Some(img) = &self.slots[key as usize] else {
+            return false;
+        };
+        if angle_rad.abs() < 0.02
+            && (scale_x - 1.0).abs() < 0.03
+            && (scale_y - 1.0).abs() < 0.03
+        {
+            return self.blit_bottom_center(key, fb, cx, by, flip_x, flash_white);
+        }
+        let sx_inv = 1.0 / scale_x.clamp(0.18, 2.5);
+        let sy_inv = 1.0 / scale_y.clamp(0.18, 2.5);
+        let cos_a = (-angle_rad).cos();
+        let sin_a = (-angle_rad).sin();
+        let pivot_y = (by as f32) - (img.h as f32) * 0.5;
+        let bound = ((img.w.max(img.h) as f32) * scale_x.max(scale_y) * 0.9 + 4.0).ceil() as i32;
+        let hw = img.w as f32 * 0.5;
+        let hh = img.h as f32 * 0.5;
+
+        for dy in (pivot_y as i32 - bound)..=(pivot_y as i32 + bound) {
+            if dy < 0 || dy >= SCREEN_H as i32 {
+                continue;
+            }
+            let ry = dy as f32 - pivot_y;
+            for dx in (cx - bound)..=(cx + bound) {
+                if dx < 0 || dx >= SCREEN_W as i32 {
+                    continue;
+                }
+                let rx = dx as f32 - cx as f32;
+                let ux = (rx * cos_a - ry * sin_a) * sx_inv + hw;
+                let uy = (rx * sin_a + ry * cos_a) * sy_inv + hh;
+                if ux < 0.0 || uy < 0.0 || ux >= img.w as f32 || uy >= img.h as f32 {
+                    continue;
+                }
+                let mut ix = ux as usize;
+                let iy = uy as usize;
+                if flip_x {
+                    ix = img.w - 1 - ix;
+                }
+                let p = img.pixels[iy * img.w + ix];
+                if ((p >> 24) & 0xFF) >= 128 {
+                    let col = if flash_white { 0xFFFFFF } else { p & 0x00FF_FFFF };
+                    put_px(fb, dx, dy, col);
+                }
+            }
+        }
+        true
+    }
 }
