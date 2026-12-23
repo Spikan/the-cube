@@ -408,6 +408,7 @@ fn create_window(fullscreen: bool) -> Window {
     let mut binds = KeyBindings::load(controls_path);
     game.world.menu.rebind_supported = true;
     game.world.menu.key_bind_labels = binds.labels();
+    game.world.mode = cube_engine::Mode::Intro;
 
     let frame_dur = Duration::from_secs_f64(1.0 / 60.0);
     let mut next_frame = Instant::now();

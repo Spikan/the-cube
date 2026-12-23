@@ -296,6 +296,7 @@ impl CubeGame {
                 ],
                 show_settings: false,
                 settings_cursor: 0,
+                intro_tick: 0,
                 tutorial_tick: 0,
                 pending_wheel: 0,
                 pending_menu_confirm: false,

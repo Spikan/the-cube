@@ -7,6 +7,7 @@ use crate::world::WorldRoom;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Mode {
+    Intro,
     Title,
     ConfirmOverwrite,
     DashTutorial,
@@ -445,6 +446,7 @@ pub struct MenuState {
     pub key_bind_labels: [String; 4],
     pub show_settings: bool,
     pub settings_cursor: u8,
+    pub intro_tick: u16,
     pub tutorial_tick: u16,
     pub pending_wheel: i8, // -1 = up, +1 = down (consumed by menu navigation)
     pub pending_menu_confirm: bool,

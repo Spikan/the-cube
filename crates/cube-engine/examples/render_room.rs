@@ -51,6 +51,18 @@ fn main() {
 
     match target.as_str() {
         "title" => g.world.mode = Mode::Title,
+        "intro0" => {
+            g.world.mode = Mode::Intro;
+            g.world.menu.intro_tick = 110;
+        }
+        "intro1" => {
+            g.world.mode = Mode::Intro;
+            g.world.menu.intro_tick = 420;
+        }
+        "intro2" => {
+            g.world.mode = Mode::Intro;
+            g.world.menu.intro_tick = 740;
+        }
         "paused" => {
             g.restart(0, true);
             g.world.fx.fade_alpha = 0;

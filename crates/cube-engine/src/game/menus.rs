@@ -187,7 +187,7 @@ impl CubeGame {
                     }
                 }
             }
-            Mode::StatsView | Mode::Paused | Mode::Dead | Mode::Won | Mode::DashTutorial => {
+            Mode::Intro | Mode::StatsView | Mode::Paused | Mode::Dead | Mode::Won | Mode::DashTutorial => {
                 self.world.menu.pending_menu_confirm = true;
             }
             Mode::Playing => {}
@@ -255,6 +255,28 @@ impl CubeGame {
             menu_back,
         } = inp;
         match self.world.mode {
+            Mode::Intro => {
+                self.world.tick = self.world.tick.wrapping_add(1);
+                let t = self.world.menu.intro_tick.saturating_add(1);
+                self.world.menu.intro_tick = t;
+                // Dramatic landing thud synced directly to the 0:12.0 musical drop (frame 720)!
+                if t == 720 {
+                    self.audio.trigger(Sfx::Land);
+                    self.world.fx.shake = 6;
+                }
+                let skip = (jump_edge || slide_edge || pause_edge || escape_edge || m_confirm) && t > 18;
+                if skip || t >= 1320 {
+                    self.world.mode = Mode::Title;
+                    self.world.fx.fade_alpha = 200;
+                    self.world.fx.fade_dir = -1;
+                    self.world.menu.intro_tick = 0;
+                    if skip {
+                        self.audio.trigger(Sfx::UiConfirm);
+                    }
+                }
+                let track = self.current_music_track();
+                return Some(self.audio.step_frame_stereo_track(true, track));
+            }
             Mode::Title => {
                 self.world.tick = self.world.tick.wrapping_add(1);
                 if self.world.menu.show_controls {

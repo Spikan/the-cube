@@ -18,6 +18,127 @@ use crate::sprites::{draw_ash_husk, draw_ashton, draw_tarnished_bell, draw_the_c
 use crate::types::{InputDevice, Mode, SpikeFace};
 
 impl CubeGame {
+    /// Classic Mega Man 2-style 3-beat vertical climb synced to the intro track:
+    /// - `0:00 - 0:04` (0..240):   Brooding drone -> The First Kiln depths
+    /// - `0:04 - 0:12` (240..720): Shimmering bells -> The Ashen Belfry climb
+    /// - `0:12 - 0:22` (720..1320): Big drop -> Moonlit Summit reveal & Cube slam!
+    pub(super) fn render_intro(&self, fb: &mut [u32]) {
+        let t = self.world.menu.intro_tick as i32;
+        let (phase, local, beat_len) = if t < 240 {
+            (0, t, 240)
+        } else if t < 720 {
+            (1, t - 240, 480)
+        } else {
+            (2, t - 720, 600)
+        };
+        // Smooth upward camera pan inside each beat
+        let pan_y = match phase {
+            0 => (240 - local) as f32 * 0.45,
+            1 => (480 - local) as f32 * 0.30,
+            _ => (180 - local).max(0) as f32 * 0.15,
+        };
+        match phase {
+            0 => {
+                // Beat 1: The First Kiln depths — warm crimson arch & rising embers
+                let b = floor_biome(4);
+                draw_biome_backdrop(fb, 7, b, RoomKind::Boss, self.world.tick, 0.0, pan_y, 0, 0);
+                for m in 0..26u32 {
+                    let speed = 1 + (m % 2);
+                    let my = SCREEN_H as i32 + 6 - (((self.world.tick * speed + m * 29) % (SCREEN_H as u32 + 12)) as i32);
+                    let mx = ((m * 53 + 17) as i32 + ((self.world.tick as f32 * 0.07 + m as f32).sin() * 6.0) as i32)
+                        .rem_euclid(SCREEN_W as i32);
+                    fill_circle_alpha(fb, mx, my, 1, 0xFF7B38, 125);
+                    put_px(fb, mx, my, 0xFFE58A);
+                }
+            }
+            1 => {
+                // Beat 2: The Ashen Belfry — plum lancet windows, godrays & swaying bell silhouettes
+                let b = floor_biome(2);
+                draw_biome_backdrop(fb, 1, b, RoomKind::Combat, self.world.tick, 0.0, pan_y, 0, 0);
+                let bell_y = (160 - local / 2).clamp(64, 160);
+                draw_tarnished_bell(fb, 118, bell_y, 13, 0, self.world.tick);
+                draw_tarnished_bell(fb, 362, bell_y + 18, 13, 0, self.world.tick + 19);
+                for m in 0..20u32 {
+                    let my = ((self.world.tick / 2 + m * 31) % SCREEN_H as u32) as i32;
+                    let mx = ((m * 47 + 19) as i32 + ((self.world.tick as f32 * 0.04 + m as f32).sin() * 8.0) as i32)
+                        .rem_euclid(SCREEN_W as i32);
+                    fill_circle_alpha(fb, mx, my, 1, b.mote_color, 110);
+                }
+            }
+            _ => {
+                // Beat 3: Summit Reveal — starry moonlit Frost Threshold parapet + The Cube drop-in!
+                let b = floor_biome(1);
+                draw_biome_backdrop(fb, 0, b, RoomKind::Start, self.world.tick, 0.0, pan_y, 0, 0);
+                // Falling snow
+                for m in 0..28u32 {
+                    let speed = 1 + (m % 2);
+                    let my = ((self.world.tick * speed + m * 29) % (SCREEN_H as u32 + 12)) as i32 - 6;
+                    let mx = (((m * 59 + 13) as i32 - (self.world.tick as i32 * speed as i32) / 2)
+                        .rem_euclid(SCREEN_W as i32 + 16))
+                        - 8;
+                    put_px(fb, mx, my, if m % 3 == 0 { 0xEAF8FF } else { 0x8CDFFF });
+                }
+                // Snowy stone summit parapet
+                fill_rect(fb, 0, 198, SCREEN_W as i32, 72, 0x110B1A);
+                fill_rect(fb, 0, 198, SCREEN_W as i32, 3, 0xE6F8FF);
+                fill_rect(fb, 0, 201, SCREEN_W as i32, 2, 0x5C4D7D);
+                // Drop-in slam right on the 0:12.0 drop (local == 0 -> t == 720)!
+                let (cy, on_g, squash, glint) = if local < 14 {
+                    let d = local;
+                    (198, true, -0.38 * (1.0 - d as f32 / 14.0), 10)
+                } else {
+                    (198, true, 0.0, if (local / 24) % 2 == 0 { 8 } else { 0 })
+                };
+                if local < 26 {
+                    let r = 10 + local * 3;
+                    draw_ring(fb, 240, 196, r, 2, 0x9DEFFF, (235 - local * 9).max(0) as u32);
+                }
+                draw_the_cube(
+                    fb,
+                    240,
+                    cy,
+                    true,
+                    on_g,
+                    false,
+                    false,
+                    false,
+                    false,
+                    SpikeFace::Right,
+                    false,
+                    squash,
+                    glint,
+                    self.world.tick,
+                );
+            }
+        }
+        // Subtle letterbox bars & crisp cinematic caption band
+        fill_rect(fb, 0, 0, SCREEN_W as i32, 24, 0x05030B);
+        fill_rect(fb, 0, 218, SCREEN_W as i32, 52, 0x05030B);
+        let caption = match phase {
+            0 => "The Three Kilns have reignited. Hot ash drifts skyward...",
+            1 => "No hero dared ascend the Ashen Belfry. Except one...",
+            _ => "...who thinks he is on a canceled prank show.",
+        };
+        let fade_in = (local * 14).min(255) as u32;
+        if fade_in > 40 {
+            let col = if phase == 2 { 0x9DEFFF } else { 0xE8C89B };
+            draw_text_centered(fb, 240, 232, caption, col, 1);
+        }
+        draw_text_centered(fb, 240, 252, "Press any button to skip", 0x5E5A78, 1);
+        // Smooth short dip-to-black between beats
+        let edge_fade = if local < 14 {
+            ((14 - local) * 18).min(255) as u32
+        } else if local > beat_len - 14 {
+            ((local - (beat_len - 14)) * 18).min(255) as u32
+        } else {
+            0
+        };
+        if edge_fade > 0 {
+            fill_rect_alpha(fb, 0, 0, SCREEN_W as i32, SCREEN_H as i32, 0x05030B, edge_fade);
+        }
+        apply_vignette_lut(fb, &self.vignette_lut, 0x05030B);
+    }
+
     /// Short 9-second live-rendered 3-beat animated dash tutorial shown on New Game!
     pub(super) fn render_dash_tutorial(&self, fb: &mut [u32]) {
         let t = self.world.menu.tutorial_tick as i32;

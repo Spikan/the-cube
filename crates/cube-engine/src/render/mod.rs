@@ -925,6 +925,21 @@ impl CubeGame {
     }
 
     pub fn render(&mut self) {
+        if self.world.mode == Mode::Intro {
+            let mut i_fb = std::mem::take(&mut self.fb);
+            if i_fb.len() != SCREEN_W * SCREEN_H {
+                i_fb.resize(SCREEN_W * SCREEN_H, 0);
+            }
+            self.render_intro(&mut i_fb);
+            if self.world.fx.fade_alpha > 0 {
+                fill_rect_alpha(&mut i_fb, 0, 0, SCREEN_W as i32, SCREEN_H as i32, 0x05030A, self.world.fx.fade_alpha as u32);
+            }
+            if self.scanlines_enabled() {
+                Self::apply_scanlines(&mut i_fb);
+            }
+            self.fb = i_fb;
+            return;
+        }
         if matches!(self.world.mode, Mode::Title | Mode::ConfirmOverwrite) {
             let mut t_fb = std::mem::take(&mut self.fb);
             if t_fb.len() != SCREEN_W * SCREEN_H {
