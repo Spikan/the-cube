@@ -40,6 +40,7 @@ pub(super) const CUBE_H: f32 = 24.0;
 
 pub struct CubeGame {
     pub world: WorldState,
+    pub dialogue_bank: dialogue::DialogueBank,
     pub audio: ChiptuneEngine,
     pub sprites: SpriteBank,
     pub meta: MetaSave,
@@ -58,6 +59,8 @@ impl CubeGame {
     pub fn new(sample_rate: u32, _seed: u64) -> Self {
         let mut g = Self {
             world: Self::init_world(Mode::Title),
+            dialogue_bank: dialogue::DialogueBank::from_json(dialogue::ACT1_DIALOGUE_JSON)
+                .expect("embedded dialogue/act1.json must be valid JSON"),
             audio: ChiptuneEngine::new(sample_rate),
             sprites: SpriteBank::new(),
             meta: MetaSave::default(),
@@ -518,14 +521,15 @@ impl CubeGame {
             }
             if self.world.fx.boss_drop_timer == 0 && (self.world.progress.seen_flags & (1 << 11)) == 0 {
                 self.world.progress.seen_flags |= 1 << 11;
-                self.start_dialogue(
-                    Speaker::Cube,
-                    vec![
-                        "Enemy picture of a big furnace guy inbound? Definitely an Ashton prank, yeah.".into(),
-                        "Um, The Cube can see the cameras behind those pillars, yeah?".into(),
-                        "Okay Ashton, come on out! Sliding anyway, uh yeah.".into(),
+                let lines = self.dialogue_event(
+                    "boss_intro",
+                    &[
+                        "Enemy picture of a big furnace guy inbound? Definitely an Ashton prank, yeah.",
+                        "Um, The Cube can see the cameras behind those pillars, yeah?",
+                        "Okay Ashton, come on out! Sliding anyway, uh yeah.",
                     ],
                 );
+                self.start_dialogue(Speaker::Cube, lines);
             }
             return self
                 .audio
@@ -734,13 +738,14 @@ impl CubeGame {
                     215,
                 );
                 self.audio.trigger(Sfx::BossWin);
-                self.start_dialogue(
-                    Speaker::Cube,
-                    vec![
-                        "Whoa... pointy frost triangles? Coming right out of The Cube's side?".into(),
-                        "Hold C to stick to sheer walls and smash frozen iron, uh yeah?".into(),
+                let lines = self.dialogue_event(
+                    "spikes_unlocked",
+                    &[
+                        "Whoa... pointy frost triangles? Coming right out of The Cube's side?",
+                        "Hold C to stick to sheer walls and smash frozen iron, uh yeah?",
                     ],
                 );
+                self.start_dialogue(Speaker::Cube, lines);
             }
             self.sync_save();
         } else {
@@ -782,13 +787,14 @@ impl CubeGame {
             self.spawn_dust(rx, ry, 0.0, 6);
             if room_key == "frost_causeway" && (self.world.progress.seen_flags & (1 << 15)) == 0 {
                 self.world.progress.seen_flags |= 1 << 15;
-                self.start_dialogue(
-                    Speaker::Cube,
-                    vec![
-                        "Aw man, big gap! Um, The Cube bets holding Dash would help bonk that bell, yeah?".into(),
-                        "Point right at the shiny Bell and let go. Totally not a prank, uh yeah.".into(),
+                let lines = self.dialogue_event(
+                    "r00_moat_fall",
+                    &[
+                        "Aw man, big gap! Um, The Cube bets holding Dash would help bonk that bell, yeah?",
+                        "Point right at the shiny Bell and let go. Totally not a prank, uh yeah.",
                     ],
                 );
+                self.start_dialogue(Speaker::Cube, lines);
             }
         } else {
             let sh = self.world.progress.shrine_room;

@@ -290,7 +290,7 @@ fn resolve_asset_root() -> std::path::PathBuf {
     std::path::PathBuf::from(".")
 }
 
-fn reload_external_assets(game: &mut CubeGame, root: &std::path::Path) -> (usize, usize, usize) {
+fn reload_external_assets(game: &mut CubeGame, root: &std::path::Path) -> (usize, usize, usize, usize) {
     // 1. LDtk level overrides (`levels/act1.ldtk`)
     let mut rooms_loaded = 0usize;
     if let Ok(json) = std::fs::read_to_string(root.join("levels/act1.ldtk")) {
@@ -342,7 +342,15 @@ fn reload_external_assets(game: &mut CubeGame, root: &std::path::Path) -> (usize
         }
     }
 
-    (rooms_loaded, sprites_loaded, wavs_loaded)
+    // 4. Dialogue JSON overrides (`dialogue/act1.json`)
+    let mut dialogue_loaded = 0usize;
+    if let Ok(json) = std::fs::read_to_string(root.join("dialogue/act1.json")) {
+        if let Ok(n) = game.load_dialogue_json(&json) {
+            dialogue_loaded = n;
+        }
+    }
+
+    (rooms_loaded, sprites_loaded, wavs_loaded, dialogue_loaded)
 }
 
 fn main() {
@@ -368,8 +376,8 @@ fn main() {
     if let Ok(saved) = std::fs::read_to_string(&save_path) {
         game.load_meta(&saved);
     }
-    let (r_cnt, s_cnt, w_cnt) = reload_external_assets(&mut game, &asset_root);
-    println!("Assets: {r_cnt} LDtk rooms, {s_cnt} PNG sprites, {w_cnt} WAV SFX, 6 MP3 BGM tracks (F5 to hot-reload)");
+    let (r_cnt, s_cnt, w_cnt, d_cnt) = reload_external_assets(&mut game, &asset_root);
+    println!("Assets: {r_cnt} LDtk rooms, {s_cnt} PNG sprites, {w_cnt} WAV SFX, {d_cnt} dialogue entries, 6 MP3 BGM tracks (F5 to hot-reload)");
     let mut pads = GamepadManager::new();
 
     let mut win = Window::new(
@@ -399,11 +407,11 @@ fn main() {
             game.audio.music_enabled = !game.audio.music_enabled;
         }
         if win.is_key_pressed(Key::F5, KeyRepeat::No) {
-            let (r_cnt, s_cnt, w_cnt) = reload_external_assets(&mut game, &asset_root);
-            println!("Hot-reloaded: {r_cnt} LDtk rooms, {s_cnt} PNG sprites, {w_cnt} WAV SFX");
+            let (r_cnt, s_cnt, w_cnt, d_cnt) = reload_external_assets(&mut game, &asset_root);
+            println!("Hot-reloaded: {r_cnt} LDtk rooms, {s_cnt} PNG sprites, {w_cnt} WAV SFX, {d_cnt} dialogue entries");
             game.world.fx.banner = Some((
                 "Assets Reloaded".into(),
-                format!("{r_cnt} rooms   {s_cnt} sprites   {w_cnt} sfx"),
+                format!("{r_cnt} rooms   {s_cnt} sprites   {w_cnt} sfx   {d_cnt} dlg"),
                 0x7CF3FF,
                 110,
             ));

@@ -1,10 +1,138 @@
 //! Declarative Ashton & Cube *Prank'd* scripts, steles, shrines, merchant, and levers.
-//! Keyed by stable `WorldRoom::key` instead of brittle `usize` room indices!
+//! Keyed by stable `WorldRoom::key` and backed by hot-reloadable `dialogue/act1.json`!
+
+use std::collections::BTreeMap;
 
 use crate::audio::Sfx;
+use crate::json::JsonValue;
 use crate::rooms::PedestalKind;
 use crate::types::{DamagePop, Dialogue, Speaker};
 use super::{BannerExt, CubeGame};
+
+/// Embedded single source of truth for Act I dialogue (`dialogue/act1.json`).
+pub const ACT1_DIALOGUE_JSON: &str = include_str!("../../../../dialogue/act1.json");
+
+#[derive(Debug, Clone)]
+pub struct TabletOverride {
+    pub room_key: String,
+    pub flag_bit: u8,
+    pub inscription: String,
+    pub cube_lines: Vec<String>,
+}
+
+#[derive(Debug, Clone)]
+pub struct AshtonSceneOwned {
+    pub room_key: Option<String>,
+    pub flag_bit: Option<u8>,
+    pub cond: String,
+    pub lines: Vec<(Speaker, String)>,
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct DialogueBank {
+    pub events: BTreeMap<String, Vec<String>>,
+    pub tablets: Vec<TabletOverride>,
+    pub ashton_scenes: Vec<AshtonSceneOwned>,
+}
+
+impl DialogueBank {
+    pub fn from_json(json: &str) -> Result<Self, String> {
+        let root = JsonValue::parse(json)?;
+        let mut bank = Self::default();
+
+        if let Some(JsonValue::Object(events_obj)) = root.get("events") {
+            for (k, v) in events_obj {
+                if let Some(arr) = v.as_array() {
+                    let lines: Vec<String> = arr
+                        .iter()
+                        .filter_map(|it| it.as_str().map(|s| s.to_string()))
+                        .collect();
+                    if !lines.is_empty() {
+                        bank.events.insert(k.clone(), lines);
+                    }
+                }
+            }
+        }
+
+        if let Some(tabs) = root.get("tablets").and_then(|v| v.as_array()) {
+            for t in tabs {
+                let Some(room_key) = t.get("room_key").and_then(|v| v.as_str()) else {
+                    continue;
+                };
+                let flag_bit = t.get("flag_bit").and_then(|v| v.as_i32()).unwrap_or(0).max(0) as u8;
+                let inscription = t
+                    .get("inscription")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("")
+                    .to_string();
+                let cube_lines = t
+                    .get("cube_lines")
+                    .and_then(|v| v.as_array())
+                    .map(|arr| {
+                        arr.iter()
+                            .filter_map(|it| it.as_str().map(|s| s.to_string()))
+                            .collect()
+                    })
+                    .unwrap_or_default();
+                bank.tablets.push(TabletOverride {
+                    room_key: room_key.to_string(),
+                    flag_bit,
+                    inscription,
+                    cube_lines,
+                });
+            }
+        }
+
+        if let Some(scenes) = root.get("ashton_scenes").and_then(|v| v.as_array()) {
+            for sc in scenes {
+                let room_key = sc
+                    .get("room_key")
+                    .and_then(|v| v.as_str())
+                    .map(|s| s.to_string());
+                let flag_bit = sc
+                    .get("flag_bit")
+                    .and_then(|v| v.as_i32())
+                    .map(|n| n.max(0) as u8);
+                let cond = sc
+                    .get("cond")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("always")
+                    .to_string();
+                let mut lines = Vec::new();
+                if let Some(arr) = sc.get("lines").and_then(|v| v.as_array()) {
+                    for pair in arr {
+                        if let Some(p) = pair.as_array() {
+                            if p.len() >= 2 {
+                                if let (Some(spk), Some(txt)) = (p[0].as_str(), p[1].as_str()) {
+                                    let speaker = match spk {
+                                        "ashton" => Speaker::Ashton,
+                                        "tablet" => Speaker::Tablet,
+                                        _ => Speaker::Cube,
+                                    };
+                                    lines.push((speaker, txt.to_string()));
+                                }
+                            }
+                        }
+                    }
+                }
+                if !lines.is_empty() {
+                    bank.ashton_scenes.push(AshtonSceneOwned {
+                        room_key,
+                        flag_bit,
+                        cond,
+                        lines,
+                    });
+                }
+            }
+        }
+
+        Ok(bank)
+    }
+
+    pub fn entry_count(&self) -> usize {
+        self.events.len() + self.tablets.len() + self.ashton_scenes.len()
+    }
+}
 
 /// Condition for selecting a declarative Ashton encounter scene.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -111,6 +239,23 @@ pub const ASHTON_SCENES: &[AshtonScene] = &[
 ];
 
 impl CubeGame {
+    /// Hot-reload Act I dialogue scripts from `dialogue/act1.json`.
+    pub fn load_dialogue_json(&mut self, json: &str) -> Result<usize, String> {
+        let bank = DialogueBank::from_json(json)?;
+        let count = bank.entry_count();
+        self.dialogue_bank = bank;
+        Ok(count)
+    }
+
+    pub(super) fn dialogue_event(&self, key: &str, fallback: &[&str]) -> Vec<String> {
+        if let Some(lines) = self.dialogue_bank.events.get(key) {
+            if !lines.is_empty() {
+                return lines.clone();
+            }
+        }
+        fallback.iter().map(|s| (*s).to_string()).collect()
+    }
+
     pub(super) fn start_dialogue(&mut self, speaker: Speaker, pages: Vec<String>) {
         self.world.dialogue = Some(Dialogue {
             speaker,
@@ -134,6 +279,43 @@ impl CubeGame {
             char_idx: 0,
             char_tick: 0,
         });
+    }
+
+    fn select_ashton_scene_owned(&self, room_key: &str) -> Option<&AshtonSceneOwned> {
+        let seen = self.world.progress.ashton_seen;
+        let visited_cnt = self.world.rooms.iter().filter(|r| r.visited).count();
+        self.dialogue_bank.ashton_scenes.iter().find(|sc| {
+            if let Some(ref rk) = sc.room_key {
+                if rk != room_key {
+                    return false;
+                }
+            }
+            if let Some(bit) = sc.flag_bit {
+                if (seen & (1 << bit)) != 0 {
+                    return false;
+                }
+            }
+            let cond = sc.cond.as_str();
+            if cond == "always" {
+                true
+            } else if cond == "boss_defeated" {
+                self.world.progress.bosses_defeated > 0
+            } else if cond == "spikes_unlocked" {
+                self.world.progress.spikes_unlocked
+            } else if let Some(rest) = cond.strip_prefix("has_deaths:") {
+                self.world.progress.deaths >= rest.parse::<u32>().unwrap_or(1)
+            } else if let Some(rest) = cond.strip_prefix("visited_at_least:") {
+                visited_cnt >= rest.parse::<usize>().unwrap_or(1)
+            } else if let Some(rest) = cond.strip_prefix("visited_any:") {
+                let keys: Vec<&str> = rest.split(',').collect();
+                self.world
+                    .rooms
+                    .iter()
+                    .any(|r| r.visited && keys.contains(&r.key))
+            } else {
+                false
+            }
+        })
     }
 
     fn select_ashton_scene(&self, room_key: &str) -> &'static AshtonScene {
@@ -213,10 +395,23 @@ impl CubeGame {
             .map(|t| (t.flag_bit, t.inscription, t.cube_lines.clone()));
         if let Some((fbit, inscr, c_lines)) = tab_data {
             self.world.progress.seen_flags |= 1u16 << (fbit.min(10));
+            let room_key = self.world.rooms[cur].key;
             let mut pages = Vec::with_capacity(1 + c_lines.len());
-            pages.push(inscr.to_string());
-            for line in c_lines {
-                pages.push(line.to_string());
+            if let Some(ov) = self
+                .dialogue_bank
+                .tablets
+                .iter()
+                .find(|t| t.room_key == room_key && t.flag_bit == fbit)
+            {
+                pages.push(ov.inscription.clone());
+                for line in &ov.cube_lines {
+                    pages.push(line.clone());
+                }
+            } else {
+                pages.push(inscr.to_string());
+                for line in c_lines {
+                    pages.push(line.to_string());
+                }
             }
             self.start_dialogue(Speaker::Tablet, pages);
             self.audio.trigger(Sfx::UiConfirm);
@@ -225,25 +420,35 @@ impl CubeGame {
         if let Some((ax, ay)) = self.world.rooms[cur].ashton {
             if (self.world.player.px - ax).abs() < 30.0 && (self.world.player.py - ay).abs() < 34.0 {
                 let room_key = self.world.rooms[cur].key;
-                let scene = self.select_ashton_scene(room_key);
-                if let Some(bit) = scene.flag_bit {
-                    self.world.progress.ashton_seen |= 1 << bit;
+                if let Some(sc) = self.select_ashton_scene_owned(room_key).cloned() {
+                    if let Some(bit) = sc.flag_bit {
+                        self.world.progress.ashton_seen |= 1 << bit;
+                    }
+                    let borrowed: Vec<(Speaker, &str)> =
+                        sc.lines.iter().map(|(s, t)| (*s, t.as_str())).collect();
+                    self.start_scripted_dialogue(borrowed);
+                } else {
+                    let scene = self.select_ashton_scene(room_key);
+                    if let Some(bit) = scene.flag_bit {
+                        self.world.progress.ashton_seen |= 1 << bit;
+                    }
+                    self.start_scripted_dialogue(scene.lines.to_vec());
                 }
-                self.start_scripted_dialogue(scene.lines.to_vec());
                 self.audio.trigger(Sfx::UiConfirm);
                 return;
             }
         }
         if let Some((mx, my)) = self.world.rooms[cur].merchant {
             if (self.world.player.px - mx).abs() < 28.0 && (self.world.player.py - my).abs() < 34.0 {
-                self.start_dialogue(
-                    Speaker::Cube,
-                    vec![
-                        "Um, hey little boy or girl, are you a boy or a girl? The Cube can't really tell, uh yeah.".into(),
-                        "Well, uh, The Cube supports your decision to be a boy and or a girl, yeah.".into(),
-                        "Did Ashton pay you to set up shop down here? You take little yellow circles, right?".into(),
+                let lines = self.dialogue_event(
+                    "merchant_greet",
+                    &[
+                        "Um, hey little boy or girl, are you a boy or a girl? The Cube can't really tell, uh yeah.",
+                        "Well, uh, The Cube supports your decision to be a boy and or a girl, yeah.",
+                        "Did Ashton pay you to set up shop down here? You take little yellow circles, right?",
                     ],
                 );
+                self.start_dialogue(Speaker::Cube, lines);
                 self.audio.trigger(Sfx::UiConfirm);
                 return;
             }

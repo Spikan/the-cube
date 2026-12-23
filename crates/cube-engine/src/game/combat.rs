@@ -573,12 +573,11 @@ impl CubeGame {
                 life: 52,
             });
             self.audio.trigger(Sfx::Shatter);
-            self.start_dialogue(
-                crate::types::Speaker::Cube,
-                vec![
-                    "Whoa! The big toaster turned up the dial? Ashton is going all out, uh yeah.".into(),
-                ],
+            let lines = self.dialogue_event(
+                "boss_phase2",
+                &["Whoa! The big toaster turned up the dial? Ashton is going all out, uh yeah."],
             );
+            self.start_dialogue(crate::types::Speaker::Cube, lines);
         }
         self.world.fx.dmg_pops.push(DamagePop {
             x: ex,

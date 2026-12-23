@@ -2045,3 +2045,40 @@ fn projectile_reflection_is_gated_on_mirror_shades_while_base_dash_extinguishes(
     assert!(g.world.projectiles[0].vx > 0.0);
     assert_eq!(g.world.projectiles[0].damage, 4);
 }
+
+#[test]
+fn dialogue_json_loads_hot_reloads_and_enforces_third_person_cube_voice() {
+    let mut g = CubeGame::new(48_000, 0);
+    let count = g
+        .load_dialogue_json(game::dialogue::ACT1_DIALOGUE_JSON)
+        .expect("dialogue/act1.json must parse cleanly");
+    assert!(count >= 15, "Expected events + tablets + ashton_scenes (got {count})");
+
+    for (key, lines) in &g.dialogue_bank.events {
+        for line in lines {
+            assert!(
+                !line.contains(" I ") && !line.starts_with("I ") && !line.contains("I'm"),
+                "dialogue/act1.json event '{key}' Cube line must be strictly third-person: {line}"
+            );
+        }
+    }
+    for t in &g.dialogue_bank.tablets {
+        for line in &t.cube_lines {
+            assert!(
+                !line.contains(" I ") && !line.starts_with("I ") && !line.contains("I'm"),
+                "dialogue/act1.json tablet '{}' Cube line must be strictly third-person: {line}",
+                t.room_key
+            );
+        }
+    }
+    for sc in &g.dialogue_bank.ashton_scenes {
+        for (spk, line) in &sc.lines {
+            if *spk == Speaker::Cube {
+                assert!(
+                    !line.contains(" I ") && !line.starts_with("I ") && !line.contains("I'm"),
+                    "dialogue/act1.json ashton_scene Cube line must be strictly third-person: {line}"
+                );
+            }
+        }
+    }
+}

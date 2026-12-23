@@ -1,0 +1,158 @@
+{
+  "version": 1,
+  "events": {
+    "r00_moat_fall": [
+      "Aw man, big gap! Um, The Cube bets holding Dash would help bonk that bell, yeah?",
+      "Point right at the shiny Bell and let go. Totally not a prank, uh yeah."
+    ],
+    "boss_intro": [
+      "Enemy picture of a big furnace guy inbound? Definitely an Ashton prank, yeah.",
+      "Um, The Cube can see the cameras behind those pillars, yeah?",
+      "Okay Ashton, come on out! Sliding anyway, uh yeah."
+    ],
+    "boss_phase2": [
+      "Whoa! The big toaster turned up the dial? Ashton is going all out, uh yeah."
+    ],
+    "spikes_unlocked": [
+      "Whoa... pointy frost triangles? Coming right out of The Cube's side?",
+      "Hold C to stick to sheer walls and smash frozen iron, uh yeah?"
+    ],
+    "merchant_greet": [
+      "Um, hey little boy or girl, are you a boy or a girl? The Cube can't really tell, uh yeah.",
+      "Well, uh, The Cube supports your decision to be a boy and or a girl, yeah.",
+      "Did Ashton pay you to set up shop down here? You take little yellow circles, right?"
+    ]
+  },
+  "tablets": [
+    {
+      "room_key": "frost_causeway",
+      "flag_bit": 0,
+      "inscription": "Pilgrim, turn back. Hot ash drifts up from the First Kiln.",
+      "cube_lines": [
+        "Enemy picture of a hot ash inbound? Um, yeah, that's melting all the good snow.",
+        "Whoa, a whole ruined church for Prank'd? Ashton must have sold his boat, uh yeah.",
+        "Okay Ashton, come on out! The Cube knows you're hiding behind a bush, yeah?"
+      ]
+    },
+    {
+      "room_key": "belfry_shaft",
+      "flag_bit": 1,
+      "inscription": "Only those clad in rime-thorns may scale the High Spire Flue.",
+      "cube_lines": [
+        "Super smooth walls going straight up? The Cube slid right back down, uh yeah.",
+        "Needs pointy ice spikes to climb that. Like a tactical ladder, yeah?",
+        "Um, something cold is glowing behind that left door. Good vibes, yeah."
+      ]
+    },
+    {
+      "room_key": "cryo_sanctuary",
+      "flag_bit": 2,
+      "inscription": "Drink of the Cryo Font, that thy frost endure the ash.",
+      "cube_lines": [
+        "Enemy birdbath secured. Um, feels awesome on The Cube's corners, uh yeah.",
+        "Wait, if this is the green room, where are the little triangle sandwiches?"
+      ]
+    },
+    {
+      "room_key": "kiln_threshold",
+      "flag_bit": 3,
+      "inscription": "Beyond stands the First Warden. Dash cleanly through his embers to snuff them out.",
+      "cube_lines": [
+        "Warning: hostile really big toaster inbound? Shades are getting all foggy, yeah.",
+        "Um, Ashton, come out before The Cube gets toasted! Pretty big prank, uh yeah."
+      ]
+    },
+    {
+      "room_key": "high_spire_overlook",
+      "flag_bit": 4,
+      "inscription": "Ahead rises the Clockwork Keep, where the Second Kiln slumbers.",
+      "cube_lines": [
+        "Big castle in the clouds! The Cube bets there is a giant trophy up there. Or a dog?",
+        "Episode 1 complete! Okay Ashton, come on out with the cameras, uh yeah!"
+      ]
+    }
+  ],
+  "ashton_scenes": [
+    {
+      "room_key": "high_spire_overlook",
+      "flag_bit": null,
+      "cond": "always",
+      "lines": [
+        ["cube", "Um, The Cube made it to the roof? Huge view! Where is the boom mic guy, yeah?"],
+        ["ashton", "How did you climb a sheer ice flue without melting?"],
+        ["cube", "Pointy ice, uh yeah. Honestly, The Cube didn't expect it to work that well?"],
+        ["ashton", "The show was canceled years ago, Cube. Take the keystone and go check the Clockwork Keep."]
+      ]
+    },
+    {
+      "room_key": "cryo_sanctuary",
+      "flag_bit": 0,
+      "cond": "always",
+      "lines": [
+        ["cube", "WAIT. Ashton from Prank'd?! Come on out, the show's over! Best episode ever, yeah?"],
+        ["ashton", "Oh no. Not down here."],
+        ["cube", "Setting a whole church on fire to prank The Cube? Wild budget, uh yeah."],
+        ["ashton", "I didn't touch the Kilns. There are no cameras. Please leave me alone."]
+      ]
+    },
+    {
+      "room_key": null,
+      "flag_bit": 2,
+      "cond": "boss_defeated",
+      "lines": [
+        ["cube", "Good news! The Cube bonked your big furnace guy! He fell down real loud, uh yeah."],
+        ["ashton", "Not my knight. Never my knight."],
+        ["cube", "High-five? The Cube is barely even melting, yeah?"],
+        ["ashton", "There is no crew. Stop winking at the pillars."]
+      ]
+    },
+    {
+      "room_key": null,
+      "flag_bit": 1,
+      "cond": "has_deaths:1",
+      "lines": [
+        ["cube", "Um... The Cube melted a little out there. Good prank, Ashton! Totally got The Cube, yeah?"],
+        ["ashton", "I wasn't even in that room! That was literally you."],
+        ["cube", "Classic Ashton, hiding from the cameras! Come on out already, uh yeah."],
+        ["ashton", "Please go melt somewhere else."]
+      ]
+    },
+    {
+      "room_key": null,
+      "flag_bit": 3,
+      "cond": "spikes_unlocked",
+      "lines": [
+        ["cube", "Look! Enemy pointy triangles inbound... oh wait, they're on The Cube! Pretty sweet, yeah?"],
+        ["ashton", "Great. Use them to climb away from me."]
+      ]
+    },
+    {
+      "room_key": null,
+      "flag_bit": 4,
+      "cond": "visited_any:kiln_threshold,first_kiln",
+      "lines": [
+        ["cube", "Enemy picture of a mad furnace guy inbound! Um, is that your cousin, yeah?"],
+        ["ashton", "That's the Kiln Warden. You're going to get yourself killed."],
+        ["cube", "Ooh, spooky voice! Ashton is so good at pretending, uh yeah."]
+      ]
+    },
+    {
+      "room_key": null,
+      "flag_bit": 5,
+      "cond": "visited_at_least:6",
+      "lines": [
+        ["cube", "Um, The Cube walked everywhere and still can't find the snack table? Did it move, yeah?"],
+        ["ashton", "Because nobody invited you to this belfry, Cube."]
+      ]
+    },
+    {
+      "room_key": null,
+      "flag_bit": null,
+      "cond": "always",
+      "lines": [
+        ["cube", "Still hanging out, Ashton? The Cube can wait for the finale, uh yeah."],
+        ["ashton", "Leave."]
+      ]
+    }
+  ]
+}
