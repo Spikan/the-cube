@@ -1621,13 +1621,13 @@ mod tests {
         g.world.fx.fade_alpha = 0;
         g.world.fx.fade_dir = 0;
 
-        // 1. R00: Aimed Launch toward hero Bell (616, 152) carries Cube across the wide 256px moat!
+        // 1. R00: Aimed Launch toward 2-Bell chain (564, 178) -> (648, 134) carries Cube across the 224px moat!
         g.world.player.px = 468.0;
         g.world.player.py = 240.0;
         g.world.player.on_ground = true;
         let (bx, by) = (g.world.rooms[0].bumpers[0].x, g.world.rooms[0].bumpers[0].y);
         let dx = bx - g.world.player.px;
-        let dy = by - (g.world.player.py - 12.0);
+        let dy = (by - 34.0) - (g.world.player.py - 12.0);
         let len = (dx * dx + dy * dy).sqrt();
         g.set_analog_aim(dx / len, dy / len);
         for _ in 0..9 {
@@ -1637,7 +1637,7 @@ mod tests {
         let mut cleared_moat = false;
         for _ in 0..110 {
             g.step_frame(InputState { buttons: btn::RIGHT }, false, false);
-            if g.world.player.px >= 672.0 && g.world.rooms[g.world.cur_room].key == "frost_causeway" {
+            if g.world.player.px >= 720.0 && g.world.rooms[g.world.cur_room].key == "frost_causeway" {
                 cleared_moat = true;
                 break;
             }
@@ -1911,7 +1911,7 @@ mod tests {
             }
         }
         assert!(
-            max_x_jump < 668.0,
+            max_x_jump < 716.0,
             "Plain jump must NOT clear the R00 Aim-to-Bell moat! max_x={max_x_jump:.1}"
         );
         assert_eq!(
@@ -1941,8 +1941,34 @@ mod tests {
             }
         }
         assert!(
-            max_x_dash < 668.0,
+            max_x_dash < 716.0,
             "Plain flat Dash must NOT clear the R00 Aim-to-Bell moat! max_x={max_x_dash:.1}"
+        );
+
+        // 2b. Dash + Jump (wavedash) MUST also fall short and miss the high Bell!
+        let mut g2b = CubeGame::new(48_000, 0);
+        g2b.restart(0, true);
+        g2b.world.fx.fade_alpha = 0;
+        g2b.world.fx.fade_dir = 0;
+        g2b.world.player.px = 472.0;
+        g2b.world.player.py = 240.0;
+        g2b.world.player.on_ground = true;
+        g2b.world.player.facing_right = true;
+        let _ = g2b.step_frame(InputState { buttons: btn::RIGHT }, true, false);
+        let _ = g2b.step_frame(InputState { buttons: btn::RIGHT | btn::JUMP }, true, false);
+        let mut max_x_wd = 0.0f32;
+        for _ in 0..80 {
+            let _ = g2b.step_frame(InputState { buttons: btn::RIGHT }, false, false);
+            if g2b.world.player.py < 260.0 {
+                max_x_wd = max_x_wd.max(g2b.world.player.px);
+            }
+            if g2b.world.player.py > 265.0 {
+                break;
+            }
+        }
+        assert!(
+            max_x_wd < 716.0,
+            "Dash-Jump (wavedash) must NOT clear the R00 Aim-to-Bell moat! max_x={max_x_wd:.1}"
         );
 
         // 3. Holding Aimed Launch straight toward the hero Bell (576, 214) MUST hit it and land on x >= 672!
@@ -1954,8 +1980,9 @@ mod tests {
         g3.world.player.py = 240.0;
         g3.world.player.on_ground = true;
         let (bx, by) = (g3.world.rooms[0].bumpers[0].x, g3.world.rooms[0].bumpers[0].y);
+        // Aim slightly above the high Bell to arc right into it (bullet-time dotted preview shows the bounce!)
         let dx = bx - g3.world.player.px;
-        let dy = by - (g3.world.player.py - 12.0);
+        let dy = (by - 34.0) - (g3.world.player.py - 12.0);
         let len = (dx * dx + dy * dy).sqrt();
         g3.set_analog_aim(dx / len, dy / len);
         for _ in 0..9 {
@@ -1985,7 +2012,7 @@ mod tests {
             if g3.world.player.bell_pitch_step > 0 {
                 hit_bell = true;
             }
-            if g3.world.player.on_ground && g3.world.player.px >= 672.0 {
+            if g3.world.player.on_ground && g3.world.player.px >= 720.0 {
                 landed_far = true;
                 break;
             }
@@ -1993,7 +2020,7 @@ mod tests {
         assert!(hit_bell, "Aimed Launch at R00 hero Bell must ring the Bell!");
         assert!(
             landed_far,
-            "Bell bounce from R00 hero Bell must land cleanly on the far ledge (x>=672)! max_x={max_x:.1} final=({:.1},{:.1})",
+            "Bell bounce from R00 hero Bell must land cleanly on the far ledge (x>=720)! max_x={max_x:.1} final=({:.1},{:.1})",
             g3.world.player.px,
             g3.world.player.py
         );

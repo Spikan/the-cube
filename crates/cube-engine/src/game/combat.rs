@@ -88,7 +88,8 @@ impl CubeGame {
             let dx = self.world.player.px - b.x;
             let dy = cy - b.y;
             let d = (dx * dx + dy * dy).sqrt();
-            if self.world.player.slide_timer > 0 && d < b.r + 11.0 && b.hit_flash == 0 {
+            let bell_armed = self.world.player.slide_timer > 0 || self.world.player.bell_pitch_step > 0;
+            if bell_armed && d < b.r + 11.0 && b.hit_flash == 0 {
                 b.hit_flash = 12;
                 hit = Some((b.x, b.y));
             }

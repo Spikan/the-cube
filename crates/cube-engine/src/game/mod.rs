@@ -201,8 +201,8 @@ impl CubeGame {
         // Spawn Yellow Circle sightline arcs over key slope jumps, bells & Prism shafts!
         let coin_arc: &[(f32, f32)] = match self.world.rooms[room_idx].key {
             "frost_causeway" => &[
-                // Sightline trail straight into the hero Bell (576, 214) and arching onto the far ledge (672+)
-                (514.0, 220.0), (544.0, 216.0), (618.0, 174.0), (656.0, 186.0), (684.0, 212.0),
+                // Sightline trail straight into the 2-Bell chain: (564, 178) -> (648, 134) -> ledge (720+)
+                (504.0, 206.0), (534.0, 192.0), (606.0, 146.0), (684.0, 144.0), (712.0, 184.0),
             ],
             "silent_narthex" => &[
                 (408.0, 276.0), (496.0, 228.0), (572.0, 232.0),
@@ -779,8 +779,8 @@ impl CubeGame {
             self.world.fx.fade_alpha = 180;
             self.world.fx.fade_dir = -1;
             self.spawn_dust(416.0, 240.0, 0.0, 6);
-            if (self.world.progress.seen_flags & (1 << 14)) == 0 {
-                self.world.progress.seen_flags |= 1 << 14;
+            if (self.world.progress.seen_flags & (1 << 15)) == 0 {
+                self.world.progress.seen_flags |= 1 << 15;
                 self.start_dialogue(
                     Speaker::Cube,
                     vec![
