@@ -814,7 +814,7 @@ impl CubeGame {
 
 
     fn handle_pit_fall(&mut self) {
-        let room_key = self.world.rooms[self.world.cur_room].key;
+        let _ = self.world.rooms[self.world.cur_room].key;
         // Always charge 1 point of damage on a sheer pit fall (even during brief prior i-frames).
         self.world.player.hurt_timer = 0;
         self.hurt_player_dmg(1);
@@ -844,17 +844,6 @@ impl CubeGame {
             self.world.fx.fade_alpha = 180;
             self.world.fx.fade_dir = -1;
             self.spawn_dust(rx, ry, 0.0, 6);
-            if room_key == "frost_causeway" && (self.world.progress.seen_flags & (1 << 15)) == 0 {
-                self.world.progress.seen_flags |= 1 << 15;
-                let lines = self.dialogue_event(
-                    "r00_moat_fall",
-                    &[
-                        "Aw man, big gap! Um, The Cube bets holding Dash would help bonk that bell, yeah?",
-                        "Point right at the shiny Bell and let go. Totally not a prank, uh yeah.",
-                    ],
-                );
-                self.start_dialogue(Speaker::Cube, lines);
-            }
         } else {
             let sh = self.world.progress.shrine_room;
             let (sx, sy) = Self::shrine_spawn_in(&self.world.rooms, sh);

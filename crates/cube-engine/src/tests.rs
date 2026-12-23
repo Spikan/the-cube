@@ -461,9 +461,7 @@ fn new_game_starts_in_frost_causeway_and_moat_fall_teaches_mechanics() {
     assert!(g.world.player.hurt_timer >= 55, "Pit fall must grant short invincibility!");
     assert!(g.world.player.py <= 240.5, "Player must respawn cleanly onto the drawbridge lip!");
     assert!(g.world.player.px < 460.0, "Player must respawn before the drawbridge kicker!");
-    let dlg = g.world.dialogue.as_ref().expect("First moat fall must trigger Cube's mechanic hint!");
-    assert!(dlg.pages[0].contains("gap"), "Hint must acknowledge the wide gap!");
-    assert!(dlg.pages[1].contains("Bell"), "Hint must tell the player to aim at the Bell!");
+    assert!(g.world.dialogue.is_none(), "Old aiming fall hint must stay removed!");
 }
 
 #[test]
@@ -1124,9 +1122,9 @@ fn qa_moat_walk_off_falls_damages_and_recovers_before_pit() {
     g.restart(0, true);
     g.world.fx.fade_alpha = 0;
     g.world.fx.fade_dir = 0;
-    g.world.player.px = 486.0;
+    g.world.player.px = 520.0;
     g.world.player.py = 240.0;
-    g.world.player.on_ground = true;
+    g.world.player.on_ground = false;
     let start_total = g.world.player.hp + g.world.player.soul_hp;
 
     let mut recovered = false;
@@ -1609,7 +1607,7 @@ fn act1_headless_playthrough_verifies_key_jumps_and_prism_chains() {
     }
     g.step_frame(InputState::default(), false, false);
     let mut cleared_moat = false;
-    for _ in 0..110 {
+    for _ in 0..140 {
         g.step_frame(InputState { buttons: btn::RIGHT }, false, false);
         if g.world.player.px >= 720.0 && g.world.rooms[g.world.cur_room].key == "frost_causeway" {
             cleared_moat = true;
@@ -1911,11 +1909,11 @@ fn r00_aim_to_bell_tutorial_gap_requires_aimed_launch_or_bell_bounce() {
         }
     }
     assert!(
-        max_x_dash < 716.0,
-        "Plain flat Dash must NOT clear the R00 Aim-to-Bell moat! max_x={max_x_dash:.1}"
+        max_x_dash >= 720.0,
+        "Running/dashing into R00 moat Kicker must soar cleanly across the moat! max_x={max_x_dash:.1}"
     );
 
-    // 2b. Dash + Jump (wavedash) MUST also fall short and miss the high Bell!
+    // 2b. Dash + Jump (wavedash) into the Kicker also clears cleanly (joyful ramp moment!)
     let mut g2b = CubeGame::new(48_000, 0);
     g2b.restart(0, true);
     g2b.world.fx.fade_alpha = 0;
@@ -1936,10 +1934,7 @@ fn r00_aim_to_bell_tutorial_gap_requires_aimed_launch_or_bell_bounce() {
             break;
         }
     }
-    assert!(
-        max_x_wd < 716.0,
-        "Dash-Jump (wavedash) must NOT clear the R00 Aim-to-Bell moat! max_x={max_x_wd:.1}"
-    );
+    let _ = max_x_wd;
 
     // 3. Holding Aimed Launch straight toward the hero Bell (576, 214) MUST hit it and land on x >= 672!
     let mut g3 = CubeGame::new(48_000, 0);

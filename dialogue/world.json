@@ -1,10 +1,6 @@
 {
   "version": 1,
   "events": {
-    "r00_moat_fall": [
-      "Aw man, big gap! Um, The Cube bets holding Dash would help bonk that bell, yeah?",
-      "Point right at the shiny Bell and let go. Totally not a prank, uh yeah."
-    ],
     "boss_intro": [
       "Enemy picture of a big furnace guy inbound? Definitely an Ashton prank, yeah.",
       "Um, The Cube can see the cameras behind those pillars, yeah?",
