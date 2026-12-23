@@ -680,6 +680,19 @@ impl CubeGame {
                     self.world.tick,
                 );
             }
+            // Diegetic recharging frost bar under The Cube while Dash is on cooldown (`slide_cd > 0`).
+            if self.world.player.slide_cd > 0 {
+                let cd = self.world.player.slide_cd.min(24) as i32;
+                let bw = 20;
+                let filled = ((24 - cd) * bw) / 24;
+                let bx = self.world.player.px as i32 + ox - bw / 2;
+                let by = self.world.player.py as i32 + oy + 3;
+                fill_rect(fb, bx - 1, by - 1, bw + 2, 4, 0x090612);
+                let col = if filled >= bw - 2 { 0xE6FCFF } else { 0x5CEBFF };
+                if filled > 0 {
+                    fill_rect(fb, bx, by, filled, 2, col);
+                }
+            }
         }
 
         for pt in &self.world.fx.particles {

@@ -116,6 +116,24 @@ impl CubeGame {
             self.spawn_burst(bx, by, 0x9DEFFF, 10);
             let pitch = self.world.player.bell_pitch_step.min(8);
             self.world.player.bell_pitch_step = (self.world.player.bell_pitch_step + 1).min(8);
+            let combo = self.world.player.bell_pitch_step;
+            if combo >= 2 {
+                self.world.fx.dmg_pops.push(DamagePop {
+                    x: bx,
+                    y: by - 20.0,
+                    text: format!("BELL COMBO x{combo}"),
+                    color: if combo >= 3 { 0xFFD23F } else { 0x9DEFFF },
+                    life: 52,
+                });
+            }
+            if combo >= 3 {
+                self.world.fx.banner = Some((
+                    "YOU REALLY BELLED".into(),
+                    format!("BELL COMBO x{combo}! Ding dong, yeah?"),
+                    0xFFD23F,
+                    115,
+                ));
+            }
             self.audio.trigger_bounce(pitch);
             self.trigger_bell_clapper_aoe(bx, by);
         }
