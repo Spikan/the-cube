@@ -52,8 +52,7 @@ impl MusicTrack {
         match (biome.saturating_sub(1)) % 5 {
             0 => Self::FrostCauseway,
             1 => Self::AshenBelfry,
-            2 => Self::SootUndercroft,
-            3 => Self::KilnWarden,
+            2 | 3 => Self::SootUndercroft, // Reserve KilnWarden strictly for the active boss fight!
             _ => Self::HighSpire,
         }
     }
