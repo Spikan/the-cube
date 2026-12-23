@@ -1697,7 +1697,9 @@ fn all_rooms_have_flush_kickers_flush_door_thresholds_no_wall_notches_and_jumpab
                     let ahead = if t == RoomTile::KickerRight { c + 1 } else { c - 1 };
                     let ahead_tile = at(ahead, row);
                     let ahead_below = at(ahead, row + 1);
-                    let flush_hazard = ahead_tile == RoomTile::Spike || ahead_below == RoomTile::Air;
+                    let flush_hazard = r.kind == RoomKind::Boss
+                        || ahead_tile == RoomTile::Spike
+                        || ahead_below == RoomTile::Air;
                     assert!(
                         flush_hazard,
                         "R{} ({}) {:?} at ({c},{row}) has a flat floor gap ahead (ahead={ahead_tile:?}, below={ahead_below:?})!",
@@ -2303,6 +2305,39 @@ fn r01_kicker_automatically_chains_two_bells_into_prism() {
     assert!(
         hit_prism || g.world.player.px >= 600.0,
         "R01 Bell 2 must carry The Cube straight to the Prism / Urn ledge! final=({:.1},{:.1})",
+        g.world.player.px,
+        g.world.player.py
+    );
+}
+
+#[test]
+fn r07_floor_kickers_launch_directly_into_bells() {
+    let mut g = CubeGame::new(48_000, 0);
+    g.restart(0, true);
+    g.world.fx.fade_alpha = 0;
+    g.world.fx.fade_dir = 0;
+    let r7 = g.room_by_key("first_kiln").unwrap();
+    g.enter_room(r7, 140.0, 320.0, None);
+    g.world.enemies.clear(); // isolate Kicker -> Bell geometry check
+    g.world.rooms[r7].cleared = true;
+    g.world.progress.seen_flags = u64::MAX;
+    g.world.dialogue = None;
+    g.world.fx.room_grace = 0;
+    g.world.fx.boss_drop_timer = 0;
+    g.world.player.vx = 3.45;
+    g.world.player.on_ground = true;
+
+    let mut hit_bell = false;
+    for _ in 0..80 {
+        let _ = g.step_frame(InputState { buttons: btn::RIGHT }, false, false);
+        if g.world.player.bell_pitch_step > 0 {
+            hit_bell = true;
+            break;
+        }
+    }
+    assert!(
+        hit_bell,
+        "Running straight into R07 flat-floor KickerRight must launch directly into Bell 1! final=({:.1},{:.1})",
         g.world.player.px,
         g.world.player.py
     );
