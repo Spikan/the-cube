@@ -30,16 +30,19 @@ pub enum MusicTrack {
     KilnWarden = 4,
     /// R09 (`high_spire_overlook`) & Victory.
     HighSpire = 5,
+    /// Dedicated Mega Man 2–style Intro (`0:00–0:22`) -> Title Screen (`0:22+`).
+    TitleIntro = 6,
 }
 
 impl MusicTrack {
-    pub const ALL: [MusicTrack; 6] = [
+    pub const ALL: [MusicTrack; 7] = [
         MusicTrack::FrostCauseway,
         MusicTrack::AshenBelfry,
         MusicTrack::CryoSanctuary,
         MusicTrack::SootUndercroft,
         MusicTrack::KilnWarden,
         MusicTrack::HighSpire,
+        MusicTrack::TitleIntro,
     ];
 
     pub fn from_biome_and_boss(biome: u32, boss_mode: bool) -> Self {
@@ -74,6 +77,7 @@ impl MusicTrack {
             MusicTrack::SootUndercroft => "soot_undercroft",
             MusicTrack::KilnWarden => "kiln_warden",
             MusicTrack::HighSpire => "high_spire",
+            MusicTrack::TitleIntro => "title_intro",
         }
     }
 
@@ -86,6 +90,7 @@ impl MusicTrack {
             MusicTrack::SootUndercroft => "soot_undercroft.mp3",
             MusicTrack::KilnWarden => "kiln_warden.mp3",
             MusicTrack::HighSpire => "high_spire.mp3",
+            MusicTrack::TitleIntro => "title_intro.mp3",
         }
     }
 }

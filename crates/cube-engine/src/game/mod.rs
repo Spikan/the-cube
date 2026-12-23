@@ -380,7 +380,7 @@ impl CubeGame {
             self.world.mode,
             Mode::Intro | Mode::Title | Mode::ConfirmOverwrite | Mode::DashTutorial
         ) {
-            return MusicTrack::FrostCauseway;
+            return MusicTrack::TitleIntro;
         }
         let room = &self.world.rooms[self.world.cur_room];
         if self.room_boss_locked() || self.world.fx.boss_drop_timer > 0 {

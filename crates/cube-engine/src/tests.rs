@@ -1779,7 +1779,7 @@ fn all_rooms_have_flush_kickers_flush_door_thresholds_no_wall_notches_and_jumpab
 #[test]
 fn all_6_genesis_tracks_route_by_room_mood_and_render_without_pops_or_clipping() {
     let mut g = CubeGame::new(48_000, 0);
-    assert_eq!(g.current_music_track(), MusicTrack::FrostCauseway);
+    assert_eq!(g.current_music_track(), MusicTrack::TitleIntro);
     g.restart(0, true);
 
     let expected = [
