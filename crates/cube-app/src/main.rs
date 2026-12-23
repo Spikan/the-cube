@@ -371,16 +371,40 @@ fn main() {
     println!("  Enter: Pause Menu    | Tab / P: World Map | M: Music");
 
     let asset_root = resolve_asset_root();
-    let save_path = asset_root.join(SAVE_FILE);
+    let data_dir = user_data_dir(&asset_root);
+    let save_path = data_dir.join(SAVE_FILE);
+    let legacy_save_path = asset_root.join(SAVE_FILE);
     let audio = AudioOutput::open();
     let mut music = MusicPlayer::open(&asset_root);
     let mut game = CubeGame::new(audio.sample_rate, seed);
-    if let Ok(saved) = std::fs::read_to_string(&save_path) {
+    if let Ok(saved) = std::fs::read_to_string(&save_path)
+        .or_else(|_| std::fs::read_to_string(&legacy_save_path))
+    {
         game.load_meta(&saved);
     }
     let (r_cnt, s_cnt, w_cnt, d_cnt) = reload_external_assets(&mut game, &asset_root);
     println!("Assets: {r_cnt} LDtk rooms, {s_cnt} PNG sprites, {w_cnt} WAV SFX, {d_cnt} dialogue entries, 6 MP3 BGM tracks (F5 to hot-reload)");
     let mut pads = GamepadManager::new();
+
+fn user_data_dir(fallback: &std::path::Path) -> std::path::PathBuf {
+    #[cfg(target_os = "windows")]
+    let base = std::env::var_os("APPDATA").map(|p| std::path::PathBuf::from(p).join("TheCube"));
+    #[cfg(target_os = "macos")]
+    let base = std::env::var_os("HOME")
+        .map(|p| std::path::PathBuf::from(p).join("Library/Application Support/TheCube"));
+    #[cfg(all(not(target_os = "windows"), not(target_os = "macos")))]
+    let base = std::env::var_os("XDG_DATA_HOME")
+        .map(|p| std::path::PathBuf::from(p).join("the-cube"))
+        .or_else(|| {
+            std::env::var_os("HOME").map(|p| std::path::PathBuf::from(p).join(".local/share/the-cube"))
+        });
+    if let Some(dir) = base {
+        if std::fs::create_dir_all(&dir).is_ok() {
+            return dir;
+        }
+    }
+    fallback.to_path_buf()
+}
 
 fn create_window(fullscreen: bool) -> Window {
     let mut win = Window::new(
@@ -404,8 +428,13 @@ fn create_window(fullscreen: bool) -> Window {
 
     let mut fullscreen = false;
     let mut win = create_window(fullscreen);
-    let controls_path = std::path::Path::new(CONTROLS_FILE);
-    let mut binds = KeyBindings::load(controls_path);
+    let controls_path_buf = data_dir.join(CONTROLS_FILE);
+    let controls_path = controls_path_buf.as_path();
+    let mut binds = if controls_path.exists() {
+        KeyBindings::load(controls_path)
+    } else {
+        KeyBindings::load(&asset_root.join(CONTROLS_FILE))
+    };
     game.world.menu.rebind_supported = true;
     game.world.menu.key_bind_labels = binds.labels();
     game.world.mode = cube_engine::Mode::Intro;

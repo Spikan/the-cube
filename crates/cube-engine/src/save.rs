@@ -39,7 +39,7 @@ pub struct MetaSave {
     pub wins: u32,
     pub run_ticks: u32,
     pub biomes_discovered: u8,
-    pub seen_flags: u16,
+    pub seen_flags: u64,
     pub ashton_seen: u8,
     /// Music volume step `0..=10` (`5` = 50%).
     pub music_vol: u8,

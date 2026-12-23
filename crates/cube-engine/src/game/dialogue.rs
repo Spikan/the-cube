@@ -394,7 +394,7 @@ impl CubeGame {
             .find(|t| (self.world.player.px - t.x).abs() < 28.0 && (self.world.player.py - t.y).abs() < 34.0)
             .map(|t| (t.flag_bit, t.inscription, t.cube_lines.clone()));
         if let Some((fbit, inscr, c_lines)) = tab_data {
-            self.world.progress.seen_flags |= 1u16 << (fbit.min(10));
+            self.world.progress.seen_flags |= 1u64 << (fbit.min(10));
             let room_key = self.world.rooms[cur].key;
             let mut pages = Vec::with_capacity(1 + c_lines.len());
             if let Some(ov) = self

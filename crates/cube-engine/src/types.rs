@@ -423,7 +423,7 @@ pub struct ProgressState {
     pub spikes_unlocked: bool,
     pub powers: std::collections::BTreeSet<String>,
     pub bosses_defeated: u8,
-    pub seen_flags: u16,
+    pub seen_flags: u64,
     pub ashton_seen: u8,
     pub biomes_discovered: u8,
     pub deaths: u32,
