@@ -424,10 +424,6 @@ impl CubeGame {
                     self.meta_dirty = true;
                     self.restart(0, true);
                     self.world.menu.pending_r00_intro = true;
-                    // Physically place Ashton on the causeway in front of the player before fade-in!
-                    if let Some(r0) = self.world.rooms.iter_mut().find(|r| r.key == "frost_causeway") {
-                        r0.ashton = Some((156.0, 240.0));
-                    }
                     self.world.fx.fade_alpha = 256;
                     self.world.fx.fade_dir = -1;
                     self.sync_save();

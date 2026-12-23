@@ -186,30 +186,44 @@ impl DialogueBank {
 pub const SEEN_R00_INTRO: u64 = 1u64 << 16;
 
 impl CubeGame {
-    /// Auto-triggers Ashton's opening *Prank'd* warning & radio handoff the first time a real
-    /// New Game enters `R00` (after the fade-in clears).
+    /// Proto Man–style drop-in: when the player reaches the `R00` exit door for the first time,
+    /// Ashton jumps in front of the doorway, nudges The Cube back slightly, delivers his *Prank'd*
+    /// warning & radio handoff, and vanishes dramatically when the dialogue closes.
     pub(super) fn maybe_trigger_r00_intro(&mut self) {
-        if !self.world.menu.pending_r00_intro
-            || self.world.dialogue.is_some()
+        if self.world.dialogue.is_some()
             || self.world.mode != crate::types::Mode::Playing
             || self.world.fx.fade_alpha > 40
             || self.world.rooms[self.world.cur_room].key != "frost_causeway"
             || (self.world.progress.seen_flags & SEEN_R00_INTRO) != 0
+            || !self.world.menu.pending_r00_intro
+            || self.world.player.px < 840.0
+            || self.world.player.py < 200.0
         {
             return;
         }
         self.world.menu.pending_r00_intro = false;
         let cur = self.world.cur_room;
-        if self.world.rooms[cur].ashton.is_none() {
-            self.world.rooms[cur].ashton = Some((156.0, 240.0));
-        }
+        let ax = 908.0;
+        let ay = 240.0;
+        self.world.rooms[cur].ashton = Some((ax, ay));
+        // Nudge The Cube back slightly so both actors frame cleanly in front of the doorway
+        self.world.player.px = 860.0;
+        self.world.player.vx = 0.0;
+        self.world.player.facing_right = true;
+        // Dramatic Proto Man landing impact!
+        self.world.fx.shockwaves.push((ax, ay - 6.0, 18, 0xFF5A6E));
+        self.spawn_burst(ax, ay - 8.0, 0x6E6478, 16);
+        self.spawn_burst(ax, ay - 16.0, 0xFF4458, 10);
+        self.spawn_dust(860.0, self.world.player.py, 1.0, 6);
+        self.world.fx.shake = 6;
+        self.audio.trigger(Sfx::Land);
+
         let Some(lines) = self.dialogue_bank.scripted_events.get("r00_ashton_intro").cloned() else {
             return;
         };
         self.world.progress.seen_flags |= SEEN_R00_INTRO;
         let borrowed: Vec<(Speaker, &str)> = lines.iter().map(|(s, t)| (*s, t.as_str())).collect();
         self.start_scripted_dialogue(borrowed);
-        self.audio.trigger(Sfx::UiConfirm);
     }
 
     /// Shows a non-blocking bottom-corner radio toast while the player keeps moving.

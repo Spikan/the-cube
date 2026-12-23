@@ -2277,12 +2277,16 @@ fn r00_ashton_intro_and_live_radio_barks_are_third_person_and_fire_once() {
         }
     }
 
-    // Starting a new game into R00 auto-triggers Ashton's intro once fade settles
+    // Reaching the R00 exit door triggers Ashton's Proto Man drop-in & nudges The Cube back
     g.restart(0, true);
     g.world.menu.pending_r00_intro = true;
     g.world.fx.fade_alpha = 0;
+    g.world.player.px = 868.0;
+    g.world.player.py = 240.0;
     let _ = g.step_frame(InputState::default(), false, false);
-    assert!(g.world.dialogue.is_some(), "R00 New Game must auto-trigger Ashton intro!");
+    assert!(g.world.dialogue.is_some(), "R00 door approach must trigger Ashton drop-in!");
+    assert_eq!(g.world.rooms[0].ashton, Some((908.0, 240.0)));
+    assert!(g.world.player.px <= 862.0, "Ashton must push The Cube back slightly!");
     assert_ne!(g.world.progress.seen_flags & game::dialogue::SEEN_R00_INTRO, 0);
     // Clearing dialogue must not re-trigger it
     g.world.dialogue = None;
