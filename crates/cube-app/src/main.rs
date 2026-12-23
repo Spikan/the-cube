@@ -1,6 +1,6 @@
-//! Native Windows desktop runner for THE CUBE (`960×540` 16:9 illustrated gothic canvas,
-//! 60 Hz fixed loop, live cpal stereo chiptune audio, PS5 DualSense HID + gilrs gamepad,
-//! Hold Slick (L2/Shift), Dash/Launch (R2/X), and 360° mouse/stick aim).
+//! Native desktop runner for THE CUBE (`480×270` 16:9 pixel canvas,
+//! 60 Hz fixed loop, hybrid MP3 BGM + WAV/YM2612 SFX audio, PS5 DualSense HID + gilrs gamepad,
+//! Dash/Aimed Launch, and 360° mouse/stick aim).
 
 mod bindings;
 mod dualsense;
@@ -382,24 +382,16 @@ fn load_external_assets(game: &mut CubeGame, root: &std::path::Path) -> (usize, 
         }
     }
 
-    // 3. WAV SFX overrides (`sfx/*.wav`)
-    let sfx_files: &[(&str, cube_engine::Sfx)] = &[
-        ("sfx/jump.wav", cube_engine::Sfx::Jump),
-        ("sfx/land.wav", cube_engine::Sfx::Land),
-        ("sfx/skate.wav", cube_engine::Sfx::Skate),
-        ("sfx/dash.wav", cube_engine::Sfx::Dash),
-        ("sfx/deflect.wav", cube_engine::Sfx::Deflect),
-        ("sfx/spikes.wav", cube_engine::Sfx::SpikesOut),
-        ("sfx/kill.wav", cube_engine::Sfx::Kill),
-        ("sfx/shatter.wav", cube_engine::Sfx::Shatter),
-        ("sfx/hurt.wav", cube_engine::Sfx::Hurt),
-        ("sfx/death.wav", cube_engine::Sfx::Death),
-    ];
+    // 3. WAV SFX overrides (`sfx/*.wav` — single source of truth from `Sfx::filename()`)
     let mut wavs_loaded = 0usize;
-    for &(path, kind) in sfx_files {
-        if let Ok(bytes) = std::fs::read(root.join(path)) {
-            if game.audio.load_sfx_wav(kind, &bytes) {
-                wavs_loaded += 1;
+    for id in 0..cube_engine::audio::SFX_COUNT as u8 {
+        if let Some(kind) = cube_engine::Sfx::from_id(id) {
+            if let Some(name) = kind.filename() {
+                if let Ok(bytes) = std::fs::read(root.join("sfx").join(name)) {
+                    if game.audio.load_sfx_wav(kind, &bytes) {
+                        wavs_loaded += 1;
+                    }
+                }
             }
         }
     }
@@ -414,37 +406,6 @@ fn load_external_assets(game: &mut CubeGame, root: &std::path::Path) -> (usize, 
 
     (rooms_loaded, sprites_loaded, wavs_loaded, dialogue_loaded)
 }
-
-fn main() {
-    let seed = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_nanos() as u64)
-        .unwrap_or(0xA5B3_1987);
-
-    println!("THE CUBE — Act I: The Ashen Belfry [480×270] (seed {seed:016X})");
-    println!("  Arrows/WASD/Stick    : Move (Hold Down on slopes/air to Dive-Pump & Glide!)");
-    println!("  Z / Space / Cross    : Jump / Momentum Long-Jump / Wall-Kick");
-    println!("  Tap X / Square / R2  : Instant Ice Tackle (1 dmg)");
-    println!("  Hold X / L-Click     : 360 Bullet-Time Aimed Launch (2 dmg, once unlocked)");
-    println!("  Hold C / Right-Click : Directional Triangular Frost Spikes (1 side)");
-    println!("  UP                   : Read Stele / Speak / Rest at Cryo Font / Claim Relic");
-    println!("  Enter: Pause Menu    | Tab / P: World Map | M: Music");
-
-    let asset_root = resolve_asset_root();
-    let data_dir = user_data_dir(&asset_root);
-    let save_path = data_dir.join(SAVE_FILE);
-    let legacy_save_path = asset_root.join(SAVE_FILE);
-    let audio = AudioOutput::open();
-    let mut music = MusicPlayer::open(&asset_root);
-    let mut game = CubeGame::new(audio.sample_rate, seed);
-    if let Ok(saved) = std::fs::read_to_string(&save_path)
-        .or_else(|_| std::fs::read_to_string(&legacy_save_path))
-    {
-        game.load_meta(&saved);
-    }
-    let (r_cnt, s_cnt, w_cnt, d_cnt) = load_external_assets(&mut game, &asset_root);
-    println!("Assets: {r_cnt} LDtk rooms, {s_cnt} PNG sprites, {w_cnt} WAV SFX, {d_cnt} dialogue entries, {} MP3 BGM tracks", cube_engine::MusicTrack::ALL.len());
-    let mut pads = GamepadManager::new();
 
 fn user_data_dir(fallback: &std::path::Path) -> std::path::PathBuf {
     #[cfg(target_os = "windows")]
@@ -485,6 +446,37 @@ fn create_window(fullscreen: bool) -> Window {
     win.set_cursor_visibility(false);
     win
 }
+
+fn main() {
+    let seed = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_nanos() as u64)
+        .unwrap_or(0xA5B3_1987);
+
+    println!("THE CUBE — Act I: The Ashen Belfry [480×270] (seed {seed:016X})");
+    println!("  Arrows/WASD/Stick    : Move (Hold Down on slopes/air to Dive-Pump & Glide!)");
+    println!("  Z / Space / Cross    : Jump / Momentum Long-Jump / Wall-Kick");
+    println!("  Tap X / Square / R2  : Instant Ice Tackle (1 dmg)");
+    println!("  Hold X / L-Click     : 360 Bullet-Time Aimed Launch (2 dmg)");
+    println!("  Hold C / Right-Click : Directional Triangular Frost Spikes (1 side)");
+    println!("  UP                   : Read Stele / Speak / Rest at Cryo Font / Claim Relic");
+    println!("  Enter: Pause Menu    | Tab / P: World Map | M: Music");
+
+    let asset_root = resolve_asset_root();
+    let data_dir = user_data_dir(&asset_root);
+    let save_path = data_dir.join(SAVE_FILE);
+    let legacy_save_path = asset_root.join(SAVE_FILE);
+    let audio = AudioOutput::open();
+    let mut music = MusicPlayer::open(&asset_root);
+    let mut game = CubeGame::new(audio.sample_rate, seed);
+    if let Ok(saved) = std::fs::read_to_string(&save_path)
+        .or_else(|_| std::fs::read_to_string(&legacy_save_path))
+    {
+        game.load_meta(&saved);
+    }
+    let (r_cnt, s_cnt, w_cnt, d_cnt) = load_external_assets(&mut game, &asset_root);
+    println!("Assets: {r_cnt} LDtk rooms, {s_cnt} PNG sprites, {w_cnt} WAV SFX, {d_cnt} dialogue entries, {} MP3 BGM tracks", cube_engine::MusicTrack::ALL.len());
+    let mut pads = GamepadManager::new();
 
     let mut fullscreen = false;
     let mut win = create_window(fullscreen);

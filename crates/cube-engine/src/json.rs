@@ -19,6 +19,7 @@ impl JsonValue {
         let mut p = Parser {
             bytes: input.as_bytes(),
             pos: 0,
+            depth: 0,
         };
         let val = p.parse_value()?;
         p.skip_ws();
@@ -64,9 +65,12 @@ impl JsonValue {
     }
 }
 
+const MAX_JSON_DEPTH: usize = 64;
+
 struct Parser<'a> {
     bytes: &'a [u8],
     pos: usize,
+    depth: usize,
 }
 
 impl<'a> Parser<'a> {
@@ -115,11 +119,16 @@ impl<'a> Parser<'a> {
     }
 
     fn parse_object(&mut self) -> Result<JsonValue, String> {
+        if self.depth >= MAX_JSON_DEPTH {
+            return Err("JSON nesting depth limit exceeded".into());
+        }
+        self.depth += 1;
         self.next(); // '{'
         let mut map = BTreeMap::new();
         self.skip_ws();
         if self.peek() == Some(b'}') {
             self.next();
+            self.depth -= 1;
             return Ok(JsonValue::Object(map));
         }
         loop {
@@ -137,18 +146,26 @@ impl<'a> Parser<'a> {
             self.skip_ws();
             match self.next() {
                 Some(b',') => continue,
-                Some(b'}') => return Ok(JsonValue::Object(map)),
+                Some(b'}') => {
+                    self.depth -= 1;
+                    return Ok(JsonValue::Object(map));
+                }
                 _ => return Err(format!("expected ',' or '}}' at byte {}", self.pos)),
             }
         }
     }
 
     fn parse_array(&mut self) -> Result<JsonValue, String> {
+        if self.depth >= MAX_JSON_DEPTH {
+            return Err("JSON nesting depth limit exceeded".into());
+        }
+        self.depth += 1;
         self.next(); // '['
         let mut items = Vec::new();
         self.skip_ws();
         if self.peek() == Some(b']') {
             self.next();
+            self.depth -= 1;
             return Ok(JsonValue::Array(items));
         }
         loop {
@@ -156,7 +173,10 @@ impl<'a> Parser<'a> {
             self.skip_ws();
             match self.next() {
                 Some(b',') => continue,
-                Some(b']') => return Ok(JsonValue::Array(items)),
+                Some(b']') => {
+                    self.depth -= 1;
+                    return Ok(JsonValue::Array(items));
+                }
                 _ => return Err(format!("expected ',' or ']' at byte {}", self.pos)),
             }
         }

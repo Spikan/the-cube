@@ -1,4 +1,4 @@
-//! Zero-dependency WebAssembly bridge for THE CUBE (`960×540` canvas, GitHub Pages / mobile).
+//! Zero-dependency WebAssembly bridge for THE CUBE (`480×270` pixel canvas, GitHub Pages / mobile).
 
 use std::cell::RefCell;
 
@@ -444,6 +444,22 @@ pub extern "C" fn music_track_filename_ptr(id: u8) -> *const u8 {
 pub extern "C" fn music_track_filename_len(id: u8) -> u32 {
     MusicTrack::from_id(id)
         .map(|t| t.filename().len() as u32)
+        .unwrap_or(0)
+}
+
+#[no_mangle]
+pub extern "C" fn sfx_filename_ptr(id: u8) -> *const u8 {
+    Sfx::from_id(id)
+        .and_then(|s| s.filename())
+        .map(|f| f.as_ptr())
+        .unwrap_or(std::ptr::null())
+}
+
+#[no_mangle]
+pub extern "C" fn sfx_filename_len(id: u8) -> u32 {
+    Sfx::from_id(id)
+        .and_then(|s| s.filename())
+        .map(|f| f.len() as u32)
         .unwrap_or(0)
 }
 

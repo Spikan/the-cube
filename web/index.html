@@ -898,20 +898,17 @@
         if (document.visibilityState === 'hidden') flushAndPersistSave();
       });
 
-      // Preload WAV SFX overrides (falls back cleanly to YM2612 if any file is absent)
-      if (ex.sfx_upload_prepare && ex.sfx_upload_commit) {
-        const sfxMap = [
-          [0, './sfx/jump.wav'],
-          [1, './sfx/skate.wav'],
-          [2, './sfx/deflect.wav'],
-          [3, './sfx/kill.wav'],
-          [4, './sfx/dash.wav'],
-          [7, './sfx/hurt.wav'],
-          [8, './sfx/death.wav'],
-          [10, './sfx/land.wav'],
-          [15, './sfx/shatter.wav'],
-          [16, './sfx/spikes.wav'],
-        ];
+      // Preload WAV SFX overrides from WASM `Sfx::filename()` metadata (falls back to YM2612 if absent)
+      if (ex.sfx_upload_prepare && ex.sfx_upload_commit && ex.sfx_filename_ptr && ex.sfx_filename_len) {
+        const dec = new TextDecoder();
+        const sfxMap = [];
+        for (let id = 0; id < 32; id++) {
+          const ptr = ex.sfx_filename_ptr(id);
+          const len = ex.sfx_filename_len(id);
+          if (ptr && len > 0) {
+            sfxMap.push([id, './sfx/' + dec.decode(new Uint8Array(ex.memory.buffer, ptr, len))]);
+          }
+        }
         for (const [id, url] of sfxMap) {
           fetch(url).then((r) => r.ok ? r.arrayBuffer() : null).then((buf) => {
             if (!buf) return;

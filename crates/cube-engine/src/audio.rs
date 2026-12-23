@@ -141,6 +141,25 @@ impl Sfx {
             _ => None,
         }
     }
+
+    /// Optional PCM `.wav` foley override filename under `sfx/` (shared by `cube-app` & `cube-web`).
+    /// Single source of truth so adding/renaming a WAV never drifts between desktop and web.
+    #[inline]
+    pub fn filename(self) -> Option<&'static str> {
+        match self {
+            Self::Jump => Some("jump.wav"),
+            Self::Land => Some("land.wav"),
+            Self::Skate => Some("skate.wav"),
+            Self::Dash => Some("dash.wav"),
+            Self::Deflect => Some("deflect.wav"),
+            Self::SpikesOut => Some("spikes.wav"),
+            Self::Kill => Some("kill.wav"),
+            Self::Shatter => Some("shatter.wav"),
+            Self::Hurt => Some("hurt.wav"),
+            Self::Death => Some("death.wav"),
+            _ => None,
+        }
+    }
 }
 
 #[derive(Clone, Copy)]

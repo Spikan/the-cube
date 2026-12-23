@@ -1,8 +1,6 @@
-//! Act I world metadata for **THE ASHEN BELFRY** (focused 10-room multi-screen layout).
+//! Act I world metadata for **THE ASHEN BELFRY** (12-room multi-screen layout).
 //! All room tiles & entity placements (enemies, bells, urns, levers, barriers, shrines, Ashton,
 //! torches) are loaded directly from **`levels/act1.ldtk`** — the single source of truth!
-//!
-//! Desktop builds also support live **F5** hot-reload from `levels/act1.ldtk` on disk.
 
 use crate::items::ItemId;
 use crate::ldtk::apply_ldtk_overrides;
