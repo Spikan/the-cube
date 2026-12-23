@@ -489,7 +489,40 @@ fn main() {
     };
     game.world.menu.rebind_supported = true;
     game.world.menu.key_bind_labels = binds.labels();
-    game.world.mode = cube_engine::Mode::Intro;
+    // Quick dev launch flags: `--skip-intro`, `--room <key>`, `--x <px>`
+    let args: Vec<String> = std::env::args().collect();
+    let skip_intro = args.iter().any(|a| a == "--skip-intro");
+    let start_room_key = args
+        .windows(2)
+        .find(|w| w[0] == "--room")
+        .map(|w| w[1].as_str());
+    let start_x_override = args
+        .windows(2)
+        .find(|w| w[0] == "--x")
+        .and_then(|w| w[1].parse::<f32>().ok());
+
+    game.world.mode = if let Some(key) = start_room_key {
+        if let Some(idx) = game.room_by_key(key) {
+            let (sx, sy) = game.world.rooms[idx]
+                .pit_respawn
+                .unwrap_or((80.0, (game.world.rooms[idx].h as f32 - 2.0) * 16.0));
+            let px = start_x_override.unwrap_or(sx);
+            game.enter_room(idx, px, sy, None);
+            game.world.fx.fade_alpha = 0;
+            game.world.fx.fade_dir = 0;
+            if key == "frost_causeway" && start_x_override.is_some() {
+                game.world.menu.pending_r00_intro = true;
+            }
+            cube_engine::Mode::Playing
+        } else {
+            eprintln!("Warning: unknown --room '{key}', starting normally.");
+            if skip_intro { cube_engine::Mode::Title } else { cube_engine::Mode::Intro }
+        }
+    } else if skip_intro {
+        cube_engine::Mode::Title
+    } else {
+        cube_engine::Mode::Intro
+    };
 
     let frame_dur = Duration::from_secs_f64(1.0 / 60.0);
     let mut next_frame = Instant::now();

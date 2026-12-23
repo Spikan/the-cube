@@ -181,36 +181,6 @@ fn blank_room(
     }
 }
 
-fn link_rooms(
-    rooms: &mut [WorldRoom],
-    a: usize,
-    side_a: DoorSide,
-    pos_a: usize,
-    b: usize,
-    pos_b: usize,
-    gate_flag: Option<u8>,
-) {
-    let side_b = side_a.opposite();
-    let (ax, ay) = rooms[a].entry_spawn(side_a, pos_a);
-    let (bx, by) = rooms[b].entry_spawn(side_b, pos_b);
-    rooms[a].doors.push(DoorLink {
-        side: side_a,
-        pos: pos_a,
-        target_room: b,
-        spawn_x: bx,
-        spawn_y: by,
-        gate_flag,
-    });
-    rooms[b].doors.push(DoorLink {
-        side: side_b,
-        pos: pos_b,
-        target_room: a,
-        spawn_x: ax,
-        spawn_y: ay,
-        gate_flag,
-    });
-}
-
 pub fn build_world() -> Vec<WorldRoom> {
     let mut rooms = vec![
         blank_room(0, "frost_causeway", "FROST CAUSEWAY", 1, -60, 26, 60, ROOM_H, RoomKind::Start),
@@ -227,36 +197,8 @@ pub fn build_world() -> Vec<WorldRoom> {
         blank_room(11, "ember_gauntlet", "EMBER GAUNTLET", 4, 116, 75, 32, ROOM_H, RoomKind::Combat),
     ];
 
-    // All 14 DoorLinks are strictly orthogonal with an EXACT 32px (2-tile) gap!
-    // Keyed by stable `WorldRoom::key` strings so adding/reordering rooms never breaks links.
-    const EDGES: &[(&str, DoorSide, usize, &str, usize, Option<u8>)] = &[
-        ("frost_causeway", DoorSide::Right, 11, "silent_narthex", 18, None),
-        ("silent_narthex", DoorSide::Right, 18, "belfry_shaft", 18, None),
-        ("belfry_shaft", DoorSide::Up, 13, "high_spire_overlook", 22, None),        // Sheer upper Frost Spikes flue!
-        ("belfry_shaft", DoorSide::Right, 18, "bell_rope_nave", 18, Some(0)),       // Shortcut gate 0 (unlocked by lever in R4!)
-        ("belfry_shaft", DoorSide::Right, 48, "soot_cistern", 22, None),
-        ("belfry_shaft", DoorSide::Left, 48, "cryo_sanctuary", 11, None),           // Lower-left glowing Cryo Font entrance!
-        ("bell_rope_nave", DoorSide::Down, 54, "soot_cistern", 54, None),
-        ("bell_rope_nave", DoorSide::Up, 48, "prism_cloister", 39, None),           // Optional Prism/Kicker/Bell mastery wing!
-        ("soot_cistern", DoorSide::Down, 13, "kiln_threshold", 13, None),
-        ("soot_cistern", DoorSide::Down, 36, "ember_gauntlet", 4, None),            // East drop into Ember Gauntlet!
-        ("kiln_threshold", DoorSide::Left, 11, "first_kiln", 11, None),
-        ("kiln_threshold", DoorSide::Right, 11, "ember_gauntlet", 11, None),        // Loop back from Ember Gauntlet to Kiln Threshold!
-        ("first_kiln", DoorSide::Left, 16, "cooling_flue", 35, Some(1)),            // Boss gate 1 (opens when Kiln Warden falls!)
-        ("cooling_flue", DoorSide::Right, 11, "cryo_sanctuary", 11, Some(1)),       // Sealed until Kiln Warden falls so players can't soft-lock early!
-    ];
-
-    for &(key_a, side_a, pos_a, key_b, pos_b, gate_flag) in EDGES {
-        let a = rooms
-            .iter()
-            .position(|r| r.key == key_a)
-            .unwrap_or_else(|| panic!("unknown source room key: {key_a}"));
-        let b = rooms
-            .iter()
-            .position(|r| r.key == key_b)
-            .unwrap_or_else(|| panic!("unknown target room key: {key_b}"));
-        link_rooms(&mut rooms, a, side_a, pos_a, b, pos_b, gate_flag);
-    }
+    // Doors (all 28 DoorLinks), room tiles, coordinates, and entities are loaded directly from
+    // `levels/act1.ldtk` by `apply_ldtk_overrides` below — single source of truth!
 
     // Tablet placement anchors only — all inscription & Cube text lives in `dialogue/act1.json`.
     const TABLET_DEFS: &[(&str, f32, f32, u8)] = &[
