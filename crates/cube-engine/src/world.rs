@@ -196,9 +196,11 @@ pub fn build_world() -> Vec<WorldRoom> {
         blank_room(7, "first_kiln", "THE FIRST KILN", 4, 20, 75, 62, 22, RoomKind::Boss),
         blank_room(8, "cooling_flue", "COOLING FLUE", 3, -12, 56, ROOM_W, 41, RoomKind::Combat),
         blank_room(9, "high_spire_overlook", "HIGH SPIRE OVERLOOK", 5, 43, 0, 48, ROOM_H, RoomKind::Treasure),
+        blank_room(10, "prism_cloister", "PRISM CLOISTER", 2, 93, 0, 55, ROOM_H, RoomKind::Treasure),
+        blank_room(11, "ember_gauntlet", "EMBER GAUNTLET", 4, 116, 75, 32, ROOM_H, RoomKind::Combat),
     ];
 
-    // All 11 DoorLinks are strictly orthogonal with an EXACT 32px (2-tile) gap!
+    // All 14 DoorLinks are strictly orthogonal with an EXACT 32px (2-tile) gap!
     const EDGES: &[(usize, DoorSide, usize, usize, usize, Option<u8>)] = &[
         (0, DoorSide::Right, 11, 1, 18, None),
         (1, DoorSide::Right, 18, 2, 18, None),
@@ -207,8 +209,11 @@ pub fn build_world() -> Vec<WorldRoom> {
         (2, DoorSide::Right, 48, 5, 22, None),
         (2, DoorSide::Left, 48, 3, 11, None),      // Lower-left glowing Cryo Font entrance!
         (4, DoorSide::Down, 54, 5, 54, None),
+        (4, DoorSide::Up, 48, 10, 39, None),       // Optional Prism/Kicker/Bell mastery wing!
         (5, DoorSide::Down, 13, 6, 13, None),
+        (5, DoorSide::Down, 36, 11, 4, None),      // East drop into Ember Gauntlet!
         (6, DoorSide::Left, 11, 7, 11, None),
+        (6, DoorSide::Right, 11, 11, 11, None),    // Loop back from Ember Gauntlet to Kiln Threshold!
         (7, DoorSide::Left, 16, 8, 35, Some(1)),   // Boss gate 1 (opens when Kiln Warden falls!)
         (8, DoorSide::Right, 11, 3, 11, Some(1)),  // Sealed until Kiln Warden falls so players can't soft-lock early!
     ];
