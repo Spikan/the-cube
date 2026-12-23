@@ -784,8 +784,8 @@ impl CubeGame {
                 self.start_dialogue(
                     Speaker::Cube,
                     vec![
-                        "Whoa, huge gap! Um, no way a normal jump clears that, yeah?".into(),
-                        "Hold Dash to slow time and aim straight at that shiny Bell, uh yeah!".into(),
+                        "Aw man, big gap! Um, The Cube bets holding Dash would help bonk that bell, yeah?".into(),
+                        "Point right at the shiny Bell and let go. Totally not a prank, uh yeah.".into(),
                     ],
                 );
             }
