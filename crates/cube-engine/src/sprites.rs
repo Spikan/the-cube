@@ -394,16 +394,17 @@ pub fn draw_cryo_font(fb: &mut [u32], cx: i32, by: i32, tick: u32) {
     }
 }
 
-/// Retro CRT monitor bolted to gothic stone — Ashton's reluctant "guy in the chair" feed!
+/// Retro CRT monitor suspended from ceiling chains — Ashton's reluctant "guy in the chair" feed!
 pub fn draw_crt_tv(fb: &mut [u32], cx: i32, by: i32, active: bool, tick: u32) {
-    // Wall mount bracket & shadow
-    fill_rect(fb, cx - 2, by - 4, 4, 5, 0x1A1624);
-    fill_rect(fb, cx - 6, by - 1, 12, 2, 0x2A2538);
-    // Rabbit-ear antennas
-    draw_line(fb, cx - 2, by - 26, cx - 10, by - 36, 1, 0x6E758F);
-    draw_line(fb, cx + 2, by - 26, cx + 9, by - 35, 1, 0x6E758F);
-    put_px(fb, cx - 10, by - 36, 0xC8D4E8);
-    put_px(fb, cx + 9, by - 35, 0xC8D4E8);
+    // Dual iron suspension chains extending cleanly up to the ceiling
+    for &chx in &[cx - 10, cx + 10] {
+        for ly in (by - 78..by - 26).step_by(6) {
+            fill_rect(fb, chx - 1, ly, 2, 4, 0x4A465C);
+            put_px(fb, chx - 1, ly, 0x7A7594);
+        }
+        // Small ceiling/bezel bolt brackets
+        fill_rect(fb, chx - 2, by - 28, 4, 3, 0x2A2538);
+    }
     // Screen glow halo onto the masonry
     radial_glow(
         fb,

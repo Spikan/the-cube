@@ -524,9 +524,15 @@ impl CubeGame {
         for b in &room.bumpers {
             draw_tarnished_bell(fb, b.x as i32 + ox, b.y as i32 + oy, b.r as i32, b.hit_flash, self.world.tick);
         }
-        if room.key == "frost_causeway" {
-            let tv_active = self.world.dialogue.is_some();
-            draw_crt_tv(fb, 92 + ox, 144 + oy, tv_active, self.world.tick);
+        match room.key {
+            "frost_causeway" => {
+                draw_crt_tv(fb, 118 + ox, 94 + oy, self.world.dialogue.is_some(), self.world.tick);
+            }
+            "kiln_threshold" => {
+                // Hanging beside the boss doorway leading into The First Kiln
+                draw_crt_tv(fb, 84 + ox, 108 + oy, self.world.dialogue.is_some(), self.world.tick);
+            }
+            _ => {}
         }
         for bar in &room.barriers {
             if !bar.broken {
