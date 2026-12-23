@@ -48,6 +48,9 @@
       box-shadow: 0 0 0 2px #2c2345, 0 18px 60px rgba(0, 0, 0, 0.65);
       background: #090612;
       display: block;
+      cursor: crosshair;
+    }
+    canvas.cursor-hidden {
       cursor: none;
     }
     .topbar {
@@ -232,6 +235,7 @@
         mouseCanvasY = ((e.clientY - r.top) / r.height) * canvas.height;
         mouseAimActive = true;
         activeInputDevice = 0;
+        canvas.classList.remove('cursor-hidden');
         if (wasmSetMousePos) wasmSetMousePos(mouseCanvasX, mouseCanvasY, 1);
         if (wasmIsInMenu() && wasmMouseClick) {
           wasmMouseClick(mouseCanvasX, mouseCanvasY, e.button === 2 ? 1 : 0);
@@ -256,6 +260,8 @@
         mouseCanvasX = ((e.clientX - r.left) / r.width) * canvas.width;
         mouseCanvasY = ((e.clientY - r.top) / r.height) * canvas.height;
         mouseAimActive = true;
+        activeInputDevice = 0;
+        canvas.classList.remove('cursor-hidden');
         if (wasmSetMousePos) wasmSetMousePos(mouseCanvasX, mouseCanvasY, 1);
         if (wasmIsInMenu() && wasmMouseMove) wasmMouseMove(mouseCanvasX, mouseCanvasY);
       } else if (e.pointerId === canvasAimPtr && canvasAimActive) {
@@ -486,8 +492,10 @@
 
       if (touchMask !== 0 || touchSlide || touchPrism || canvasAimActive) {
         activeInputDevice = 3;
+        canvas.classList.add('cursor-hidden');
       } else if (kbActive || mouseSlideHeld || mousePrismHeld) {
         activeInputDevice = 0;
+        canvas.classList.remove('cursor-hidden');
       }
 
       const kbDirs = (m & (BTN.LEFT | BTN.RIGHT | BTN.UP | BTN.DOWN)) !== 0;
@@ -522,7 +530,10 @@
         if (gp.buttons[3]?.pressed || gp.buttons[4]?.pressed || gp.buttons[6]?.pressed) { prism = true; gpUsed = true; }
         if (gp.buttons[9]?.pressed) { m |= BTN.START; gpUsed = true; }
         if (gp.buttons[8]?.pressed) { m |= BTN.SELECT; gpUsed = true; }
-        if (gpUsed) activeInputDevice = isPlayStationPad(gp) ? 2 : 1;
+        if (gpUsed) {
+          activeInputDevice = isPlayStationPad(gp) ? 2 : 1;
+          canvas.classList.add('cursor-hidden');
+        }
       }
       return { mask: m, slide, spikes: prism, aimX, aimY, device: activeInputDevice };
     }
@@ -530,7 +541,7 @@
     let wasmRestart = null;
 
     async function start() {
-      const WASM_URL = './cube_web.wasm?v=20261222x';
+      const WASM_URL = './cube_web.wasm?v=20261222y';
       let res = await fetch(WASM_URL);
       let instance;
       if (WebAssembly.instantiateStreaming) {
