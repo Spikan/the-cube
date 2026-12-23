@@ -6,16 +6,16 @@ Guide for coding agents working in `the-cube`.
 - **Protagonist:** **The Cube** — a glossy block of ice in jet-black sunglasses who speaks **strictly in the third person** (`"The Cube"` / never `" I "`, `"I "`, `"I'm"`). Enforced by unit tests across both tablets and `ASHTON_SCENES`.
   - **Voice origin:** Corruption of Ice Cube's announcer lines in *Call of Duty: Black Ops* (e.g., `"Enemy picture of a ... inbound"` callouts), devolved into an upward-inflected, lovable himbo who says `"um"` and `"yeah"` a lot, frequently ends sentences with `"yeah?"` / `"uh yeah"`, and is a genuine **trans ally** who doesn't care what gender anyone is—he just admittedly has some trouble telling by sight (`"Um, hey little boy or girl, are you a boy or a girl? The Cube can't really tell, uh yeah."`). Never write him as mean-spirited or mocking.
 - **Dynamic:** The Cube is a delusional superfan of *Prank'd* (offbrand *Punk'd*) who always thinks he's being pranked and asks Ashton to come out. **Ashton** (an ash man who used to host *Prank'd*) just wants to be left alone and insists there are no cameras.
-- **Act I Scope:** Focus on **introducing character and mechanics** in 10 distinct multi-screen rooms—not cramming a full RPG/economy into Act I.
+- **Act I Scope:** Focus on **introducing character and mechanics** in 12 distinct multi-screen rooms—not cramming a full RPG/economy into Act I.
 - **Target Platform:** **Steam (desktop keyboard/mouse + DualSense/Xbox)**. Mobile touch controls in `web/index.html` are intentionally left as-is for now.
 
 ## Architecture & Source of Truth
 - **`levels/act1.ldtk` is authoritative** for room layout, dimensions (`pxWid`/`pxHei`), world map placement (`worldX`/`worldY`), `biome` & `room_kind` metadata (`fieldInstances`), IntGrid tiles, and entity placements — including floating sightline **`Coin`** arcs and **`PitRespawn`** anchors.
-  - All 10 rooms must have **0 overlaps**, and every `DoorLink` must be **strictly orthogonal with an exact `32px` (2-tile) gap** (enforced in `crates/cube-engine/src/tests.rs`).
-  - Desktop builds support live **F5** hot-reload from `levels/act1.ldtk`, `assets/sprites/*.png`, and `sfx/*.wav`.
+  - All 12 rooms must have **0 overlaps**, and every `DoorLink` must be **strictly orthogonal with an exact `32px` (2-tile) gap** (enforced in `crates/cube-engine/src/tests.rs`).
+  - Desktop builds support live **F5** hot-reload from `levels/act1.ldtk`, `assets/sprites/*.png`, `sfx/*.wav`, and `dialogue/act1.json`, plus **`F11` / `Alt+Enter`** borderless Fullscreen toggle.
   - Debug builds (`#[cfg(debug_assertions)]`) include **F7 / Shift+F7** room cycling, **F8** Frost Spikes toggle, and **F10** hitbox/velocity/barrier overlay.
 - **Module Layout:**
-  - `crates/cube-engine/src/lib.rs` is a thin re-export root; all 40 unit/integration tests live in `crates/cube-engine/src/tests.rs`.
+  - `crates/cube-engine/src/lib.rs` is a thin re-export root; all 44 unit/integration tests live in `crates/cube-engine/src/tests.rs`.
   - Simulation splits into `game/{mod,persistence,menus,physics,combat,dialogue,player}.rs`.
   - Rendering splits into `render/{mod,hud,map,menus}.rs`, with `png_sheet.rs` providing `blit_bottom_center_transformed` (rotation + squash/stretch) for sprite overrides.
   - Audio splits into `audio.rs` (`MusicTrack`, `Sfx`, `ChiptuneEngine`), `wav.rs` (PCM `.wav` mixer), and `ym2612.rs` (4-op Genesis FM synth). Desktop MP3 streaming lives in `crates/cube-app/src/music.rs`.
@@ -41,7 +41,7 @@ Guide for coding agents working in `the-cube`.
 - **Visual Readability:** Keep **Ice Kickers** warm timber/brass with gold chevrons, visually distinct from **cool cyan glassy 45° Prisms**. Doorways leading to a Cryo Font emit drifting cyan mist + a pulsing Font diamond emblem. Keep the web canvas `cursor: crosshair` on mouse and toggle `.cursor-hidden` only during gamepad/touch input.
 
 ## Build, Test & Deploy
-- **Engine tests (primary check):** `cargo test -p cube-engine --quiet` (40 tests)
+- **Engine tests (primary check):** `cargo test -p cube-engine --quiet` (44 tests)
   - Note: on headless Linux VMs without `libasound2-dev`, `cargo check --workspace` fails on `alsa-sys` in `cube-app`. That is an environment dependency, not a code error.
 - **CI:** `.github/workflows/ci.yml` runs `cargo test -p cube-engine --locked` and builds `cube-app --release` on `ubuntu-latest`, `macos-latest`, and `windows-latest` on pushes/PRs to `main`.
 - **Web / GitHub Pages:** `.github/workflows/pages.yml` builds `cube-web` (`wasm32-unknown-unknown`), stages `web/cube_web.wasm` + `web/sfx/*.wav` + `web/music/*.mp3`, and deploys `web/` to the **`gh-pages`** branch (`build_type: legacy`) on pushes to `main`. Audio is hybrid: **streamed looped MP3 BGM** (`music/*.mp3` via `rodio` on desktop / HTML5 Audio on web, both scaled by `BGM_MASTER_GAIN = 0.29` so `100%` slider sits comfortably under SFX), **PCM `.wav` foley SFX** (`sfx/*.wav`), and **YM2612 Genesis FM synth** for pitch-scaled bells, UI clicks, and voice blips. Bump `WASM_URL` query string in `web/index.html` when publishing notable web builds.

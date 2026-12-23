@@ -14,7 +14,7 @@ use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use cube_engine::{btn, CubeGame, InputDevice, InputState, SpriteKey, SCREEN_H, SCREEN_W};
 use gamepad::GamepadManager;
 use music::MusicPlayer;
-use minifb::{Key, KeyRepeat, MouseButton, MouseMode, Scale, Window, WindowOptions};
+use minifb::{Key, KeyRepeat, MouseButton, MouseMode, Scale, ScaleMode, Window, WindowOptions};
 
 const MAX_AUDIO_BUFFER_SAMPLES: usize = 16_384;
 const SAVE_FILE: &str = "the_cube_save.txt";
@@ -380,19 +380,28 @@ fn main() {
     println!("Assets: {r_cnt} LDtk rooms, {s_cnt} PNG sprites, {w_cnt} WAV SFX, {d_cnt} dialogue entries, 6 MP3 BGM tracks (F5 to hot-reload)");
     let mut pads = GamepadManager::new();
 
+fn create_window(fullscreen: bool) -> Window {
     let mut win = Window::new(
         "THE CUBE — Act I: The Ashen Belfry",
         SCREEN_W,
         SCREEN_H,
         WindowOptions {
-            scale: Scale::X2,
-            resize: true,
+            scale: if fullscreen { Scale::FitScreen } else { Scale::X2 },
+            scale_mode: ScaleMode::AspectRatioStretch,
+            borderless: fullscreen,
+            resize: !fullscreen,
+            topmost: fullscreen,
             ..WindowOptions::default()
         },
     )
     .expect("Failed to open window");
     win.set_target_fps(0);
     win.set_cursor_visibility(false);
+    win
+}
+
+    let mut fullscreen = false;
+    let mut win = create_window(fullscreen);
 
     let frame_dur = Duration::from_secs_f64(1.0 / 60.0);
     let mut next_frame = Instant::now();
@@ -403,6 +412,15 @@ fn main() {
     let mut mouse_aim_active = false;
 
     while win.is_open() && !game.should_quit {
+        let alt_down = win.is_key_down(Key::LeftAlt) || win.is_key_down(Key::RightAlt);
+        if win.is_key_pressed(Key::F11, KeyRepeat::No)
+            || (alt_down && win.is_key_pressed(Key::Enter, KeyRepeat::No))
+        {
+            fullscreen = !fullscreen;
+            win = create_window(fullscreen);
+            prev_mouse = None;
+            continue;
+        }
         if win.is_key_pressed(Key::M, KeyRepeat::No) {
             game.audio.music_enabled = !game.audio.music_enabled;
         }
