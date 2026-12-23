@@ -208,7 +208,7 @@ pub fn draw_biome_backdrop(
                     1 => {
                         // Massive central rose window + narrow flanking lancets
                         draw_rose_window(fb, 240 + par, 92 + sy_off, 36, 0x151126, 0x3E5A99, 0x82B6F5);
-                        draw_godray(fb, 240 + par, 128 + sy_off, 38, 86, 118, 44, 0xB8D4F8, 28);
+                        draw_godray(fb, 240 + par, 128 + sy_off, 38, 86, 118, 44, 0xB8D4F8, 42);
                         for &wx in &[84, 396] {
                             let x = wx + par;
                             draw_lancet(fb, x, 64 + sy_off, 14, 86, 0x120F21, 256);
@@ -229,7 +229,7 @@ pub fn draw_biome_backdrop(
                             fill_rect(fb, x - 1, 45 + sy_off, 2, 108, 0x151126);
                             fill_rect(fb, x - 20, 96 + sy_off, 40, 2, 0x151126);
                             draw_ring(fb, x, 70 + sy_off, 10, 2, 0x151126, 240);
-                            draw_godray(fb, x, 132 + sy_off, 24, 58, 126, 30, 0xA8C6F0, 22);
+                            draw_godray(fb, x, 132 + sy_off, 24, 58, 126, 30, 0xA8C6F0, 36);
                         }
                         // Center hanging wrought-iron chain truss + bell/banner
                         let cx = 240 + par_far;
@@ -250,7 +250,7 @@ pub fn draw_biome_backdrop(
                             fill_rect(fb, x - 1, 50 + sy_off, 2, 100, 0x151126);
                             fill_rect(fb, x - 18, 98 + sy_off, 36, 2, 0x151126);
                             draw_ring(fb, x, 73 + sy_off, 9, 2, 0x151126, 240);
-                            draw_godray(fb, x, 130 + sy_off, 26, 62, 128, 34, 0xA8C6F0, 26);
+                            draw_godray(fb, x, 130 + sy_off, 26, 62, 128, 34, 0xA8C6F0, 40);
                         }
                         for &bx in &[164, 316] {
                             let x = bx + par_far;
@@ -258,6 +258,8 @@ pub fn draw_biome_backdrop(
                             fill_circle(fb, x, 66 + sy_off, 12, 0x181326);
                             fill_rect_alpha(fb, x - 15, 70 + sy_off, 30, 8, 0x181326, 230);
                         }
+                        draw_banner(fb, 34 + par_far, 36 + sy_off, 64, 0x3D234D, 0x9C88B2, tick, room_id as u32 + 2);
+                        draw_banner(fb, 446 + par_far, 36 + sy_off, 64, 0x3D234D, 0x9C88B2, tick, room_id as u32 + 6);
                     }
                 }
             }
@@ -345,13 +347,20 @@ pub fn draw_biome_backdrop(
                 put_px(fb, sx, sy, if (tick / 18 + s) % 5 == 0 { 0xFFFFFF } else { 0x9EADE6 });
             }
             let sx = 286 + par_far;
-            radial_glow(fb, sx, 92 + sy_off, 78, 0x7CE3FF, 34);
-            fill_rect_alpha(fb, sx - 26, 54 + sy_off, 52, 168, 0x14172E, 230);
+            radial_glow(fb, sx, 92 + sy_off, 78, 0x7CE3FF, 38);
+            // Grounded distant Clockwork Keep extending cleanly behind the overlook rim.
+            fill_rect_alpha(fb, sx - 26, 54 + sy_off, 52, 220, 0x14172E, 235);
             fill_triangle(fb, sx - 28, 54 + sy_off, sx + 28, 54 + sy_off, sx, 20 + sy_off, 0x14172E);
+            fill_rect_alpha(fb, sx - 26, 54 + sy_off, 3, 220, 0x242C52, 180);
             fill_rect(fb, sx - 3, 76 + sy_off, 6, 16, 0xFFB84D);
+            radial_glow(fb, sx, 84 + sy_off, 22, 0xFFB84D, 48);
+            // Distant secondary spire buttress for stronger gothic silhouette.
+            fill_rect_alpha(fb, sx + 26, 124 + sy_off, 22, 150, 0x111326, 225);
+            fill_triangle(fb, sx + 24, 124 + sy_off, sx + 50, 124 + sy_off, sx + 37, 94 + sy_off, 0x111326);
+            fill_rect(fb, sx + 35, 138 + sy_off, 4, 9, 0xE6A140);
             for c in 0..6i32 {
                 let cx = ((c * 96 + (tick as i32 / 3)) % (SCREEN_W as i32 + 120)) - 60;
-                fill_ellipse_alpha(fb, cx, 216 + sy_off, 74, 16, 0x323A66, 82);
+                fill_ellipse_alpha(fb, cx, 218 + sy_off, 74, 16, 0x323A66, 82);
             }
         }
     }
@@ -425,8 +434,12 @@ pub fn draw_room_tiles(
                         fill_rect(fb, x, y, TILE, 1, tint(b.stone_hi, 34));
                         if b.id == 0 || b.id == 4 {
                             fill_rect(fb, x, y, TILE, 2, 0xE6F8FF);
+                            fill_rect(fb, x, y, TILE, 1, 0xFFFFFF);
                             if h % 2 == 0 {
-                                fill_rect(fb, x + 2, y + 2, 6, 1, 0xB8DDF0);
+                                fill_rect(fb, x + 2, y + 2, 6, 2, 0xB8DDF0);
+                                put_px(fb, x + 4, y + 4, 0x9ED0E8);
+                            } else if h % 3 == 0 {
+                                fill_rect(fb, x + 9, y + 2, 4, 1, 0xB8DDF0);
                             }
                         } else if b.id == 1 && h % 2 == 0 {
                             fill_rect(fb, x + 1, y, 6, 2, 0x4E8778);
@@ -477,6 +490,9 @@ pub fn draw_room_tiles(
                         fill_rect(fb, x, y, TILE, 7, b.stone_edge);
                         fill_rect(fb, x + 1, y + 1, TILE - 2, 3, b.plat_top);
                         fill_rect(fb, x + 1, y + 1, TILE - 2, 1, tint(b.plat_top, 38));
+                        if b.id == 0 || b.id == 4 {
+                            fill_rect(fb, x + 1, y, TILE - 2, 1, 0xE6F8FF);
+                        }
                         fill_rect(fb, x + 1, y + 4, TILE - 2, 2, b.plat_bot);
                         // Iron corner rivets on outer end-caps so beams feel bolted & handcrafted
                         if !left_plat {
