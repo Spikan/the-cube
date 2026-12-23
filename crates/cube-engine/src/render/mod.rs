@@ -22,7 +22,7 @@ use crate::items::draw_coin_icon;
 use crate::png_sheet::SpriteKey;
 use crate::rooms::{floor_biome, EnemyKind, PedestalKind, RoomKind, TILE};
 use crate::sprites::{
-    draw_ash_coffer, draw_ash_husk, draw_ashton, draw_censer_wisp, draw_crt_tv, draw_cryo_font,
+    draw_ash_coffer, draw_ash_husk, draw_ashton, draw_censer_wisp, draw_cryo_font,
     draw_door_emblem, draw_gate_lever, draw_kiln_brute, draw_kiln_warden, draw_merchant,
     draw_pedestal, draw_rime_barrier, draw_rune_tablet, draw_shield_acolyte, draw_tarnished_bell,
 };
@@ -523,16 +523,6 @@ impl CubeGame {
 
         for b in &room.bumpers {
             draw_tarnished_bell(fb, b.x as i32 + ox, b.y as i32 + oy, b.r as i32, b.hit_flash, self.world.tick);
-        }
-        match room.key {
-            "frost_causeway" => {
-                draw_crt_tv(fb, 118 + ox, 94 + oy, self.world.dialogue.is_some(), self.world.tick);
-            }
-            "kiln_threshold" => {
-                // Hanging beside the boss doorway leading into The First Kiln
-                draw_crt_tv(fb, 84 + ox, 108 + oy, self.world.dialogue.is_some(), self.world.tick);
-            }
-            _ => {}
         }
         for bar in &room.barriers {
             if !bar.broken {

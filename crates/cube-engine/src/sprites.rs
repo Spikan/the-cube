@@ -5,7 +5,7 @@
 //! - Cryo Font, Tarnished Bell, Iron-Rime Barrier, Gate Lever, Ash Coffer, Memorial Stele,
 //!   Merchant Pilgrim, Ash Husk, Censer Wisp, Shield Acolyte, Kiln Brute, and The Kiln Warden!
 
-use crate::font::{draw_text_centered, fill_rect, fill_rect_alpha, put_px};
+use crate::font::{draw_text_centered, fill_rect, put_px};
 use crate::gfx::{
     draw_line, draw_ring, fill_circle, fill_ellipse_alpha, fill_triangle, radial_glow,
 };
@@ -392,75 +392,6 @@ pub fn draw_cryo_font(fb: &mut [u32], cx: i32, by: i32, tick: u32) {
         let a = (170 - lift * 6).max(20) as u32;
         fill_ellipse_alpha(fb, cx - 6 + m * 4 + sway, by - 23 - lift, 4, 3, 0xC8F8FF, a);
     }
-}
-
-/// Retro CRT monitor suspended from ceiling chains — Ashton's reluctant "guy in the chair" feed!
-pub fn draw_crt_tv(fb: &mut [u32], cx: i32, by: i32, active: bool, tick: u32) {
-    // Dual iron suspension chains extending cleanly up to the ceiling
-    for &chx in &[cx - 10, cx + 10] {
-        for ly in (by - 78..by - 26).step_by(6) {
-            fill_rect(fb, chx - 1, ly, 2, 4, 0x4A465C);
-            put_px(fb, chx - 1, ly, 0x7A7594);
-        }
-        // Small ceiling/bezel bolt brackets
-        fill_rect(fb, chx - 2, by - 28, 4, 3, 0x2A2538);
-    }
-    // Screen glow halo onto the masonry
-    radial_glow(
-        fb,
-        cx,
-        by - 15,
-        if active { 34 } else { 22 },
-        if active { 0x62E8FF } else { 0x3D6A88 },
-        if active { 64 } else { 32 },
-    );
-    // Outer chunky bezel
-    fill_rect(fb, cx - 15, by - 26, 30, 22, INK);
-    fill_rect(fb, cx - 14, by - 25, 28, 20, 0x353145);
-    fill_rect(fb, cx - 14, by - 25, 28, 2, 0x54506B);
-    // Side dial knobs + speaker grille
-    put_px(fb, cx + 11, by - 21, 0x8F94AD);
-    put_px(fb, cx + 11, by - 17, 0xFFD23F);
-    for ry in [by - 13, by - 11, by - 9] {
-        fill_rect(fb, cx + 10, ry, 3, 1, 0x1D1A2B);
-    }
-    // Glass screen (x0..x0+20, y0..y0+16)
-    let sx = cx - 12;
-    let sy = by - 23;
-    fill_rect(fb, sx, sy, 20, 16, 0x091624);
-    if active {
-        fill_rect(fb, sx + 1, sy + 1, 18, 14, 0x16384C);
-        // Tiny live pixel bust of Ashton (slate trenchcoat, crimson scarf, ash hair)
-        let bob = if (tick / 6) % 2 == 0 { 0 } else { 1 };
-        fill_rect(fb, sx + 5, sy + 11, 10, 4, 0x3E4659);
-        fill_rect(fb, sx + 6, sy + 10, 8, 2, 0xD94E4E); // crimson scarf
-        fill_rect(fb, sx + 7, sy + 5 + bob, 6, 5, 0xE6C8B2); // face
-        fill_rect(fb, sx + 6, sy + 3 + bob, 8, 3, 0xC4CCD8); // ash hair
-        put_px(fb, sx + 8, sy + 7 + bob, INK);
-        put_px(fb, sx + 11, sy + 7 + bob, INK);
-        // Talking mouth blip
-        if (tick / 5) % 2 == 0 {
-            fill_rect(fb, sx + 9, sy + 9 + bob, 2, 1, 0x6E3B3B);
-        }
-        // Subtle live indicator LED
-        put_px(fb, cx + 11, by - 7, 0xFF5A5A);
-    } else {
-        // Animated static snow flicker when idle
-        for row in 1..15i32 {
-            for col in (1..19i32).step_by(2) {
-                let h = ((tick.wrapping_mul(37)) ^ (row as u32 * 91) ^ (col as u32 * 13)) % 9;
-                if h == 0 {
-                    put_px(fb, sx + col, sy + row, 0x8CE8FF);
-                } else if h == 1 {
-                    put_px(fb, sx + col, sy + row, 0x2F526B);
-                }
-            }
-        }
-        put_px(fb, cx + 11, by - 7, 0x4E8778);
-    }
-    // Scrolling CRT scanline bar
-    let bar_y = sy + 1 + ((tick / 3) % 14) as i32;
-    fill_rect_alpha(fb, sx + 1, bar_y, 18, 1, 0x9DEFFF, 55);
 }
 
 pub fn draw_tarnished_bell(fb: &mut [u32], cx: i32, cy: i32, r: i32, flash: u8, tick: u32) {

@@ -250,7 +250,9 @@ impl CubeGame {
         let floor_y = (rh - 2) as f32 * 16.0;
         let px = self.world.player.px;
         let py = self.world.player.py;
-        let sliding = self.world.player.slide_timer > 0;
+        // Invincible & offensive while dashing (`slide_timer > 0`) OR skating/sliding fast off slopes/kickers!
+        let sliding = self.world.player.slide_timer > 0
+            || (self.world.player.skating && self.world.player.vx.abs() >= 3.6);
         let base_dmg =
             (if self.world.player.is_heavy_launch { 2 } else { 1 }) + self.world.progress.stats.bonus_damage;
 
@@ -657,7 +659,9 @@ impl CubeGame {
         let mut hits = Vec::new();
         let px = self.world.player.px;
         let py = self.world.player.py - 12.0;
-        let sliding = self.world.player.slide_timer > 0;
+        // Invincible & offensive while dashing (`slide_timer > 0`) OR skating/sliding fast off slopes/kickers!
+        let sliding = self.world.player.slide_timer > 0
+            || (self.world.player.skating && self.world.player.vx.abs() >= 3.6);
         let mirror = self.world.progress.stats.mirror_parry;
         for mut pr in std::mem::take(&mut self.world.projectiles) {
             if pr.life == 0 {
