@@ -633,8 +633,36 @@ impl CubeGame {
                 match e.kind {
                     EnemyKind::AshHusk => draw_ash_husk(fb, ex, ey, e.facing_right, hurt, self.world.tick),
                     EnemyKind::CenserWisp => draw_censer_wisp(fb, ex, ey, hurt, self.world.tick),
-                    EnemyKind::ShieldAcolyte => draw_shield_acolyte(fb, ex, ey, e.facing_right, hurt, e.telegraph, self.world.tick),
-                    EnemyKind::KilnBrute => draw_kiln_brute(fb, ex, ey, hurt, e.telegraph, self.world.tick),
+                    EnemyKind::ShieldAcolyte => {
+                        if e.telegraph {
+                            let dir = if e.facing_right { 1 } else { -1 };
+                            let mx = ex + dir * 11;
+                            let my = ey - 14;
+                            radial_glow(fb, mx, my, 10 + ((self.world.tick / 2) % 4) as i32, 0xFF9F43, 85);
+                            if (self.world.tick / 3) % 2 == 0 {
+                                for step in 1..=4i32 {
+                                    let sx = mx + dir * (step * 12);
+                                    let col = if step == 1 { 0xFFF2A6 } else { 0xFF9F43 };
+                                    fill_circle_alpha(fb, sx, my, 1, col, 210);
+                                }
+                            }
+                        }
+                        draw_shield_acolyte(fb, ex, ey, e.facing_right, hurt, e.telegraph, self.world.tick);
+                    }
+                    EnemyKind::KilnBrute => {
+                        if e.telegraph {
+                            let pulse_r = 16 + ((self.world.tick / 3) % 8) as i32;
+                            draw_ring(fb, ex, ey - 2, pulse_r, 1, 0xFFD23F, 195);
+                            let off = 18 + ((self.world.tick / 3) % 10) as i32;
+                            let cy_s = ey - 6;
+                            for dir in [-1i32, 1i32] {
+                                let ax = ex + dir * off;
+                                draw_line(fb, ax - dir * 4, cy_s - 3, ax, cy_s, 1, 0xFF6B2B);
+                                draw_line(fb, ax - dir * 4, cy_s + 3, ax, cy_s, 1, 0xFF6B2B);
+                            }
+                        }
+                        draw_kiln_brute(fb, ex, ey, hurt, e.telegraph, self.world.tick);
+                    }
                     EnemyKind::KilnWarden => {
                         if e.boss_intent == 1 {
                             let pulse_r = 22 + ((self.world.tick / 3) % 8) as i32;
