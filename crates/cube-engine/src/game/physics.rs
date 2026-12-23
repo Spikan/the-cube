@@ -574,7 +574,7 @@ impl CubeGame {
                 continue;
             }
             if sim_prism_cd == 0 {
-                let fast = sim_skating || sim_slide_timer > 0;
+                let fast = sim_skating || sim_slide_timer > 0 || vx.abs() >= 3.0;
                 if let Some((k_ty, nvx, nvy)) = self.find_ice_kicker(px, py, vx, vy, fast) {
                     vx = nvx;
                     vy = nvy;
