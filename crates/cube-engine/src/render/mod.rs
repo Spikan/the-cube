@@ -369,10 +369,6 @@ impl CubeGame {
                         let msg = format!("Hold [{}] Aim at Bell", dev.dash());
                         draw_text_centered(fb, 464 + ox, 162 + oy, &msg, 0xFFD23F, 1);
                     }
-                    if (self.world.tick / 14) % 2 == 0 {
-                        draw_line(fb, 504 + ox, 222 + oy, 554 + ox, 216 + oy, 1, 0xFFD23F);
-                        fill_circle(fb, 556 + ox, 216 + oy, 2, 0xFFD23F);
-                    }
                 }
             }
         } else if room.id == 1

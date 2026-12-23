@@ -1914,6 +1914,10 @@ mod tests {
             max_x_jump < 668.0,
             "Plain jump must NOT clear the R00 Aim-to-Bell moat! max_x={max_x_jump:.1}"
         );
+        assert_eq!(
+            g.world.player.bell_pitch_step, 0,
+            "Plain regular jump must NOT bounce off or ring Tarnished Bells!"
+        );
 
         // 2. Plain horizontal quick-tap Dash MUST also fall short of the landing ledge (x=672).
         let mut g2 = CubeGame::new(48_000, 0);
