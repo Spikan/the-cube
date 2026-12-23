@@ -184,7 +184,7 @@ impl Default for YmChannel {
     fn default() -> Self {
         Self {
             active: false,
-            patch: PATCH_SLAP_BASS,
+            patch: PATCH_SOFT_WOOD,
             ops: [OpState::default(); 4],
             base_hz: 220.0,
             pitch_end_hz: 220.0,
@@ -512,31 +512,7 @@ impl Ym2612 {
     }
 }
 
-/// Lush warm Genesis FM string/pad swell (Ecco / Sonic Ice Cap atmospheric bed!).
-pub const PATCH_WARM_PAD: YmPatch = YmPatch {
-    alg: 5,
-    fb: 2,
-    ops: [
-        OpPatch { mul: 1, dt: 0,  tl: 36, ar: 12, d1r: 4, sl: 2, d2r: 1, rr: 4 },
-        OpPatch { mul: 1, dt: -3, tl: 16, ar: 13, d1r: 4, sl: 2, d2r: 1, rr: 4 },
-        OpPatch { mul: 1, dt: 3,  tl: 16, ar: 13, d1r: 4, sl: 2, d2r: 1, rr: 4 },
-        OpPatch { mul: 2, dt: 1,  tl: 24, ar: 11, d1r: 5, sl: 3, d2r: 1, rr: 4 },
-    ],
-};
-
-// --- Original Heavy & Meaty 4-Operator YM2612 Patches ---
-
-/// Thick, punchy, smooth Genesis synth bass (`ALG 4`, controlled `FB 4` so low notes never pop!).
-pub const PATCH_SLAP_BASS: YmPatch = YmPatch {
-    alg: 4,
-    fb: 4,
-    ops: [
-        OpPatch { mul: 1, dt: -1, tl: 24, ar: 22, d1r: 13, sl: 5, d2r: 4, rr: 7 },
-        OpPatch { mul: 1, dt: 0,  tl: 8,  ar: 24, d1r: 9,  sl: 4, d2r: 3, rr: 7 },
-        OpPatch { mul: 2, dt: 1,  tl: 30, ar: 24, d1r: 15, sl: 7, d2r: 5, rr: 8 },
-        OpPatch { mul: 0, dt: 0,  tl: 14, ar: 22, d1r: 8,  sl: 3, d2r: 2, rr: 7 },
-    ],
-};
+// --- Active 4-Operator YM2612 SFX Patches (bells, UI, voice blips & foley fallbacks) ---
 
 /// Warm, heavy dark cathedral organ/brass lead (`ALG 5`, `FB 3`, zero brittle screech!).
 pub const PATCH_GOTHIC_ORGAN: YmPatch = YmPatch {
@@ -562,18 +538,6 @@ pub const PATCH_FM_BRASS: YmPatch = YmPatch {
     ],
 };
 
-/// Dark muted harpsichord/lute pluck sitting smoothly beneath the lead.
-pub const PATCH_DARK_PLUCK: YmPatch = YmPatch {
-    alg: 4,
-    fb: 2,
-    ops: [
-        OpPatch { mul: 2, dt: 0,  tl: 32, ar: 24, d1r: 16, sl: 8, d2r: 6, rr: 8 },
-        OpPatch { mul: 1, dt: -1, tl: 16, ar: 25, d1r: 12, sl: 5, d2r: 5, rr: 8 },
-        OpPatch { mul: 1, dt: 1,  tl: 36, ar: 24, d1r: 15, sl: 7, d2r: 5, rr: 8 },
-        OpPatch { mul: 1, dt: 0,  tl: 18, ar: 25, d1r: 13, sl: 6, d2r: 4, rr: 8 },
-    ],
-};
-
 /// Heavy warm bronze YM2612 tubular/cathedral bell (`ALG 4`, `FB 3`, crisp ~0.8s ring).
 pub const PATCH_BRONZE_BELL: YmPatch = YmPatch {
     alg: 4,
@@ -583,18 +547,6 @@ pub const PATCH_BRONZE_BELL: YmPatch = YmPatch {
         OpPatch { mul: 1, dt: 0,  tl: 6,  ar: 28, d1r: 9,  sl: 4, d2r: 8,  rr: 8 },
         OpPatch { mul: 2, dt: -2, tl: 26, ar: 28, d1r: 17, sl: 8, d2r: 12, rr: 9 },
         OpPatch { mul: 0, dt: 0,  tl: 14, ar: 28, d1r: 8,  sl: 4, d2r: 7,  rr: 8 },
-    ],
-};
-
-/// Punchy low-end Genesis FM drum/impact body (`ALG 0`, `FB 5`, fast pitch-drop).
-pub const PATCH_FM_THUMP: YmPatch = YmPatch {
-    alg: 0,
-    fb: 5,
-    ops: [
-        OpPatch { mul: 1, dt: 0, tl: 28, ar: 31, d1r: 24, sl: 10, d2r: 18, rr: 12 },
-        OpPatch { mul: 1, dt: 0, tl: 24, ar: 31, d1r: 20, sl: 9,  d2r: 14, rr: 12 },
-        OpPatch { mul: 1, dt: 0, tl: 18, ar: 31, d1r: 17, sl: 7,  d2r: 12, rr: 11 },
-        OpPatch { mul: 1, dt: 0, tl: 4,  ar: 31, d1r: 14, sl: 6,  d2r: 10, rr: 10 },
     ],
 };
 
@@ -631,41 +583,5 @@ pub const PATCH_SOFT_WOOD: YmPatch = YmPatch {
         OpPatch { mul: 1, dt: 0, tl: 10, ar: 31, d1r: 15, sl: 6, d2r: 10, rr: 11 },
         OpPatch { mul: 1, dt: 0, tl: 44, ar: 31, d1r: 22, sl: 9, d2r: 14, rr: 12 },
         OpPatch { mul: 1, dt: 0, tl: 26, ar: 31, d1r: 18, sl: 7, d2r: 12, rr: 12 },
-    ],
-};
-
-/// Bright, glassy YM2612 crystal synth lead (Sonic 3 Ice Cap / Streets of Rage swagger!).
-pub const PATCH_ICY_LEAD: YmPatch = YmPatch {
-    alg: 4,
-    fb: 4,
-    ops: [
-        OpPatch { mul: 1, dt: -2, tl: 20, ar: 28, d1r: 10, sl: 3, d2r: 2, rr: 7 },
-        OpPatch { mul: 1, dt: 1,  tl: 8,  ar: 28, d1r: 8,  sl: 2, d2r: 2, rr: 7 },
-        OpPatch { mul: 3, dt: 2,  tl: 26, ar: 29, d1r: 14, sl: 6, d2r: 4, rr: 8 },
-        OpPatch { mul: 2, dt: -2, tl: 13, ar: 28, d1r: 9,  sl: 3, d2r: 3, rr: 7 },
-    ],
-};
-
-/// Shimmering DX7 / Genesis FM Crystal Rhodes electric piano (chord stabs & Cryo Font oasis!).
-pub const PATCH_ICE_EP: YmPatch = YmPatch {
-    alg: 4,
-    fb: 2,
-    ops: [
-        OpPatch { mul: 4, dt: 1,  tl: 27, ar: 30, d1r: 19, sl: 9, d2r: 9, rr: 9 },
-        OpPatch { mul: 1, dt: -1, tl: 10, ar: 29, d1r: 11, sl: 4, d2r: 4, rr: 8 },
-        OpPatch { mul: 2, dt: -2, tl: 29, ar: 29, d1r: 15, sl: 7, d2r: 6, rr: 8 },
-        OpPatch { mul: 1, dt: 2,  tl: 12, ar: 29, d1r: 11, sl: 4, d2r: 4, rr: 8 },
-    ],
-};
-
-/// Crisp metallic 16-bit FM hi-hat / shaker body paired with filtered PSG noise.
-pub const PATCH_FM_HAT: YmPatch = YmPatch {
-    alg: 4,
-    fb: 6,
-    ops: [
-        OpPatch { mul: 5, dt: 3,  tl: 20, ar: 31, d1r: 24, sl: 11, d2r: 18, rr: 13 },
-        OpPatch { mul: 3, dt: -3, tl: 18, ar: 31, d1r: 22, sl: 10, d2r: 16, rr: 13 },
-        OpPatch { mul: 7, dt: 2,  tl: 22, ar: 31, d1r: 25, sl: 11, d2r: 18, rr: 13 },
-        OpPatch { mul: 4, dt: -2, tl: 18, ar: 31, d1r: 22, sl: 10, d2r: 16, rr: 13 },
     ],
 };
