@@ -50,7 +50,7 @@
       box-shadow: 0 0 0 2px #2c2345, 0 18px 60px rgba(0, 0, 0, 0.65);
       background: #090612;
       display: block;
-      cursor: crosshair;
+      cursor: none;
     }
     canvas.cursor-hidden {
       cursor: none;
@@ -804,7 +804,7 @@
       if (document.visibilityState === 'visible') requestWakeLock();
     });
 
-      const WASM_URL = './cube_web.wasm?v=20261223s';
+      const WASM_URL = './cube_web.wasm?v=20261223t';
       let res = await fetch(WASM_URL);
       let instance;
       if (WebAssembly.instantiateStreaming) {
