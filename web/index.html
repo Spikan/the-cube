@@ -453,7 +453,9 @@
           el.play().catch(() => {});
         }
       };
-      return { sync, unlock };
+      const getTime = () => el.currentTime || 0;
+      const setTime = (t) => { try { if (el.src) el.currentTime = t; } catch (_) {} };
+      return { sync, unlock, getTime, setTime };
     })();
 
     togTouch.addEventListener('click', () => {
@@ -805,7 +807,7 @@
       if (document.visibilityState === 'visible') requestWakeLock();
     });
 
-      const WASM_URL = './cube_web.wasm?v=20261223ab';
+      const WASM_URL = './cube_web.wasm?v=20261223ac';
       let res = await fetch(WASM_URL);
       let instance;
       if (WebAssembly.instantiateStreaming) {
@@ -913,13 +915,31 @@
         if (confirm('Restart current run from scratch?')) wasmRestart();
       });
 
-      // Wait for one explicit tap/key before starting frame 0 so mobile audio & intro stay 100% synced!
       const startGate = document.getElementById('btn-start-gate');
       let started = false;
+      let wasInIntro = false;
       let last = performance.now();
       let acc = 0;
       let fpsFrames = 0, fpsLast = last;
       const FRAME_MS = 1000 / 60;
+
+      // Sync audio playback position to exact intro frame (or skip straight to 22.0s groove!).
+      const syncIntroSeek = () => {
+        if (!window.__cubeBgm || !ex.is_in_intro) return;
+        const inIntro = ex.is_in_intro() !== 0;
+        if (inIntro && ex.current_intro_tick) {
+          const targetSec = ex.current_intro_tick() / 60;
+          if (Math.abs(window.__cubeBgm.getTime() - targetSec) > 0.35) {
+            window.__cubeBgm.setTime(targetSec);
+          }
+        } else if (wasInIntro && !inIntro) {
+          // Skipped or finished intro: jump cleanly to the 22.0s Frost Walk groove if still in intro section.
+          if (window.__cubeBgm.getTime() < 21.5) {
+            window.__cubeBgm.setTime(22.0);
+          }
+        }
+        wasInIntro = inIntro;
+      };
 
       function beginSynced() {
         if (started) return;
@@ -930,13 +950,20 @@
           const mVol = ex.current_music_volume ? ex.current_music_volume() : 1.0;
           window.__cubeBgm.sync(ex.current_music_track_id(), musicEnabled && engMusic, mVol);
         }
+        syncIntroSeek();
         loading.style.display = 'none';
         last = performance.now();
         fpsLast = last;
         requestAnimationFrame(tick);
       }
-      startGate.style.display = 'inline-block';
-      startGate.addEventListener('click', (e) => { e.stopPropagation(); beginSynced(); });
+      if (isTouchDevice) {
+        // Mobile keeps the clean one-tap PLAY gate so iOS/Android autoplay unlocks on frame 0.
+        startGate.style.display = 'inline-block';
+        startGate.addEventListener('click', (e) => { e.stopPropagation(); beginSynced(); });
+      } else {
+        // Desktop starts the Mega Man 2 intro immediately with zero gate; audio snaps to frame on unlock!
+        beginSynced();
+      }
       window.addEventListener('keydown', (e) => {
         if (!started && (e.code === 'Enter' || e.code === 'Space' || e.code === 'KeyZ')) {
           e.preventDefault();
@@ -972,6 +999,7 @@
             const engMusic = ex.is_music_enabled ? ex.is_music_enabled() !== 0 : true;
             const mVol = ex.current_music_volume ? ex.current_music_volume() : 0.5;
             window.__cubeBgm.sync(ex.current_music_track_id(), musicEnabled && engMusic, mVol);
+            syncIntroSeek();
           }
           persistMetaIfDirty();
           if (ex.should_quit && ex.should_quit()) {

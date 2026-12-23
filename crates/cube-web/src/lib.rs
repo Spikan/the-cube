@@ -347,6 +347,26 @@ pub extern "C" fn current_music_track_id() -> u8 {
 }
 
 #[no_mangle]
+pub extern "C" fn is_in_intro() -> u8 {
+    STATE.with(|s| {
+        s.borrow()
+            .as_ref()
+            .map(|st| if st.game.world.mode == cube_engine::Mode::Intro { 1 } else { 0 })
+            .unwrap_or(0)
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn current_intro_tick() -> u32 {
+    STATE.with(|s| {
+        s.borrow()
+            .as_ref()
+            .map(|st| st.game.world.menu.intro_tick as u32)
+            .unwrap_or(0)
+    })
+}
+
+#[no_mangle]
 pub extern "C" fn set_fps_display(fps: u16) {
     STATE.with(|s| {
         if let Some(st) = s.borrow_mut().as_mut() {
