@@ -231,7 +231,7 @@ impl CubeGame {
 
     /// Pure 90-degree mirror reflection across a 45-degree Ice Prism (`/` or `\`),
     /// shared by both live physics and the 360-degree Aim Preview.
-    pub(super) fn reflect_prism(slash: bool, vx: f32, vy: f32) -> (f32, f32) {
+    pub(crate) fn reflect_prism(slash: bool, vx: f32, vy: f32) -> (f32, f32) {
         let (mut rx, mut ry) = if slash { (-vy, -vx) } else { (vy, vx) };
         // Snap near-cardinal reflections (~12 deg) cleanly onto the exact axis so slight
         // horizontal-dash gravity droop never misses the upper Prism in dual-Prism shafts!

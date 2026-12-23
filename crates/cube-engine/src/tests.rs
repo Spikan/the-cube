@@ -2082,3 +2082,39 @@ fn dialogue_json_loads_hot_reloads_and_enforces_third_person_cube_voice() {
         }
     }
 }
+
+#[test]
+fn r10_prism_cloister_dual_prism_needle_is_aligned_and_clear() {
+    use crate::rooms::RoomTile;
+    let g = CubeGame::new(48_000, 0);
+    let r10_idx = g.room_by_key("prism_cloister").expect("prism_cloister missing");
+    let r10 = &g.world.rooms[r10_idx];
+    let tile = |x: usize, y: usize| r10.tiles[y * r10.w + x];
+
+    // Entry PrismBackslash (`\`) reflects UP (0,-9) -> LEFT (-9,0) straight across the spike pillar.
+    assert_eq!(tile(19, 4), RoomTile::PrismBackslash);
+    let (vx1, vy1) = CubeGame::reflect_prism(false, 0.0, -9.0);
+    assert!(vx1 < -8.0 && vy1.abs() < 0.01, "expected pure LEFT redirect, got ({vx1}, {vy1})");
+
+    // Exit PrismSlash (`/`) reflects LEFT (-9,0) -> DOWN (0,+9) straight onto the Frost Armor sanctuary.
+    assert_eq!(tile(9, 4), RoomTile::PrismSlash);
+    let (vx2, vy2) = CubeGame::reflect_prism(true, vx1, vy1);
+    assert!(vx2.abs() < 0.01 && vy2 > 8.0, "expected pure DOWN redirect, got ({vx2}, {vy2})");
+
+    // Horizontal needle corridor between x=10..18 along y=4 (and vertical clearance y=3..5) must be Air.
+    for x in 10..19 {
+        assert_eq!(tile(x, 3), RoomTile::Air, "needle ceiling blocked at ({x}, 3)");
+        assert_eq!(tile(x, 4), RoomTile::Air, "needle flight line blocked at ({x}, 4)");
+        assert_eq!(tile(x, 5), RoomTile::Air, "needle floor clearance blocked at ({x}, 5)");
+    }
+    // Spike cap sits directly beneath at y=6 across the pillar (cols 13..16).
+    for x in 13..=16 {
+        assert_eq!(tile(x, 6), RoomTile::Spike, "expected needle spike cap at ({x}, 6)");
+    }
+    // Landing drop beneath PrismSlash (9,4) must be clear down to the sanctuary floor (row 12).
+    for y in 5..12 {
+        assert_eq!(tile(9, y), RoomTile::Air, "landing drop blocked at (9, {y})");
+    }
+    assert_eq!(tile(9, 12), RoomTile::Solid, "expected sanctuary floor at (9, 12)");
+    assert_eq!(r10.pedestals.len(), 1, "R10 should hold the Frost Armor reward pedestal");
+}
