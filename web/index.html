@@ -964,6 +964,8 @@
           const engMusic = ex.is_music_enabled ? ex.is_music_enabled() !== 0 : true;
           const mVol = ex.current_music_volume ? ex.current_music_volume() : 1.0;
           window.__cubeBgm.sync(ex.current_music_track_id(), musicEnabled && engMusic, mVol);
+          // Unlock & start playback synchronously inside the PLAY click/key gesture AFTER `el.src` is set!
+          window.__cubeBgm.unlock();
         }
         syncIntroSeek();
         loading.style.display = 'none';
