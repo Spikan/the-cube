@@ -643,12 +643,30 @@
     window.addEventListener('pointerup', endDashPtr);
     window.addEventListener('pointercancel', endDashPtr);
     btnSlide.addEventListener('lostpointercapture', endDashPtr);
-    // Hardware touchscreen fallback: if all fingers leave the screen and pointerup was dropped, force-clear!
+    // Hardware touchscreen fallback: if all fingers leave the screen and pointerup was dropped,
+    // clear held pointers WITHOUT eating `dashTapPulse`, `dashAimGrace`, or `cancelPulse`!
+    function clearHeldPointers() {
+      stickPtrId = null;
+      stickAimX = 0;
+      stickAimY = 0;
+      dashPtrId = null;
+      touchSlide = false;
+      touchPrism = false;
+      dashCancel = false;
+      touchMask = 0;
+      stickBase.classList.remove('show');
+      stickNub.style.transform = '';
+      btnSlide.classList.remove('active', 'cancel');
+      if (btnSlide.textContent !== 'DASH') btnSlide.textContent = 'DASH';
+      btnSlide.style.transform = '';
+      document.getElementById('btn-jump').classList.remove('active');
+      document.getElementById('btn-prism').classList.remove('active');
+    }
     window.addEventListener('touchend', (e) => {
-      if (e.touches && e.touches.length === 0) resetAllTouch();
+      if (e.touches && e.touches.length === 0) clearHeldPointers();
     }, { passive: true });
     window.addEventListener('touchcancel', (e) => {
-      if (e.touches && e.touches.length === 0) resetAllTouch();
+      if (e.touches && e.touches.length === 0) clearHeldPointers();
     }, { passive: true });
 
     // Bulletproof global reset so no touch button or stick can ever get stuck held down.
