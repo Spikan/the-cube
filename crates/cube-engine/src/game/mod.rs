@@ -291,7 +291,6 @@ impl CubeGame {
                 "silent_narthex" => Some(("enter:silent_narthex", 17u8)),
                 "belfry_shaft" => Some(("enter:belfry_shaft", 18u8)),
                 "kiln_threshold" => Some(("enter:kiln_threshold", 20u8)),
-                "first_kiln" => Some(("enter:first_kiln", 21u8)),
                 _ => None,
             }
         } else {

@@ -18,6 +18,7 @@ pub struct TabletOverride {
     pub flag_bit: u8,
     pub inscription: String,
     pub cube_lines: Vec<String>,
+    pub ashton_line: Option<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -76,11 +77,16 @@ impl DialogueBank {
                             .collect()
                     })
                     .unwrap_or_default();
+                let ashton_line = t
+                    .get("ashton_line")
+                    .and_then(|v| v.as_str())
+                    .map(|s| s.to_string());
                 bank.tablets.push(TabletOverride {
                     room_key: room_key.to_string(),
                     flag_bit,
                     inscription,
                     cube_lines,
+                    ashton_line,
                 });
             }
         }
@@ -273,6 +279,9 @@ impl CubeGame {
 
     /// Shows a non-blocking bottom-corner radio toast while the player keeps moving.
     pub(crate) fn trigger_radio_bark(&mut self, key: &str, once_flag_bit: Option<u8>) {
+        if self.world.dialogue.is_some() {
+            return;
+        }
         if let Some(bit) = once_flag_bit {
             let Some(mask) = 1u64.checked_shl(bit as u32) else {
                 return;
@@ -312,6 +321,7 @@ impl CubeGame {
     }
 
     pub(super) fn start_dialogue(&mut self, speaker: Speaker, pages: Vec<String>) {
+        self.world.fx.radio_toast = None;
         self.world.dialogue = Some(Dialogue {
             speaker,
             page_speakers: Vec::new(),
@@ -323,6 +333,7 @@ impl CubeGame {
     }
 
     pub(super) fn start_scripted_dialogue(&mut self, lines: Vec<(Speaker, &str)>) {
+        self.world.fx.radio_toast = None;
         let first_speaker = lines.first().map(|l| l.0).unwrap_or(Speaker::Cube);
         let page_speakers = lines.iter().map(|l| l.0).collect();
         let pages = lines.into_iter().map(|l| l.1.to_string()).collect();
@@ -425,18 +436,24 @@ impl CubeGame {
                 .tablets
                 .iter()
                 .find(|t| t.room_key == room_key && t.flag_bit == fbit)
+                .cloned()
             {
-                pages.push(ov.inscription.clone());
+                let mut script: Vec<(Speaker, &str)> = Vec::with_capacity(2 + ov.cube_lines.len());
+                script.push((Speaker::Tablet, ov.inscription.as_str()));
                 for line in &ov.cube_lines {
-                    pages.push(line.clone());
+                    script.push((Speaker::Cube, line.as_str()));
                 }
+                if let Some(ref al) = ov.ashton_line {
+                    script.push((Speaker::Ashton, al.as_str()));
+                }
+                self.start_scripted_dialogue(script);
             } else {
                 pages.push(inscr.to_string());
                 for line in c_lines {
                     pages.push(line.to_string());
                 }
+                self.start_dialogue(Speaker::Tablet, pages);
             }
-            self.start_dialogue(Speaker::Tablet, pages);
             self.audio.trigger(Sfx::UiConfirm);
             return;
         }
