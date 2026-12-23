@@ -2771,31 +2771,6 @@
               "__worldY": 656
             },
             {
-              "__identifier": "Bell",
-              "__grid": [
-                28,
-                15
-              ],
-              "__pivot": [
-                0.5,
-                1
-              ],
-              "__tags": [],
-              "__tile": null,
-              "__smartColor": "#FFFFFF",
-              "iid": "00000000-0000-4000-8000-0000000003fd",
-              "width": 24,
-              "height": 24,
-              "defUid": 11,
-              "px": [
-                456,
-                248
-              ],
-              "fieldInstances": [],
-              "__worldX": 288,
-              "__worldY": 568
-            },
-            {
               "__identifier": "Enemy",
               "__grid": [
                 33,
@@ -2835,31 +2810,6 @@
               ],
               "__worldX": 200,
               "__worldY": 656
-            },
-            {
-              "__identifier": "Bell",
-              "__grid": [
-                38,
-                15
-              ],
-              "__pivot": [
-                0.5,
-                1
-              ],
-              "__tags": [],
-              "__tile": null,
-              "__smartColor": "#FFFFFF",
-              "iid": "00000000-0000-4000-8000-0000000003fd",
-              "width": 24,
-              "height": 24,
-              "defUid": 11,
-              "px": [
-                608,
-                248
-              ],
-              "fieldInstances": [],
-              "__worldX": 288,
-              "__worldY": 568
             },
             {
               "__identifier": "Urn",
@@ -2987,10 +2937,10 @@
               "__worldY": 544
             },
             {
-              "__identifier": "Coin",
+              "__identifier": "Bell",
               "__grid": [
-                25,
-                17
+                24,
+                14
               ],
               "__pivot": [
                 0.5,
@@ -2999,13 +2949,88 @@
               "__tags": [],
               "__tile": null,
               "__smartColor": "#FFFFFF",
-              "iid": "00000000-0000-4000-8000-000000002523",
+              "iid": "r01-pinball-bell-0",
+              "width": 24,
+              "height": 24,
+              "defUid": 11,
+              "px": [
+                388,
+                224
+              ],
+              "fieldInstances": [],
+              "__worldX": 288,
+              "__worldY": 568
+            },
+            {
+              "__identifier": "Bell",
+              "__grid": [
+                30,
+                11
+              ],
+              "__pivot": [
+                0.5,
+                1
+              ],
+              "__tags": [],
+              "__tile": null,
+              "__smartColor": "#FFFFFF",
+              "iid": "r01-pinball-bell-1",
+              "width": 24,
+              "height": 24,
+              "defUid": 11,
+              "px": [
+                484,
+                184
+              ],
+              "fieldInstances": [],
+              "__worldX": 288,
+              "__worldY": 568
+            },
+            {
+              "__identifier": "Bell",
+              "__grid": [
+                36,
+                9
+              ],
+              "__pivot": [
+                0.5,
+                1
+              ],
+              "__tags": [],
+              "__tile": null,
+              "__smartColor": "#FFFFFF",
+              "iid": "r01-pinball-bell-2",
+              "width": 24,
+              "height": 24,
+              "defUid": 11,
+              "px": [
+                580,
+                152
+              ],
+              "fieldInstances": [],
+              "__worldX": 288,
+              "__worldY": 568
+            },
+            {
+              "__identifier": "Coin",
+              "__grid": [
+                21,
+                15
+              ],
+              "__pivot": [
+                0.5,
+                1
+              ],
+              "__tags": [],
+              "__tile": null,
+              "__smartColor": "#FFFFFF",
+              "iid": "r01-pinball-coin-0",
               "width": 10,
               "height": 10,
               "defUid": 22,
               "px": [
-                408,
-                276
+                348,
+                242
               ],
               "fieldInstances": [],
               "__worldX": 440,
@@ -3014,8 +3039,8 @@
             {
               "__identifier": "Coin",
               "__grid": [
-                31,
-                14
+                27,
+                12
               ],
               "__pivot": [
                 0.5,
@@ -3024,23 +3049,23 @@
               "__tags": [],
               "__tile": null,
               "__smartColor": "#FFFFFF",
-              "iid": "00000000-0000-4000-8000-000000002524",
+              "iid": "r01-pinball-coin-1",
               "width": 10,
               "height": 10,
               "defUid": 22,
               "px": [
-                496,
-                228
+                436,
+                200
               ],
               "fieldInstances": [],
-              "__worldX": 528,
-              "__worldY": 532
+              "__worldX": 440,
+              "__worldY": 580
             },
             {
               "__identifier": "Coin",
               "__grid": [
-                35,
-                14
+                33,
+                10
               ],
               "__pivot": [
                 0.5,
@@ -3049,17 +3074,42 @@
               "__tags": [],
               "__tile": null,
               "__smartColor": "#FFFFFF",
-              "iid": "00000000-0000-4000-8000-000000002525",
+              "iid": "r01-pinball-coin-2",
               "width": 10,
               "height": 10,
               "defUid": 22,
               "px": [
-                572,
-                232
+                532,
+                164
               ],
               "fieldInstances": [],
-              "__worldX": 604,
-              "__worldY": 536
+              "__worldX": 440,
+              "__worldY": 580
+            },
+            {
+              "__identifier": "Coin",
+              "__grid": [
+                39,
+                9
+              ],
+              "__pivot": [
+                0.5,
+                1
+              ],
+              "__tags": [],
+              "__tile": null,
+              "__smartColor": "#FFFFFF",
+              "iid": "r01-pinball-coin-3",
+              "width": 10,
+              "height": 10,
+              "defUid": 22,
+              "px": [
+                624,
+                150
+              ],
+              "fieldInstances": [],
+              "__worldX": 440,
+              "__worldY": 580
             }
           ]
         },
@@ -3560,7 +3610,7 @@
             0,
             0,
             0,
-            0,
+            5,
             0,
             0,
             0,
@@ -3975,7 +4025,7 @@
             0,
             0,
             0,
-            0,
+            6,
             0,
             0,
             0,
@@ -4024,7 +4074,7 @@
             1,
             1,
             1,
-            1,
+            0,
             9,
             0,
             0,
@@ -4072,8 +4122,8 @@
             1,
             1,
             1,
-            1,
-            1,
+            0,
+            0,
             9,
             0,
             0,
@@ -4120,9 +4170,9 @@
             1,
             1,
             1,
-            1,
-            1,
-            1,
+            0,
+            0,
+            0,
             9,
             0,
             0,
