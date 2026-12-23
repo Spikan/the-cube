@@ -69,8 +69,8 @@ impl Default for MetaSave {
             biomes_discovered: 0,
             seen_flags: 0,
             ashton_seen: 0,
-            music_vol: 5,
-            sfx_vol: 8,
+            music_vol: 10,
+            sfx_vol: 10,
             named_flags: std::collections::BTreeSet::new(),
         }
     }
@@ -136,8 +136,8 @@ impl MetaSave {
                     "biomes" => m.biomes_discovered = v.parse().unwrap_or(0),
                     "seen" => m.seen_flags = v.parse().unwrap_or(0),
                     "ashton" => m.ashton_seen = v.parse().unwrap_or(0),
-                    "mvol" => m.music_vol = v.parse::<u8>().unwrap_or(5).min(10),
-                    "svol" => m.sfx_vol = v.parse::<u8>().unwrap_or(8).min(10),
+                    "mvol" => m.music_vol = v.parse::<u8>().unwrap_or(10).min(10),
+                    "svol" => m.sfx_vol = v.parse::<u8>().unwrap_or(10).min(10),
                     "flags" if !v.is_empty() => {
                         for flag in v.split('|').filter(|f| !f.is_empty()) {
                             m.named_flags.insert(flag.to_string());
@@ -168,8 +168,8 @@ impl MetaSave {
                 biomes_discovered: p[15].parse().unwrap_or(0),
                 seen_flags: p[16].parse().unwrap_or(0),
                 ashton_seen: p.get(17).and_then(|v| v.parse().ok()).unwrap_or(0),
-                music_vol: 5,
-                sfx_vol: 8,
+                music_vol: 10,
+                sfx_vol: 10,
                 named_flags: std::collections::BTreeSet::new(),
             };
         }

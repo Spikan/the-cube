@@ -655,24 +655,6 @@ impl CubeGame {
             }
         }
 
-        // Act I memory trigger: The Cube remembers 360° Aimed Launch atop the central altar dais of R01!
-        if self.world.rooms[self.world.cur_room].key == "silent_narthex"
-            && self.world.player.px >= 360.0
-            && !self.has_power("aim_launch")
-            && self.world.dialogue.is_none()
-        {
-            self.unlock_power("aim_launch");
-            self.spawn_burst(self.world.player.px, self.world.player.py - 12.0, 0x9DEFFF, 16);
-            self.audio.trigger(Sfx::SpikesOut);
-            self.start_dialogue(
-                Speaker::Cube,
-                vec![
-                    "Whoa, wait... The Cube just remembered an Ice Cube Power, yeah?".into(),
-                    "Hold Dash to slow time and launch any direction, uh yeah.".into(),
-                ],
-            );
-        }
-
         self.update_closed_gates();
         self.update_bumpers();
         self.update_rime_barriers();

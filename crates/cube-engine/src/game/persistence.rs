@@ -269,7 +269,7 @@ impl CubeGame {
                 gates_open: 0,
                 broken_crystals_mask: 0,
                 spikes_unlocked: false,
-                powers: std::collections::BTreeSet::new(),
+                powers: ["aim_launch".to_string()].into_iter().collect(),
                 bosses_defeated: 0,
                 seen_flags: 0,
                 ashton_seen: 0,

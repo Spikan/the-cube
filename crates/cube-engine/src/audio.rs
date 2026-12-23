@@ -169,8 +169,8 @@ impl ChiptuneEngine {
             current_track: MusicTrack::FrostCauseway,
             seq_queue: Vec::with_capacity(16),
             music_enabled: true,
-            music_volume: 0.50,
-            sfx_volume: 0.80,
+            music_volume: 1.0,
+            sfx_volume: 1.0,
             stereo_warm: true,
             sample_rate: sr,
         }

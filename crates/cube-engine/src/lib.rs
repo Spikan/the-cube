@@ -207,15 +207,8 @@ mod tests {
         g.world.fx.fade_dir = 0;
         g.world.fx.fade_alpha = 0;
 
-        // 1. Pre-aim_launch: instant 0-frame Dash on press!
-        let _ = g.step_frame(InputState { buttons: btn::RIGHT }, true, false);
-        assert!(g.world.player.slide_timer > 0 && !g.world.player.is_heavy_launch && g.world.player.vx > 5.0);
-
-        // 1b. With aim_launch unlocked, Quick-Tap (< 8f) enters hold_charge and fires on release!
-        g.restart(0, true);
-        g.unlock_power("aim_launch");
-        g.world.fx.fade_dir = 0;
-        g.world.fx.fade_alpha = 0;
+        // 1. Aimed Launch is unlocked from the start: Quick-Tap (< 8f) enters hold_charge and fires on release!
+        assert!(g.has_power("aim_launch"));
         let _ = g.step_frame(InputState { buttons: btn::RIGHT }, true, false);
         assert!(!g.world.player.aiming && g.world.player.hold_charge == 1);
         let _ = g.step_frame(InputState { buttons: btn::RIGHT }, false, false);
@@ -268,6 +261,7 @@ mod tests {
         g.world.player.facing_right = false;
         g.set_analog_aim(0.8, -0.6);
         let _ = g.step_frame(InputState::default(), true, false);
+        let _ = g.step_frame(InputState::default(), false, false);
         assert!(
             g.world.player.vx < -5.0 && g.world.player.vy >= 0.0,
             "Grounded quick-tap Dash must fire horizontally in facing direction! vx={}, vy={}",
@@ -283,6 +277,7 @@ mod tests {
         g.world.player.facing_right = true;
         g.set_analog_aim(-0.6, -0.8);
         let _ = g.step_frame(InputState::default(), true, false);
+        let _ = g.step_frame(InputState::default(), false, false);
         assert!(
             g.world.player.vx > 5.0 && g.world.player.vy.abs() < 0.5,
             "Airborne quick-tap Dash must fire horizontally in facing direction! vx={}, vy={}",
@@ -380,18 +375,21 @@ mod tests {
         assert_eq!(g2.world.progress.stats.max_hp, 8);
         assert!(g2.world.rooms[8].barriers[0].broken);
 
-        // Separate Music & SFX volume levels adjust via Pause Menu and persist in cube3 saves
+        // Separate Music & SFX volume levels default to 100%, adjust via Pause Menu, and persist in cube3 saves
+        assert!((g2.music_volume() - 1.0).abs() < 0.01);
+        assert!((g2.sfx_volume() - 1.0).abs() < 0.01);
         g2.world.mode = Mode::PauseMenu;
         g2.world.menu.pause_cursor = 4; // Music Vol
-        let _ = g2.step_frame(InputState { buttons: btn::RIGHT }, false, false);
-        assert!((g2.music_volume() - 0.6).abs() < 0.01);
+        let _ = g2.step_frame(InputState { buttons: btn::LEFT }, false, false);
+        assert!((g2.music_volume() - 0.9).abs() < 0.01);
+        let _ = g2.step_frame(InputState::default(), false, false);
         g2.world.menu.pause_cursor = 5; // SFX Vol
         let _ = g2.step_frame(InputState { buttons: btn::LEFT }, false, false);
-        assert!((g2.sfx_volume() - 0.7).abs() < 0.01);
+        assert!((g2.sfx_volume() - 0.9).abs() < 0.01);
         g2.sync_save();
         let dec = MetaSave::decode(&g2.export_meta());
-        assert_eq!(dec.music_vol, 6);
-        assert_eq!(dec.sfx_vol, 7);
+        assert_eq!(dec.music_vol, 9);
+        assert_eq!(dec.sfx_vol, 9);
     }
 
     #[test]
@@ -1282,7 +1280,8 @@ mod tests {
         g.world.player.py = 240.0;
         g.world.player.on_ground = true;
 
-        // Pre-aim_launch: Dash buffers when pressed 2 frames before slide_cd hits 0!
+        // Without aim_launch, Dash buffers when pressed 2 frames before slide_cd hits 0!
+        g.world.progress.powers.remove("aim_launch");
         g.world.player.slide_cd = 3;
         g.step_frame(InputState { buttons: btn::RIGHT }, true, false);
         assert_eq!(g.world.player.slide_timer, 0, "Still on cooldown!");
@@ -1292,9 +1291,9 @@ mod tests {
         }
         assert!(g.world.player.slide_timer > 0, "Buffered Dash must fire as soon as cooldown expires!");
 
-        // With aim_launch unlocked, Dash followed by Jump 1 frame later triggers a wavedash (never drops Dash!)
+        // Default (aim_launch unlocked): Dash followed by Jump 1 frame later triggers a wavedash (never drops Dash!)
         g.restart(0, true);
-        g.unlock_power("aim_launch");
+        assert!(g.has_power("aim_launch"));
         g.world.fx.fade_alpha = 0;
         g.world.fx.fade_dir = 0;
         g.world.player.px = 260.0;

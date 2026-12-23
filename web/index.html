@@ -355,11 +355,11 @@
       './music/kiln_warden.mp3',
       './music/high_spire.mp3',
     ];
-    const BGM_MASTER_GAIN = 0.58;
+    const BGM_MASTER_GAIN = 0.29;
     window.__cubeBgm = (() => {
       const el = new Audio();
       el.loop = true;
-      el.volume = 0.50 * BGM_MASTER_GAIN;
+      el.volume = 1.0 * BGM_MASTER_GAIN;
       el.preload = 'auto';
       let curId = -1;
       let unlocked = false;
@@ -530,7 +530,7 @@
     let wasmRestart = null;
 
     async function start() {
-      const WASM_URL = './cube_web.wasm?v=20261222s';
+      const WASM_URL = './cube_web.wasm?v=20261222t';
       let res = await fetch(WASM_URL);
       let instance;
       if (WebAssembly.instantiateStreaming) {

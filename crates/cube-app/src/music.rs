@@ -17,8 +17,8 @@ pub struct MusicPlayer {
     volume: f32,
 }
 
-/// Master gain multiplier so the default 50% Music Vol slider sits comfortably under SFX.
-const BGM_MASTER_GAIN: f32 = 0.58;
+/// Master gain multiplier so the default 100% Music Vol slider sits comfortably under SFX.
+const BGM_MASTER_GAIN: f32 = 0.29;
 
 impl MusicPlayer {
     pub fn open(root: &Path) -> Self {
@@ -30,7 +30,7 @@ impl MusicPlayer {
                 root: root.join("music"),
                 current: None,
                 playing: false,
-                volume: 0.50 * BGM_MASTER_GAIN,
+                volume: 1.0 * BGM_MASTER_GAIN,
             },
             Err(e) => {
                 eprintln!("Music warning: failed to open output stream ({e}), BGM disabled.");
@@ -41,7 +41,7 @@ impl MusicPlayer {
                     root: root.join("music"),
                     current: None,
                     playing: false,
-                    volume: 0.50 * BGM_MASTER_GAIN,
+                    volume: 1.0 * BGM_MASTER_GAIN,
                 }
             }
         }
