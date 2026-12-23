@@ -429,6 +429,13 @@
           el.volume = 1.0 * BGM_MASTER_GAIN;
         }
       };
+      const playEl = () => {
+        if (!el.src) return;
+        const p = el.play();
+        if (p && typeof p.catch === 'function') {
+          p.catch((err) => console.warn('[BGM] play() rejected:', err && err.name, err && err.message));
+        }
+      };
       const sync = (id, enabled, vol) => {
         wantPlay = !!enabled;
         if (typeof vol === 'number') {
@@ -441,17 +448,15 @@
         if (id !== curId && id >= 0 && id < MUSIC_FILES.length) {
           curId = id;
           el.src = MUSIC_FILES[id];
-          el.load();
-          if (unlocked) el.play().catch(() => {});
+          if (unlocked) playEl();
         } else if (unlocked && el.paused && el.src) {
-          el.play().catch(() => {});
+          playEl();
         }
       };
       const unlock = () => {
-        if (unlocked) return;
         unlocked = true;
         if (wantPlay && el.src && el.paused) {
-          el.play().catch(() => {});
+          playEl();
         }
       };
       const getTime = () => el.currentTime || 0;
@@ -977,6 +982,7 @@
       // cleanly on frame 0 and the intro cutscene + music always start in sync.
       // (Native desktop `cube-app` auto-starts immediately with no button!)
       startGate.style.display = 'inline-block';
+      startGate.addEventListener('pointerdown', (e) => e.stopPropagation());
       startGate.addEventListener('click', (e) => { e.stopPropagation(); beginSynced(); });
       window.addEventListener('keydown', (e) => {
         if (!started && (e.code === 'Enter' || e.code === 'Space' || e.code === 'KeyZ')) {
