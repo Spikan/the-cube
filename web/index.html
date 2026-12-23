@@ -19,6 +19,7 @@
       -webkit-tap-highlight-color: transparent;
       user-select: none;
       -webkit-user-select: none;
+      -webkit-touch-callout: none;
     }
     html, body {
       margin: 0;
@@ -145,6 +146,38 @@
     #btn-slide { width: 62px; height: 62px; right: 2px; bottom: 52px; border-color: #ffd23f; color: #fff7b8; font-size: 11px; }
     #btn-slide.cancel { border-color: #ff6b7a; background: rgba(90, 20, 32, 0.72); color: #ffd4d8; }
     #btn-prism { width: 56px; height: 56px; right: 61px; bottom: 102px; border-color: #57e37a; color: #b8ffca; font-size: 11px; }
+    .dpad-dot {
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      margin: -7px 0 0 -7px;
+      border-radius: 999px;
+      background: rgba(255, 226, 106, 0.35);
+      border: 1.5px solid rgba(255, 242, 166, 0.72);
+      pointer-events: none;
+      display: none;
+    }
+    .dpad-dot.show { display: block; }
+    #rotate-hint {
+      position: fixed;
+      left: 50%;
+      top: max(46px, calc(env(safe-area-inset-top) + 38px));
+      transform: translateX(-50%);
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(16, 12, 28, 0.85);
+      border: 1px solid rgba(124, 243, 255, 0.45);
+      color: #a8f4ff;
+      font-size: 11px;
+      letter-spacing: 0.4px;
+      pointer-events: none;
+      display: none;
+      z-index: 20;
+      white-space: nowrap;
+    }
+    @media (orientation: portrait) and (max-width: 700px) {
+      #rotate-hint { display: block; }
+    }
     #loading {
       position: fixed;
       inset: 0;
@@ -177,8 +210,11 @@
     <button class="pill" id="btn-new">Reset</button>
   </div>
 
+  <div id="rotate-hint">Rotate phone for landscape play</div>
+
   <div id="touch">
     <div class="dpad" id="dpad">
+      <div class="dpad-dot" id="dpad-dot"></div>
       <div class="dpad-btn d-up" id="du">▲</div>
       <div class="dpad-btn d-down" id="dd">▼</div>
       <div class="dpad-btn d-left" id="dl">◀</div>
@@ -421,6 +457,7 @@
 
     // Multi-touch floating-anchor D-pad with seamless thumb sliding
     const dpad = document.getElementById('dpad');
+    const dpadDot = document.getElementById('dpad-dot');
     const du = document.getElementById('du'), dd = document.getElementById('dd');
     const dl = document.getElementById('dl'), dr = document.getElementById('dr');
     const haptic = (ms) => { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (_) {} };
@@ -445,6 +482,9 @@
       // Anchor near initial thumb landing point (clamped smoothly to pad bounds) for forgiving left/right hits.
       dpadOriginX = Math.max(r.left + 28, Math.min(r.right - 28, e.clientX));
       dpadOriginY = Math.max(r.top + 28, Math.min(r.bottom - 28, e.clientY));
+      dpadDot.style.left = `${(dpadOriginX - r.left).toFixed(1)}px`;
+      dpadDot.style.top = `${(dpadOriginY - r.top).toFixed(1)}px`;
+      dpadDot.classList.add('show');
       dpadTouchId = e.pointerId; dpad.setPointerCapture(e.pointerId);
       updateDpad(e.clientX, e.clientY);
     });
@@ -454,6 +494,7 @@
     const clearDpad = (e) => {
       if (e.pointerId === dpadTouchId) {
         dpadTouchId = null;
+        dpadDot.classList.remove('show');
         touchMask &= ~(BTN.UP | BTN.DOWN | BTN.LEFT | BTN.RIGHT);
         du.classList.remove('active'); dd.classList.remove('active');
         dl.classList.remove('active'); dr.classList.remove('active');
@@ -629,7 +670,18 @@
     let wasmRestart = null;
 
     async function start() {
-      const WASM_URL = './cube_web.wasm?v=20261223i';
+    // Keep mobile screens awake during active play (re-requested cleanly when tab returns).
+    let wakeLock = null;
+    async function requestWakeLock() {
+      if (!isTouchDevice || !navigator.wakeLock) return;
+      try { wakeLock = await navigator.wakeLock.request('screen'); } catch (_) {}
+    }
+    requestWakeLock();
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') requestWakeLock();
+    });
+
+      const WASM_URL = './cube_web.wasm?v=20261223j';
       let res = await fetch(WASM_URL);
       let instance;
       if (WebAssembly.instantiateStreaming) {
