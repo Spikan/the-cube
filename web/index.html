@@ -86,10 +86,10 @@
     #touch.show { display: block; }
     .dpad {
       position: absolute;
-      left: max(18px, env(safe-area-inset-left));
-      bottom: max(18px, env(safe-area-inset-bottom));
-      width: 156px;
-      height: 156px;
+      left: max(14px, env(safe-area-inset-left));
+      bottom: max(14px, env(safe-area-inset-bottom));
+      width: 172px;
+      height: 172px;
       pointer-events: auto;
       touch-action: none;
     }
@@ -143,6 +143,7 @@
     }
     #btn-jump  { width: 66px; height: 66px; right: 56px; bottom: 6px; border-color: #7cf3ff; color: #e6fcff; }
     #btn-slide { width: 62px; height: 62px; right: 2px; bottom: 52px; border-color: #ffd23f; color: #fff7b8; font-size: 11px; }
+    #btn-slide.cancel { border-color: #ff6b7a; background: rgba(90, 20, 32, 0.72); color: #ffd4d8; }
     #btn-prism { width: 56px; height: 56px; right: 61px; bottom: 102px; border-color: #57e37a; color: #b8ffca; font-size: 11px; }
     #loading {
       position: fixed;
@@ -418,17 +419,17 @@
     });
     window.addEventListener('keyup', (e) => keys.delete(e.code));
 
-    // Multi-touch D-pad with seamless thumb sliding
+    // Multi-touch floating-anchor D-pad with seamless thumb sliding
     const dpad = document.getElementById('dpad');
     const du = document.getElementById('du'), dd = document.getElementById('dd');
     const dl = document.getElementById('dl'), dr = document.getElementById('dr');
-    let dpadTouchId = null;
+    const haptic = (ms) => { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (_) {} };
+    let dpadTouchId = null, dpadOriginX = 0, dpadOriginY = 0;
     function updateDpad(clientX, clientY) {
-      const r = dpad.getBoundingClientRect();
-      const dx = clientX - (r.left + r.width / 2);
-      const dy = clientY - (r.top + r.height / 2);
+      const dx = clientX - dpadOriginX;
+      const dy = clientY - dpadOriginY;
       touchMask &= ~(BTN.UP | BTN.DOWN | BTN.LEFT | BTN.RIGHT);
-      const dead = 14;
+      const dead = 12;
       if (dx < -dead) touchMask |= BTN.LEFT;
       if (dx > dead) touchMask |= BTN.RIGHT;
       if (dy < -dead) touchMask |= BTN.UP;
@@ -440,6 +441,10 @@
     }
     dpad.addEventListener('pointerdown', (e) => {
       e.preventDefault(); ensureAudio.unlock();
+      const r = dpad.getBoundingClientRect();
+      // Anchor near initial thumb landing point (clamped smoothly to pad bounds) for forgiving left/right hits.
+      dpadOriginX = Math.max(r.left + 28, Math.min(r.right - 28, e.clientX));
+      dpadOriginY = Math.max(r.top + 28, Math.min(r.bottom - 28, e.clientY));
       dpadTouchId = e.pointerId; dpad.setPointerCapture(e.pointerId);
       updateDpad(e.clientX, e.clientY);
     });
@@ -460,21 +465,29 @@
     function bindTouchBtn(id, onSet) {
       const el = document.getElementById(id);
       const set = (v) => { el.classList.toggle('active', v); onSet(v); };
-      el.addEventListener('pointerdown', (e) => { e.preventDefault(); ensureAudio.unlock(); el.setPointerCapture(e.pointerId); set(true); });
+      el.addEventListener('pointerdown', (e) => { e.preventDefault(); ensureAudio.unlock(); haptic(10); el.setPointerCapture(e.pointerId); set(true); });
       el.addEventListener('pointerup', () => set(false));
       el.addEventListener('pointercancel', () => set(false));
     }
     bindTouchBtn('btn-jump', (v) => { if (v) touchMask |= BTN.A; else touchMask &= ~BTN.A; });
     bindTouchBtn('btn-prism', (v) => { touchPrism = v; });
 
-    // DASH button supports tap (horizontal Tackle) AND hold + drag thumb in 360° to aim Bullet-Time Launch!
+    // DASH button supports tap (horizontal Tackle), hold+drag 360° aim, and drag >72px to CANCEL without firing!
     const btnSlide = document.getElementById('btn-slide');
     let dashPtrId = null, dashOriginX = 0, dashOriginY = 0;
     let dashAimX = 0, dashAimY = 0, dashAimActive = false, dashAimGrace = 0;
+    let dashCancel = false, cancelPulse = 0;
     function updateDashDrag(clientX, clientY) {
       const dx = clientX - dashOriginX;
       const dy = clientY - dashOriginY;
       const dist = Math.hypot(dx, dy);
+      const nowCancel = dist > 72;
+      if (nowCancel !== dashCancel) {
+        dashCancel = nowCancel;
+        haptic(nowCancel ? 14 : 8);
+        btnSlide.classList.toggle('cancel', nowCancel);
+        btnSlide.textContent = nowCancel ? 'CANCEL' : 'DASH';
+      }
       if (dist > 8) {
         dashAimActive = true;
         dashAimX = dx;
@@ -493,6 +506,7 @@
     btnSlide.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       ensureAudio.unlock();
+      haptic(10);
       btnSlide.setPointerCapture(e.pointerId);
       dashPtrId = e.pointerId;
       dashOriginX = e.clientX;
@@ -501,8 +515,11 @@
       dashAimX = 0;
       dashAimY = 0;
       dashAimGrace = 0;
+      dashCancel = false;
       touchSlide = true;
       btnSlide.classList.add('active');
+      btnSlide.classList.remove('cancel');
+      btnSlide.textContent = 'DASH';
       activeInputDevice = 3;
       canvas.classList.add('cursor-hidden');
     });
@@ -514,9 +531,17 @@
     const endDashPtr = (e) => {
       if (e.pointerId === dashPtrId) {
         dashPtrId = null;
+        if (dashCancel) {
+          cancelPulse = 2; // abort aimed launch cleanly without firing!
+          dashAimActive = false;
+          dashAimGrace = 0;
+        } else if (dashAimActive) {
+          dashAimGrace = 2; // preserve final angle across release frame!
+        }
         touchSlide = false;
-        if (dashAimActive) dashAimGrace = 2; // preserve final angle across release frame!
-        btnSlide.classList.remove('active');
+        dashCancel = false;
+        btnSlide.classList.remove('active', 'cancel');
+        btnSlide.textContent = 'DASH';
         btnSlide.style.transform = '';
       }
     };
@@ -541,6 +566,7 @@
       if (keys.has('Enter') || menuPulse > 0) { m |= BTN.START; if (menuPulse > 0) menuPulse--; }
       if (keys.has('Escape')) { m |= BTN.ESCAPE; }
       if (keys.has('Tab') || keys.has('KeyP') || mapPulse > 0) { m |= BTN.SELECT; if (mapPulse > 0) mapPulse--; }
+      if (cancelPulse > 0) { m |= BTN.CANCEL; cancelPulse--; }
       let slide = touchSlide || mouseSlideHeld || canvasAimActive || keys.has('KeyK') || keys.has('KeyX') || keys.has('KeyJ');
       let prism = touchPrism || mousePrismHeld || keys.has('KeyC') || keys.has('KeyQ') || keys.has('KeyE');
       let aimX = 0, aimY = 0;
@@ -603,7 +629,7 @@
     let wasmRestart = null;
 
     async function start() {
-      const WASM_URL = './cube_web.wasm?v=20261223h';
+      const WASM_URL = './cube_web.wasm?v=20261223i';
       let res = await fetch(WASM_URL);
       let instance;
       if (WebAssembly.instantiateStreaming) {
