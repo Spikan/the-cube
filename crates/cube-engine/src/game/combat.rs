@@ -662,18 +662,22 @@ impl CubeGame {
                 }
             } else if (pr.x - px).abs() < HALF_W + 4.0 && (pr.y - py).abs() < 14.0 {
                 if sliding {
-                    pr.friendly = true;
-                    pr.vx = -pr.vx * 1.75;
-                    pr.vy = -pr.vy * 1.75;
-                    pr.damage = if mirror { 4 } else { 2 };
-                    pr.color = if mirror { 0xE2C8FF } else { 0x7CF3FF };
                     if mirror {
+                        pr.friendly = true;
+                        pr.vx = -pr.vx * 1.75;
+                        pr.vy = -pr.vy * 1.75;
+                        pr.damage = 4;
+                        pr.color = 0xE2C8FF;
                         self.world.player.soul_hp = (self.world.player.soul_hp + 1).min(6);
+                        self.world.player.shade_glint = 12;
+                        self.audio.trigger(Sfx::Deflect);
+                        self.spawn_burst(pr.x, pr.y, 0x9DEFFF, 6);
+                        keep.push(pr);
+                    } else {
+                        // Without MirrorShades, dashing through embers cleanly dodges/extinguishes them.
+                        self.spawn_burst(pr.x, pr.y, 0xD8F8FF, 5);
+                        self.audio.trigger(Sfx::Skate);
                     }
-                    self.world.player.shade_glint = 12;
-                    self.audio.trigger(Sfx::Deflect);
-                    self.spawn_burst(pr.x, pr.y, 0x9DEFFF, 6);
-                    keep.push(pr);
                 } else {
                     hurt = true;
                 }

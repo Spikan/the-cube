@@ -255,7 +255,7 @@ pub fn build_world() -> Vec<WorldRoom> {
             168.0,
             240.0,
             3,
-            "Beyond stands the First Warden. Slide cleanly through his embers to hurl them back.",
+            "Beyond stands the First Warden. Dash cleanly through his embers to snuff them out.",
             &[
                 "Warning: hostile really big toaster inbound? Shades are getting all foggy, yeah.",
                 "Um, Ashton, come out before The Cube gets toasted! Pretty big prank, uh yeah.",
