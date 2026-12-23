@@ -367,8 +367,14 @@ impl CubeGame {
                     let jump_at = if enrage { 44 } else { 52 };
                     let fire_at = if enrage { 96 } else { 114 };
                     e.facing_right = px >= e.x;
-                    e.telegraph = (jump_at - 30..jump_at).contains(&cyc)
-                        || (fire_at - 28..fire_at).contains(&cyc);
+                    e.boss_intent = if (jump_at - 30..jump_at).contains(&cyc) {
+                        1
+                    } else if (fire_at - 28..fire_at).contains(&cyc) {
+                        2
+                    } else {
+                        0
+                    };
+                    e.telegraph = e.boss_intent != 0;
                     if e.y < floor_y || e.vy < 0.0 {
                         e.vy = (e.vy + 0.27).min(6.0);
                         e.y += e.vy;
@@ -555,18 +561,24 @@ impl CubeGame {
             }
         }
         if entered_p2 {
-            self.world.fx.shake = 9;
-            self.world.fx.hitstop = 6;
-            self.world.fx.shockwaves.push((ex, ey - 16.0, 26, 0xFF6B2B));
-            self.spawn_burst(ex, ey - 16.0, 0xFF8838, 22);
+            self.world.fx.shake = 12;
+            self.world.fx.hitstop = 10;
+            self.world.fx.shockwaves.push((ex, ey - 16.0, 28, 0xFFD23F));
+            self.spawn_burst(ex, ey - 16.0, 0xFF8838, 26);
             self.world.fx.dmg_pops.push(DamagePop {
                 x: ex,
                 y: ey - 40.0,
                 text: "PHASE II".to_string(),
-                color: 0xFF9F43,
-                life: 44,
+                color: 0xFFD23F,
+                life: 52,
             });
-            self.audio.trigger(Sfx::Deflect);
+            self.audio.trigger(Sfx::Shatter);
+            self.start_dialogue(
+                crate::types::Speaker::Cube,
+                vec![
+                    "Whoa! The big toaster turned up the dial? Ashton is going all out, uh yeah.".into(),
+                ],
+            );
         }
         self.world.fx.dmg_pops.push(DamagePop {
             x: ex,

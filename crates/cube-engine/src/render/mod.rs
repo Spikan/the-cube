@@ -542,7 +542,46 @@ impl CubeGame {
                     EnemyKind::CenserWisp => draw_censer_wisp(fb, ex, ey, hurt, self.world.tick),
                     EnemyKind::ShieldAcolyte => draw_shield_acolyte(fb, ex, ey, e.facing_right, hurt, e.telegraph, self.world.tick),
                     EnemyKind::KilnBrute => draw_kiln_brute(fb, ex, ey, hurt, e.telegraph, self.world.tick),
-                    EnemyKind::KilnWarden => draw_kiln_warden(fb, ex, ey, hurt, e.telegraph || e.stagger > 0, self.world.tick),
+                    EnemyKind::KilnWarden => {
+                        if e.boss_intent == 1 {
+                            let pulse_r = 22 + ((self.world.tick / 3) % 8) as i32;
+                            draw_ring(fb, ex, ey - 2, pulse_r, 1, 0xFFD23F, 190);
+                            let cy_arr = ey - 46 - ((self.world.tick / 4) % 6) as i32;
+                            draw_line(fb, ex - 6, cy_arr + 4, ex, cy_arr, 1, 0xFFF2A6);
+                            draw_line(fb, ex + 6, cy_arr + 4, ex, cy_arr, 1, 0xFFF2A6);
+                        } else if e.boss_intent == 2 {
+                            let enrage = e.hp <= e.max_hp / 2;
+                            let ox_s = ex as f32;
+                            let oy_s = (ey - 24) as f32;
+                            let px_s = (self.world.player.px as i32 + ox) as f32;
+                            let py_s = (self.world.player.py as i32 - 12 + oy) as f32;
+                            let ang = (py_s - oy_s).atan2(px_s - ox_s);
+                            let spread: &[f32] = if enrage {
+                                &[-0.30, 0.0, 0.30]
+                            } else {
+                                &[-0.22, 0.22]
+                            };
+                            if (self.world.tick / 3) % 2 == 0 {
+                                for &off in spread {
+                                    let a = ang + off;
+                                    for step in 1..=5i32 {
+                                        let dist = 16.0 + step as f32 * 14.0;
+                                        let sx = (ox_s + a.cos() * dist) as i32;
+                                        let sy = (oy_s + a.sin() * dist) as i32;
+                                        fill_circle_alpha(
+                                            fb,
+                                            sx,
+                                            sy,
+                                            1,
+                                            if enrage { 0xFFD23F } else { 0xFF7B29 },
+                                            205,
+                                        );
+                                    }
+                                }
+                            }
+                        }
+                        draw_kiln_warden(fb, ex, ey, hurt, e.telegraph || e.stagger > 0, self.world.tick);
+                    }
                 }
             }
             if e.kind != EnemyKind::KilnWarden && e.hp < e.max_hp {

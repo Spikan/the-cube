@@ -323,6 +323,7 @@ impl CubeGame {
                 fade_alpha: 0,
                 fade_dir: 0,
                 boss_drop_timer: 0,
+                boss_bar_trail: 0.0,
                 room_grace: 0,
             },
         }

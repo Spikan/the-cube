@@ -148,21 +148,27 @@ fn draw_wrapped_typewriter(
 }
 
 impl CubeGame {
-    fn draw_boss_bar_bottom(fb: &mut [u32], name: &str, hp: i32, max_hp: i32) {
+    fn draw_boss_bar_bottom(fb: &mut [u32], name: &str, hp: i32, max_hp: i32, trail_hp: f32, tick: u32) {
         let bw = 260;
         let x0 = (SCREEN_W as i32 - bw) / 2;
         let y0 = SCREEN_H as i32 - 26;
+        let enrage = hp <= max_hp / 2;
         let fill_w = ((hp.max(0) * bw) / max_hp.max(1)).min(bw);
-        draw_gothic_header(fb, 240, y0 - 13, name, 0xFFF2C2, 1, 2);
-        crate::gfx::draw_bevel_panel(fb, x0 - 4, y0 - 3, bw + 8, 12, 0x100816, 0x05030B, 0xFFE26A, 0x7A4F22);
+        let trail_w = (((trail_hp.max(hp as f32) * bw as f32) / max_hp.max(1) as f32).round() as i32).min(bw);
+        let frame_hi = if enrage && (tick / 8) % 2 == 0 { 0xFFD23F } else { 0xFFE26A };
+        draw_gothic_header(fb, 240, y0 - 13, name, if enrage { 0xFFD23F } else { 0xFFF2C2 }, 1, 2);
+        crate::gfx::draw_bevel_panel(fb, x0 - 4, y0 - 3, bw + 8, 12, 0x100816, 0x05030B, frame_hi, 0x7A4F22);
         fill_rect(fb, x0 - 1, y0, bw + 2, 6, 0x07040C);
+        if trail_w > fill_w {
+            fill_rect(fb, x0 + fill_w, y0, trail_w - fill_w, 6, 0xFFF2C2);
+        }
         if fill_w > 0 {
-            fill_rect(fb, x0, y0, fill_w, 6, if hp <= max_hp / 2 { 0xFF3E4D } else { 0xC93845 });
-            fill_rect(fb, x0, y0, fill_w, 2, 0xFFF2C2);
+            fill_rect(fb, x0, y0, fill_w, 6, if enrage { 0xFF3E4D } else { 0xC93845 });
+            fill_rect(fb, x0, y0, fill_w, 2, if enrage { 0xFFD23F } else { 0xFFF2C2 });
             fill_rect(fb, x0, y0 + 5, fill_w, 1, 0x6E1B28);
         }
-        fill_circle(fb, x0 - 5, y0 + 3, 3, 0xFFE26A);
-        fill_circle(fb, x0 + bw + 5, y0 + 3, 3, 0xFFE26A);
+        fill_circle(fb, x0 - 5, y0 + 3, 3, frame_hi);
+        fill_circle(fb, x0 + bw + 5, y0 + 3, 3, frame_hi);
     }
 
 
@@ -278,7 +284,14 @@ impl CubeGame {
         if self.world.fx.boss_drop_timer == 0 && self.world.dialogue.is_none() && self.world.mode == Mode::Playing {
             let room = &self.world.rooms[self.world.cur_room];
             if let Some(boss) = self.world.enemies.iter().find(|e| e.alive && e.kind == EnemyKind::KilnWarden) {
-                Self::draw_boss_bar_bottom(fb, room.boss_name, boss.hp, boss.max_hp);
+                Self::draw_boss_bar_bottom(
+                    fb,
+                    room.boss_name,
+                    boss.hp,
+                    boss.max_hp,
+                    self.world.fx.boss_bar_trail,
+                    self.world.tick,
+                );
             }
         }
 

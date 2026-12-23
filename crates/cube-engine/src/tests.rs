@@ -282,6 +282,7 @@ fn shield_acolyte_flank_physical_cube_relics_and_cube3_save_round_trip() {
         facing_right: false,
         timer: 5,
         telegraph: false,
+        boss_intent: 0,
         hurt_flash: 0,
         stagger: 0,
     }];
@@ -1203,6 +1204,7 @@ fn qa_aim_preview_includes_enemy_bounce_and_cleave() {
         facing_right: false,
         timer: 0,
         telegraph: false,
+        boss_intent: 0,
         stagger: 0,
         hurt_flash: 0,
     });

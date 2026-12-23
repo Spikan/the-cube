@@ -303,6 +303,8 @@ pub struct Enemy {
     pub facing_right: bool,
     pub timer: u16,
     pub telegraph: bool,
+    /// Boss telegraph intent: `0` = none, `1` = leap-slam, `2` = ember-shot.
+    pub boss_intent: u8,
     pub hurt_flash: u8,
     pub stagger: u8,
 }
@@ -481,6 +483,7 @@ pub struct FxState {
     pub fade_alpha: i32,
     pub fade_dir: i8,
     pub boss_drop_timer: u8,
+    pub boss_bar_trail: f32,
     pub room_grace: u8,
 }
 
