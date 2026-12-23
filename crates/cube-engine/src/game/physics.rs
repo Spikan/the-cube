@@ -392,7 +392,8 @@ impl CubeGame {
         self.world.player.on_ground = false;
         self.world.player.jump_launched = false;
         self.world.player.skating = true;
-        self.world.player.slide_timer = 0;
+        // Arm slide_timer so Kicker ski-jumps naturally ring Tarnished Bells & trigger 45° Prisms!
+        self.world.player.slide_timer = 16;
         self.world.player.slide_cd = 0;
         self.world.player.air_launches_left = self.max_air_launches();
         self.world.player.prism_cd = 8;
@@ -585,7 +586,7 @@ impl CubeGame {
                     py = (k_ty as f32 * 16.0).min(py);
                     on_ground = false;
                     sim_skating = true;
-                    sim_slide_timer = 0;
+                    sim_slide_timer = 15;
                     sim_prism_cd = 8;
                     bounced = true;
                     bounce_pt = Some((px, py - 6.0));

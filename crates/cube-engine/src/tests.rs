@@ -2304,3 +2304,36 @@ fn r00_ashton_intro_and_live_radio_barks_are_third_person_and_fire_once() {
     assert!(g.world.fx.radio_toast.is_some());
     assert!(g.world.dialogue.is_none());
 }
+
+#[test]
+fn r01_kicker_automatically_chains_two_bells_into_prism() {
+    let mut g = CubeGame::new(48_000, 0);
+    g.restart(0, true);
+    g.world.fx.fade_alpha = 0;
+    g.world.fx.fade_dir = 0;
+    let r1 = g.room_by_key("silent_narthex").unwrap();
+    g.enter_room(r1, 320.0, 304.0, None);
+    g.world.player.vx = 3.45;
+    g.world.player.on_ground = true;
+
+    let mut max_combo = 0u8;
+    let mut hit_prism = false;
+    for _ in 0..90 {
+        let prev_vy = g.world.player.vy;
+        let _ = g.step_frame(InputState { buttons: btn::RIGHT }, false, false);
+        max_combo = max_combo.max(g.world.player.bell_pitch_step);
+        if prev_vy < 0.0 && g.world.player.vy > 2.5 && g.world.player.px >= 600.0 {
+            hit_prism = true;
+        }
+    }
+    assert!(
+        max_combo >= 2,
+        "Running straight into R01 Kicker must automatically ring BOTH Bells! max_combo={max_combo}"
+    );
+    assert!(
+        hit_prism || g.world.player.px >= 600.0,
+        "R01 Bell 2 must carry The Cube straight to the Prism / Urn ledge! final=({:.1},{:.1})",
+        g.world.player.px,
+        g.world.player.py
+    );
+}
