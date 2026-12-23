@@ -465,8 +465,63 @@
       el.addEventListener('pointercancel', () => set(false));
     }
     bindTouchBtn('btn-jump', (v) => { if (v) touchMask |= BTN.A; else touchMask &= ~BTN.A; });
-    bindTouchBtn('btn-slide', (v) => { touchSlide = v; });
     bindTouchBtn('btn-prism', (v) => { touchPrism = v; });
+
+    // DASH button supports tap (horizontal Tackle) AND hold + drag thumb in 360° to aim Bullet-Time Launch!
+    const btnSlide = document.getElementById('btn-slide');
+    let dashPtrId = null, dashOriginX = 0, dashOriginY = 0;
+    let dashAimX = 0, dashAimY = 0, dashAimActive = false, dashAimGrace = 0;
+    function updateDashDrag(clientX, clientY) {
+      const dx = clientX - dashOriginX;
+      const dy = clientY - dashOriginY;
+      const dist = Math.hypot(dx, dy);
+      if (dist > 8) {
+        dashAimActive = true;
+        dashAimX = dx;
+        dashAimY = dy;
+        const clamp = Math.min(dist, 24);
+        const nx = (dx / dist) * clamp;
+        const ny = (dy / dist) * clamp;
+        btnSlide.style.transform = `translate(${nx.toFixed(1)}px, ${ny.toFixed(1)}px)`;
+      } else {
+        dashAimActive = false;
+        dashAimX = 0;
+        dashAimY = 0;
+        btnSlide.style.transform = '';
+      }
+    }
+    btnSlide.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      ensureAudio.unlock();
+      btnSlide.setPointerCapture(e.pointerId);
+      dashPtrId = e.pointerId;
+      dashOriginX = e.clientX;
+      dashOriginY = e.clientY;
+      dashAimActive = false;
+      dashAimX = 0;
+      dashAimY = 0;
+      dashAimGrace = 0;
+      touchSlide = true;
+      btnSlide.classList.add('active');
+      activeInputDevice = 3;
+      canvas.classList.add('cursor-hidden');
+    });
+    btnSlide.addEventListener('pointermove', (e) => {
+      if (e.pointerId === dashPtrId && touchSlide) {
+        updateDashDrag(e.clientX, e.clientY);
+      }
+    });
+    const endDashPtr = (e) => {
+      if (e.pointerId === dashPtrId) {
+        dashPtrId = null;
+        touchSlide = false;
+        if (dashAimActive) dashAimGrace = 2; // preserve final angle across release frame!
+        btnSlide.classList.remove('active');
+        btnSlide.style.transform = '';
+      }
+    };
+    btnSlide.addEventListener('pointerup', endDashPtr);
+    btnSlide.addEventListener('pointercancel', endDashPtr);
 
     let activeInputDevice = isTouchDevice ? 3 : 0; // 0=KB/M, 1=Xbox, 2=PlayStation, 3=Touch
     function isPlayStationPad(gp) {
@@ -503,8 +558,15 @@
         mouseAimActive = false;
       }
 
-      // Touch swipe-to-dash or live mouse cursor aim (preserved across release frame!)
-      if (canvasAimActive && Math.hypot(canvasAimX, canvasAimY) > 10) {
+      // Touch DASH-drag, canvas swipe-to-dash, or live mouse cursor aim (preserved across release frame!)
+      if ((dashAimActive && touchSlide) || dashAimGrace > 0) {
+        aimX = dashAimX;
+        aimY = dashAimY;
+        if (dashAimGrace > 0) {
+          dashAimGrace--;
+          if (dashAimGrace === 0) dashAimActive = false;
+        }
+      } else if (canvasAimActive && Math.hypot(canvasAimX, canvasAimY) > 10) {
         aimX = canvasAimX;
         aimY = canvasAimY;
       } else if (mouseSlideHeld || mousePrismHeld || mouseAimActive) {
@@ -541,7 +603,7 @@
     let wasmRestart = null;
 
     async function start() {
-      const WASM_URL = './cube_web.wasm?v=20261223g';
+      const WASM_URL = './cube_web.wasm?v=20261223h';
       let res = await fetch(WASM_URL);
       let instance;
       if (WebAssembly.instantiateStreaming) {
