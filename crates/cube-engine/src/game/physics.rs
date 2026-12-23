@@ -374,7 +374,9 @@ impl CubeGame {
         if self.world.player.prism_cd > 0 {
             return false;
         }
-        let fast = self.world.player.skating || self.world.player.slide_timer > 0;
+        let fast = self.world.player.skating
+            || self.world.player.slide_timer > 0
+            || self.world.player.vx.abs() >= 3.0;
         let Some((ty, nvx, nvy)) = self.find_ice_kicker(
             self.world.player.px,
             self.world.player.py,

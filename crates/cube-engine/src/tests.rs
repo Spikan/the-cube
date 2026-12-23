@@ -117,13 +117,13 @@ fn double_tap_ice_skate_glide_carries_momentum_into_long_jump_and_skids_on_turn(
     g.world.fx.fade_dir = 0;
     g.world.fx.fade_alpha = 0;
 
-    // Single hold RIGHT = normal walk (~2.65 after smooth 5-frame acceleration)
-    for _ in 0..6 {
+    // Single hold RIGHT = crisp modern base run (~3.45 after smooth acceleration), no unprompted skate glow!
+    for _ in 0..8 {
         let _ = g.step_frame(InputState { buttons: btn::RIGHT }, false, false);
     }
     assert!(!g.world.player.skating);
     let walk_v = g.world.player.vx;
-    assert!((walk_v - 2.65).abs() < 0.1);
+    assert!((walk_v - 3.45).abs() < 0.1, "got {walk_v}");
 
     // Earned momentum glides smoothly with Down and responds immediately to braking/reversal!
     g.world.player.vx = 5.2;
@@ -1485,7 +1485,7 @@ fn sightline_coins_float_and_collect_and_double_tap_skates_into_kicker() {
     assert_eq!(g.world.progress.gold, gold_before + 1, "Floating guide coins must be collectable!");
     assert_eq!(g.world.pickups.len(), 4);
 
-    // 3. Double-tap RIGHT triggers Ice Skate Dash and launches off a KickerRight!
+    // 3. Running RIGHT at modern base speed (3.45) launches cleanly off a KickerRight — no double-tap required!
     g.restart(0, true);
     let w0 = g.world.rooms[0].w;
     g.world.rooms[0].tiles[14 * w0 + 30] = crate::rooms::RoomTile::KickerRight;
@@ -1496,25 +1496,30 @@ fn sightline_coins_float_and_collect_and_double_tap_skates_into_kicker() {
     g.world.player.on_ground = true;
     g.world.player.vx = 0.0;
     g.step_frame(InputState { buttons: btn::RIGHT }, false, false);
-    assert!(!g.world.player.skating, "Single tap must not skate!");
-    g.step_frame(InputState::default(), false, false);
-    g.step_frame(InputState { buttons: btn::RIGHT }, false, false);
-    assert!(
-        g.world.player.skating && g.world.player.vx >= 4.25,
-        "Double-tap RIGHT must enter Ice Skate! skating={}, vx={}",
-        g.world.player.skating, g.world.player.vx
-    );
+    assert!(!g.world.player.skating, "Normal running must not pop into unprompted skate mode!");
     let mut launched = false;
-    for _ in 0..10 {
+    for _ in 0..14 {
         g.step_frame(InputState { buttons: btn::RIGHT }, false, false);
         if g.world.player.vy < -5.0 {
             launched = true;
             break;
         }
     }
-    assert!(launched, "Double-tap skating into R00 KickerRight must launch across the moat!");
+    assert!(launched, "Running into R00 KickerRight must launch across the moat!");
+
+    // 3b. Horizontal room transition preserves both run/skate velocity and skating state!
+    g.world.player.vx = 4.6;
+    g.world.player.skating = true;
+    g.enter_room(1, 32.0, 240.0, Some((1, 0)));
+    assert!(
+        g.world.player.skating && (g.world.player.vx - 4.6).abs() < 0.01,
+        "enter_room must preserve momentum & skate state! skating={}, vx={}",
+        g.world.player.skating,
+        g.world.player.vx
+    );
 
     // 4. Turning around while skating preserves the run state into the opposite direction!
+    g.transition = None;
     g.world.cur_room = g.room_by_key("cryo_sanctuary").unwrap();
     g.world.player.px = 260.0;
     g.world.player.py = 240.0;

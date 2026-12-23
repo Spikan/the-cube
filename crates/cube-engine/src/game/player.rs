@@ -16,40 +16,10 @@ impl CubeGame {
         jump_now: bool,
         slow_step: bool,
     ) {
-        // --- Double-Tap Left/Right -> Instant Ice Skate Dash (flows into Kickers & long-jumps!) ---
-        let tap_dir: i8 = if right_edge && !left_now {
-            1
-        } else if left_edge && !right_now {
-            -1
-        } else {
-            0
-        };
-        if tap_dir != 0 && !self.world.player.aiming && self.world.player.clinging_wall == 0 {
-            if self.world.player.last_tap_dir == tap_dir
-                && self.world.player.tap_window > 0
-                && self.world.player.slide_timer == 0
-                && (self.world.player.on_ground || self.world.player.coyote > 0)
-            {
-                let spd = self
-                    .world
-                    .player
-                    .vx
-                    .abs()
-                    .max(SKATE_SPD + self.world.progress.stats.skate_bonus);
-                self.world.player.skating = true;
-                self.world.player.facing_right = tap_dir > 0;
-                self.world.player.vx = tap_dir as f32 * spd;
-                self.world.player.last_tap_dir = 0;
-                self.world.player.tap_window = 0;
-                self.world.player.shade_glint = 6;
-                self.world.player.squash = -0.22;
-                self.spawn_dust(self.world.player.px, self.world.player.py, -(tap_dir as f32), 4);
-                self.audio.trigger(Sfx::Skate);
-            } else {
-                self.world.player.last_tap_dir = tap_dir;
-                self.world.player.tap_window = 15;
-            }
-        }
+        // Normal movement uses one crisp, modern run curve (`WALK_SPD`) with no accidental
+        // double-tap bursts and no unprompted skate glow/audio. True `skating` boost/glow is
+        // reserved for player-earned momentum (Dash/Wavedash, Slopes, Kickers, Prisms, Bells).
+        let _ = (left_edge, right_edge);
 
         // --- Horizontal Movement (Always Responsive + Smooth Slope/Dash Momentum!) ---
         let spike_drag = if self.world.player.spikes_out

@@ -28,7 +28,7 @@ use crate::world::DoorSide;
 pub(super) const GRAVITY: f32 = 0.36;
 pub(super) const MAX_FALL: f32 = 7.4;
 pub(super) const JUMP_VEL: f32 = -6.9;
-pub(super) const WALK_SPD: f32 = 2.65;
+pub(super) const WALK_SPD: f32 = 3.45; // Snappy modern base run speed (no double-tap needed)
 pub(super) const SKATE_SPD: f32 = 4.25; // Upper push cap while holding Slick from rest
 pub(super) const TACKLE_SPD: f32 = 5.4;
 pub(super) const TACKLE_FRAMES: u8 = 14;
