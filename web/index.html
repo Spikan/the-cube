@@ -411,15 +411,9 @@
     window.addEventListener('pointerdown', unlockOnce, { passive: true });
     window.addEventListener('keydown', unlockOnce, { passive: true });
 
-    const MUSIC_FILES = [
-      './music/frost_causeway.mp3',
-      './music/ashen_belfry.mp3',
-      './music/cryo_sanctuary.mp3',
-      './music/soot_undercroft.mp3',
-      './music/kiln_warden.mp3',
-      './music/high_spire.mp3',
-    ];
-    const BGM_MASTER_GAIN = 0.29;
+    // Populated from WASM exports (`music_track_*`, `music_master_gain`) once loaded — single source of truth!
+    let MUSIC_FILES = [];
+    let BGM_MASTER_GAIN = 0.29;
     window.__cubeBgm = (() => {
       const el = new Audio();
       el.loop = true;
@@ -428,6 +422,13 @@
       let curId = -1;
       let unlocked = false;
       let wantPlay = false;
+      const configure = (files, masterGain) => {
+        if (Array.isArray(files) && files.length > 0) MUSIC_FILES = files;
+        if (typeof masterGain === 'number' && masterGain > 0) {
+          BGM_MASTER_GAIN = masterGain;
+          el.volume = 1.0 * BGM_MASTER_GAIN;
+        }
+      };
       const sync = (id, enabled, vol) => {
         wantPlay = !!enabled;
         if (typeof vol === 'number') {
@@ -455,7 +456,7 @@
       };
       const getTime = () => el.currentTime || 0;
       const setTime = (t) => { try { if (el.src) el.currentTime = t; } catch (_) {} };
-      return { sync, unlock, getTime, setTime };
+      return { configure, sync, unlock, getTime, setTime };
     })();
 
     togTouch.addEventListener('click', () => {
@@ -807,7 +808,7 @@
       if (document.visibilityState === 'visible') requestWakeLock();
     });
 
-      const WASM_URL = './cube_web.wasm?v=20261223af';
+      const WASM_URL = './cube_web.wasm?v=20261223ag';
       let res = await fetch(WASM_URL);
       let instance;
       if (WebAssembly.instantiateStreaming) {
@@ -840,6 +841,20 @@
       const [sLo, sHi] = randSeed();
       const META_KEY = 'the_cube_v1';
       ex.init(sLo, sHi, 48000);
+      if (window.__cubeBgm && ex.music_track_count && ex.music_track_filename_ptr && ex.music_track_filename_len) {
+        const dec = new TextDecoder();
+        const count = ex.music_track_count();
+        const files = [];
+        for (let i = 0; i < count; i++) {
+          const ptr = ex.music_track_filename_ptr(i);
+          const len = ex.music_track_filename_len(i);
+          if (ptr && len > 0) {
+            files.push('./music/' + dec.decode(new Uint8Array(ex.memory.buffer, ptr, len)));
+          }
+        }
+        const gain = ex.music_master_gain ? ex.music_master_gain() : undefined;
+        window.__cubeBgm.configure(files, gain);
+      }
       try {
         const saved = localStorage.getItem(META_KEY);
         if (saved) {

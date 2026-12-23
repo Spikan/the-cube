@@ -4,7 +4,7 @@ use std::fs::File;
 use std::io::BufReader;
 use std::path::{Path, PathBuf};
 
-use cube_engine::MusicTrack;
+use cube_engine::{MusicTrack, BGM_MASTER_GAIN};
 use rodio::{Decoder, OutputStream, OutputStreamHandle, Sink};
 
 pub struct MusicPlayer {
@@ -16,9 +16,6 @@ pub struct MusicPlayer {
     playing: bool,
     volume: f32,
 }
-
-/// Master gain multiplier so the default 100% Music Vol slider sits comfortably under SFX.
-const BGM_MASTER_GAIN: f32 = 0.29;
 
 impl MusicPlayer {
     pub fn open(root: &Path) -> Self {

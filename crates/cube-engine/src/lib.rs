@@ -17,7 +17,7 @@ pub mod traits;
 pub mod types;
 pub mod world;
 
-pub use audio::{ChiptuneEngine, MusicTrack, Sfx};
+pub use audio::{ChiptuneEngine, MusicTrack, Sfx, BGM_MASTER_GAIN};
 pub use font::{RENDER_SCALE, SCREEN_H, SCREEN_W, WORLD_H, WORLD_W};
 pub use game::CubeGame;
 pub use items::{ItemId, Stats};
@@ -27,7 +27,7 @@ pub use rooms::{floor_biome, Biome, PedestalKind, RoomKind};
 pub use save::MetaSave;
 pub use traits::{btn, InputState};
 pub use types::{InputDevice, Mode, Speaker, SpikeFace};
-pub use world::{build_world, DoorLink, DoorSide, WorldRoom};
+pub use world::{act_by_id, build_world, ActDef, DoorLink, DoorSide, WorldRoom, ACTS, ACT_1};
 
 #[cfg(test)]
 mod tests;

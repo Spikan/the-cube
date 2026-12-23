@@ -12,6 +12,35 @@ use crate::types::RuneTablet;
 /// Embedded single source of truth for Act I tiles & entities (shared by desktop, web & tests!).
 pub const ACT1_LDTK: &str = include_str!("../../../levels/act1.ldtk");
 
+/// Metadata descriptor for a playable Act, pairing its LDtk world file with its dialogue JSON.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ActDef {
+    pub id: u8,
+    pub slug: &'static str,
+    pub title: &'static str,
+    pub ldtk_path: &'static str,
+    pub dialogue_path: &'static str,
+    pub embedded_ldtk: &'static str,
+    pub embedded_dialogue: &'static str,
+}
+
+pub const ACT_1: ActDef = ActDef {
+    id: 1,
+    slug: "act1",
+    title: "Act I: The Ashen Belfry",
+    ldtk_path: "levels/act1.ldtk",
+    dialogue_path: "dialogue/act1.json",
+    embedded_ldtk: ACT1_LDTK,
+    embedded_dialogue: crate::game::dialogue::ACT1_DIALOGUE_JSON,
+};
+
+pub const ACTS: &[ActDef] = &[ACT_1];
+
+#[inline]
+pub fn act_by_id(id: u8) -> Option<&'static ActDef> {
+    ACTS.iter().find(|a| a.id == id)
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DoorSide {
     Left,

@@ -293,9 +293,11 @@ fn resolve_asset_root() -> std::path::PathBuf {
 }
 
 fn reload_external_assets(game: &mut CubeGame, root: &std::path::Path) -> (usize, usize, usize, usize) {
-    // 1. LDtk level overrides (`levels/act1.ldtk`)
+    let act = cube_engine::ACT_1;
+
+    // 1. LDtk level overrides
     let mut rooms_loaded = 0usize;
-    if let Ok(json) = std::fs::read_to_string(root.join("levels/act1.ldtk")) {
+    if let Ok(json) = std::fs::read_to_string(root.join(act.ldtk_path)) {
         if let Ok(n) = game.load_ldtk_json(&json) {
             rooms_loaded = n;
         }
@@ -344,9 +346,9 @@ fn reload_external_assets(game: &mut CubeGame, root: &std::path::Path) -> (usize
         }
     }
 
-    // 4. Dialogue JSON overrides (`dialogue/act1.json`)
+    // 4. Dialogue JSON overrides
     let mut dialogue_loaded = 0usize;
-    if let Ok(json) = std::fs::read_to_string(root.join("dialogue/act1.json")) {
+    if let Ok(json) = std::fs::read_to_string(root.join(act.dialogue_path)) {
         if let Ok(n) = game.load_dialogue_json(&json) {
             dialogue_loaded = n;
         }

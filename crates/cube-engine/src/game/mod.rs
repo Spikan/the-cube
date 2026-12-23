@@ -60,7 +60,7 @@ impl CubeGame {
     pub fn new(sample_rate: u32, _seed: u64) -> Self {
         let mut g = Self {
             world: Self::init_world(Mode::Title),
-            dialogue_bank: dialogue::DialogueBank::from_json(dialogue::ACT1_DIALOGUE_JSON)
+            dialogue_bank: dialogue::DialogueBank::from_json(crate::world::ACT_1.embedded_dialogue)
                 .expect("embedded dialogue/act1.json must be valid JSON"),
             audio: ChiptuneEngine::new(sample_rate),
             sprites: SpriteBank::new(),

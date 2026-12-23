@@ -2,7 +2,7 @@
 
 use std::cell::RefCell;
 
-use cube_engine::{CubeGame, InputDevice, InputState, Sfx, SCREEN_H, SCREEN_W};
+use cube_engine::{CubeGame, InputDevice, InputState, MusicTrack, Sfx, BGM_MASTER_GAIN, SCREEN_H, SCREEN_W};
 
 struct WebState {
     game: CubeGame,
@@ -403,6 +403,30 @@ pub extern "C" fn current_music_volume() -> f32 {
             .map(|st| st.game.music_volume())
             .unwrap_or(0.5)
     })
+}
+
+#[no_mangle]
+pub extern "C" fn music_master_gain() -> f32 {
+    BGM_MASTER_GAIN
+}
+
+#[no_mangle]
+pub extern "C" fn music_track_count() -> u32 {
+    MusicTrack::ALL.len() as u32
+}
+
+#[no_mangle]
+pub extern "C" fn music_track_filename_ptr(id: u8) -> *const u8 {
+    MusicTrack::from_id(id)
+        .map(|t| t.filename().as_ptr())
+        .unwrap_or(std::ptr::null())
+}
+
+#[no_mangle]
+pub extern "C" fn music_track_filename_len(id: u8) -> u32 {
+    MusicTrack::from_id(id)
+        .map(|t| t.filename().len() as u32)
+        .unwrap_or(0)
 }
 
 #[no_mangle]

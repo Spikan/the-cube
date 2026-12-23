@@ -10,6 +10,10 @@ use crate::ym2612::{
     PATCH_STEEL_PING, PATCH_WOOD_SMASH,
 };
 
+/// Master gain multiplier so the default 100% Music Vol slider sits comfortably under SFX.
+/// Single source of truth shared by `cube-app` (rodio) and `cube-web` (HTML5 Audio).
+pub const BGM_MASTER_GAIN: f32 = 0.29;
+
 /// Act I streamed music tracks (mapped cleanly to `music/<slug>.mp3`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u8)]
@@ -54,6 +58,11 @@ impl MusicTrack {
     #[inline]
     pub fn id(self) -> u8 {
         self as u8
+    }
+
+    #[inline]
+    pub fn from_id(id: u8) -> Option<Self> {
+        Self::ALL.get(id as usize).copied()
     }
 
     #[inline]
