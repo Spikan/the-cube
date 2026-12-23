@@ -192,15 +192,17 @@ impl CubeGame {
             hx += 11;
         }
 
-        let secs = self.world.run_ticks / 60;
-        draw_text_shadow(
-            fb,
-            10,
-            22,
-            &format!("{:02}:{:02}", secs / 60, secs % 60),
-            0xFFD23F,
-            1,
-        );
+        if self.show_timer_enabled() {
+            let secs = self.world.run_ticks / 60;
+            draw_text_shadow(
+                fb,
+                10,
+                22,
+                &format!("{:02}:{:02}", secs / 60, secs % 60),
+                0xFFD23F,
+                1,
+            );
+        }
 
         let air_ready = self.world.player.on_ground || self.world.player.clinging_wall != 0 || self.world.player.air_launches_left > 0;
         fill_circle(fb, 52, 26, 3, INK);

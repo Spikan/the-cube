@@ -455,6 +455,16 @@ impl CubeGame {
         let s_pct = ((self.audio.sfx_volume * 100.0).round() as i32).clamp(0, 100);
         let music_lbl = format!("Music Vol: < {:>3}% >", m_pct);
         let sfx_lbl = format!("SFX Vol:   < {:>3}% >", s_pct);
+        let shake_lbl = if self.screen_shake_enabled() {
+            "Screen Shake: On"
+        } else {
+            "Screen Shake: Off"
+        };
+        let timer_lbl = if self.show_timer_enabled() {
+            "HUD Timer: On"
+        } else {
+            "HUD Timer: Off"
+        };
         let items = [
             "Resume",
             "World Map",
@@ -462,12 +472,14 @@ impl CubeGame {
             "Controls",
             music_lbl.as_str(),
             sfx_lbl.as_str(),
+            shake_lbl,
+            timer_lbl,
             "Return to Sanctuary",
             "Title Screen",
         ];
         for (i, &lbl) in items.iter().enumerate() {
             let sel = i as u8 == self.world.menu.pause_cursor;
-            let y = 84 + i as i32 * 16;
+            let y = 78 + i as i32 * 13;
             if sel {
                 crate::gfx::draw_bevel_panel(fb, 148, y - 3, 184, 13, 0x172A46, 0x07040C, 0x7CF3FF, 0x2A4F7A);
             }

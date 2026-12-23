@@ -79,6 +79,21 @@ impl CubeGame {
     }
 
     /// Player center X in high-res `960×540` canvas pixels (for 1:1 desktop/web mouse aiming!).
+    pub fn screen_shake_enabled(&self) -> bool {
+        !self.meta.named_flags.contains("opt:no_shake")
+    }
+
+    pub fn show_timer_enabled(&self) -> bool {
+        !self.meta.named_flags.contains("opt:hide_timer")
+    }
+
+    pub(super) fn toggle_named_opt(&mut self, key: &str) {
+        if !self.meta.named_flags.remove(key) {
+            self.meta.named_flags.insert(key.to_string());
+        }
+        self.meta_dirty = true;
+    }
+
     pub fn player_screen_x(&self) -> f32 {
         (self.world.player.px - self.world.cam_x) * RENDER_SCALE
     }

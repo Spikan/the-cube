@@ -166,12 +166,12 @@ impl CubeGame {
     }
 
     pub(crate) fn render_room_to(&self, fb: &mut [u32]) {
-        let sx_off = if self.world.fx.shake > 0 {
+        let sx_off = if self.world.fx.shake > 0 && self.screen_shake_enabled() {
             ((self.world.tick as i32 * 7) % 5) - 2
         } else {
             0
         };
-        let sy_off = if self.world.fx.shake > 0 {
+        let sy_off = if self.world.fx.shake > 0 && self.screen_shake_enabled() {
             ((self.world.tick as i32 * 13) % 5) - 2
         } else {
             0

@@ -64,9 +64,9 @@ impl CubeGame {
             }
             Mode::PauseMenu if !self.world.menu.show_controls => {
                 if (134.0..=346.0).contains(&sx) {
-                    for i in 0..8u8 {
-                        let y = 84.0 + i as f32 * 16.0;
-                        if sy >= y - 4.0 && sy <= y + 11.0 {
+                    for i in 0..10u8 {
+                        let y = 78.0 + i as f32 * 13.0;
+                        if sy >= y - 2.0 && sy <= y + 10.0 {
                             if self.world.menu.pause_cursor != i {
                                 self.world.menu.pause_cursor = i;
                                 self.audio.trigger(Sfx::UiMove);
@@ -119,9 +119,9 @@ impl CubeGame {
                 if self.world.menu.show_controls {
                     self.world.menu.pending_menu_cancel = true;
                 } else if (134.0..=346.0).contains(&sx) {
-                    for i in 0..8u8 {
-                        let y = 84.0 + i as f32 * 16.0;
-                        if sy >= y - 4.0 && sy <= y + 11.0 {
+                    for i in 0..10u8 {
+                        let y = 78.0 + i as f32 * 13.0;
+                        if sy >= y - 2.0 && sy <= y + 10.0 {
                             self.world.menu.pause_cursor = i;
                             self.world.menu.pending_menu_confirm = true;
                             break;
@@ -313,7 +313,7 @@ impl CubeGame {
                     let track = self.current_music_track();
                     return Some(self.audio.step_frame_stereo_track(false, track));
                 }
-                const N: u8 = 8;
+                const N: u8 = 10;
                 let adjust_step = |cur_f: f32, delta: i32| -> (f32, u8) {
                     let cur_i = ((cur_f * 10.0).round() as i32).clamp(0, 10);
                     let next_i = (cur_i + delta).clamp(0, 10) as u8;
@@ -345,6 +345,12 @@ impl CubeGame {
                     self.audio.sfx_volume = v;
                     self.meta.sfx_vol = s;
                     self.meta_dirty = true;
+                    self.audio.trigger(Sfx::UiMove);
+                } else if (left_edge || right_edge) && self.world.menu.pause_cursor == 6 {
+                    self.toggle_named_opt("opt:no_shake");
+                    self.audio.trigger(Sfx::UiMove);
+                } else if (left_edge || right_edge) && self.world.menu.pause_cursor == 7 {
+                    self.toggle_named_opt("opt:hide_timer");
                     self.audio.trigger(Sfx::UiMove);
                 } else if menu_ok {
                     match self.world.menu.pause_cursor {
@@ -382,6 +388,14 @@ impl CubeGame {
                             self.audio.trigger(Sfx::UiMove);
                         }
                         6 => {
+                            self.toggle_named_opt("opt:no_shake");
+                            self.audio.trigger(Sfx::UiMove);
+                        }
+                        7 => {
+                            self.toggle_named_opt("opt:hide_timer");
+                            self.audio.trigger(Sfx::UiMove);
+                        }
+                        8 => {
                             let sh = self.world.progress.shrine_room;
                             let (sx, sy) = Self::shrine_spawn_in(&self.world.rooms, sh);
                             self.world.mode = Mode::Playing;
