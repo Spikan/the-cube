@@ -4,7 +4,7 @@ Drop transparent RGBA `.png` sprites exported from Aseprite (or any pixel art ed
 into this folder and press **F5** while the game is running to hot-reload them live!
 
 Supported filenames (anchored bottom-center, facing right by default):
-  cube.png            (~22x24 px)  The Cube
+  cube.png            (~24x24 px)  The Cube (flat bottom recommended; supports slope rotation & squash!)
   ashton.png          (~20x28 px)  Ashton (Rival)
   merchant.png        (~24x32 px)  Pilgrim Merchant
   kiln_warden.png     (~32x40 px)  Act I Boss — The Kiln Warden
@@ -13,4 +13,4 @@ Supported filenames (anchored bottom-center, facing right by default):
   shield_acolyte.png  (~20x26 px)  Shield Acolyte
   kiln_brute.png      (~26x28 px)  Kiln Brute
 
-Any file omitted here cleanly falls back to the built-in sprite.
+Overrides also apply on the Title Screen (Cube & Ashton). Any file omitted here cleanly falls back to the built-in procedural sprite.
