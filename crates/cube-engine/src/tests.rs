@@ -1463,7 +1463,7 @@ fn sightline_coins_float_and_collect_and_double_tap_skates_into_kicker() {
 
     // 1. Sightline arc coins in R00 stay floating (zero gravity!) across 60 frames
     let start_ys: Vec<f32> = g.world.pickups.iter().map(|p| p.y).collect();
-    assert_eq!(start_ys.len(), 5, "R00 must spawn 5 floating moat guide coins!");
+    assert_eq!(start_ys.len(), 4, "R00 must spawn 4 floating moat guide coins!");
     for _ in 0..60 {
         g.step_frame(InputState::default(), false, false);
     }
@@ -1479,7 +1479,7 @@ fn sightline_coins_float_and_collect_and_double_tap_skates_into_kicker() {
     g.world.player.vy = 0.0;
     g.step_frame(InputState::default(), false, false);
     assert_eq!(g.world.progress.gold, gold_before + 1, "Floating guide coins must be collectable!");
-    assert_eq!(g.world.pickups.len(), 4);
+    assert_eq!(g.world.pickups.len(), 3);
 
     // 3. Running RIGHT at modern base speed (3.45) launches cleanly off a KickerRight — no double-tap required!
     g.restart(0, true);
