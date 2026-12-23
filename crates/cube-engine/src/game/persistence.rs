@@ -330,6 +330,7 @@ impl CubeGame {
                 pending_menu_confirm: false,
                 pending_menu_cancel: false,
                 pending_start_new: false,
+                pending_r00_intro: false,
                 pending_continue: false,
             },
             input: InputTracker {
@@ -358,6 +359,7 @@ impl CubeGame {
                 shockwaves: Vec::new(),
                 banner: None,
                 biome_card: None,
+                radio_toast: None,
                 room_toast: 0,
                 hitstop: 0,
                 shake: 0,

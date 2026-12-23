@@ -452,6 +452,7 @@ pub struct MenuState {
     pub pending_menu_confirm: bool,
     pub pending_menu_cancel: bool,
     pub pending_start_new: bool,
+    pub pending_r00_intro: bool,
     pub pending_continue: bool,
 }
 
@@ -477,6 +478,15 @@ pub struct InputTracker {
     pub mouse_visible: bool,
 }
 
+/// Non-blocking bottom-corner radio transmission toast (plays live while moving!).
+#[derive(Debug, Clone)]
+pub struct RadioToast {
+    pub speaker: Speaker,
+    pub text: String,
+    pub timer: u16,
+    pub max_timer: u16,
+}
+
 /// Screen transitions, juice timers & transient VFX pools.
 #[derive(Debug, Clone)]
 pub struct FxState {
@@ -486,6 +496,7 @@ pub struct FxState {
     pub shockwaves: Vec<(f32, f32, u8, u32)>,
     pub banner: Option<(String, String, u32, u16)>,
     pub biome_card: Option<(u32, u16)>,
+    pub radio_toast: Option<RadioToast>,
     pub room_toast: u16,
     pub hitstop: u8,
     pub shake: u8,

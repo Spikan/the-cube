@@ -23,6 +23,26 @@
       "Did Ashton pay you to set up shop down here? You take little yellow circles, right?"
     ]
   },
+  "scripted_events": {
+    "r00_ashton_intro": [
+      ["ashton", "Hey. Stop. Don't go in there—the First Kiln is waking up."],
+      ["cube", "WHOA! Ashton from Prank'd?! Whole burning abbey just for The Cube, yeah?"],
+      ["ashton", "I'm not doing a bit. The Kilns are dangerous. Go home."],
+      ["cube", "Classic Ashton! Okay, where are the cameras? Under the snow, uh yeah?"],
+      ["ashton", "...Fine. If you're going in anyway, take this radio."],
+      ["cube", "Whoa, a secret producer earpiece? Awesome! Talk to The Cube anytime, yeah?"],
+      ["ashton", "Don't break anything. And stay away from the big furnace."]
+    ]
+  },
+  "radio_barks": {
+    "enter:silent_narthex": ["ashton", "Radio check. Keep moving right and stop licking the bells."],
+    "enter:belfry_shaft": ["ashton", "Tall shaft. Font is down-left if you melt. Don't jump blind."],
+    "enter:cryo_sanctuary": ["cube", "Ooh, glowing birdbath! Good vibes on the radio, uh yeah?"],
+    "enter:kiln_threshold": ["ashton", "Heat's spiking ahead. Big warden behind that arch. Dash through embers."],
+    "enter:first_kiln": ["cube", "Enemy picture of a really big toaster inbound! Rolling cameras, yeah?"],
+    "enter:high_spire_overlook": ["ashton", "...How are you even on the roof? Never mind. I'm right there."],
+    "bell_combo_3": ["ashton", "Stop ringing every bell in the abbey! You're waking the whole Keep!"]
+  },
   "tablets": [
     {
       "room_key": "frost_causeway",
@@ -89,8 +109,8 @@
       "flag_bit": 0,
       "cond": "always",
       "lines": [
-        ["cube", "WAIT. Ashton from Prank'd?! Come on out, the show's over! Best episode ever, yeah?"],
-        ["ashton", "Oh no. Not down here."],
+        ["cube", "Hey! The radio works down here too! Come on out, show's over, yeah?"],
+        ["ashton", "Oh no. You actually made it to the Font."],
         ["cube", "Setting a whole church on fire to prank The Cube? Wild budget, uh yeah."],
         ["ashton", "I didn't touch the Kilns. There are no cameras. Please leave me alone."]
       ]

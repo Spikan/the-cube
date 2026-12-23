@@ -286,6 +286,19 @@ impl CubeGame {
             self.world.fx.boss_drop_timer = 0;
         }
 
+        let enter_bark = if self.world.fx.biome_card.is_none() && room.id != 0 {
+            match room.key {
+                "silent_narthex" => Some(("enter:silent_narthex", 17u8)),
+                "belfry_shaft" => Some(("enter:belfry_shaft", 18u8)),
+                "cryo_sanctuary" => Some(("enter:cryo_sanctuary", 19u8)),
+                "kiln_threshold" => Some(("enter:kiln_threshold", 20u8)),
+                "first_kiln" => Some(("enter:first_kiln", 21u8)),
+                "high_spire_overlook" => Some(("enter:high_spire_overlook", 22u8)),
+                _ => None,
+            }
+        } else {
+            None
+        };
         if !room.cleared {
             for (ei, sp) in room.spawns.iter().enumerate() {
                 let hp = match sp.kind {
@@ -312,6 +325,9 @@ impl CubeGame {
                     stagger: 0,
                 });
             }
+        }
+        if let Some((key, bit)) = enter_bark {
+            self.trigger_radio_bark(key, Some(bit));
         }
     }
 
@@ -409,6 +425,7 @@ impl CubeGame {
                     };
                     self.meta_dirty = true;
                     self.restart(0, true);
+                    self.world.menu.pending_r00_intro = true;
                     self.world.fx.fade_alpha = 256;
                     self.world.fx.fade_dir = -1;
                     self.sync_save();
@@ -532,6 +549,14 @@ impl CubeGame {
                 self.world.fx.biome_card = None;
             }
         }
+        if let Some(ref mut rt) = self.world.fx.radio_toast {
+            if rt.timer > 1 {
+                rt.timer -= 1;
+            } else {
+                self.world.fx.radio_toast = None;
+            }
+        }
+        self.maybe_trigger_r00_intro();
         if self.world.fx.hitstop > 0 {
             self.world.fx.hitstop -= 1;
             self.update_particles();

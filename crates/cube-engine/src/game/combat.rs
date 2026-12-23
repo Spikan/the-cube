@@ -133,6 +133,9 @@ impl CubeGame {
                     0xFFD23F,
                     115,
                 );
+                if combo == 3 {
+                    self.trigger_radio_bark("bell_combo_3", Some(23));
+                }
             }
             self.audio.trigger_bounce(pitch);
             self.trigger_bell_clapper_aoe(bx, by);

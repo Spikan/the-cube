@@ -335,6 +335,38 @@ impl CubeGame {
             }
         }
 
+        // Non-blocking bottom-left Radio Toast (plays live while moving after Ashton's R00 handoff!)
+        if self.world.dialogue.is_none() {
+            if let Some(ref rt) = self.world.fx.radio_toast {
+                let is_ashton = rt.speaker == Speaker::Ashton;
+                let (hi_c, lo_c, label) = if is_ashton {
+                    (0xFF6B7D, 0x5C1E2A, "ASHTON · RADIO")
+                } else {
+                    (0x7CF3FF, 0x244B6E, "THE CUBE · MIC")
+                };
+                let elapsed = rt.max_timer.saturating_sub(rt.timer) as usize;
+                let shown = (elapsed * 2).min(rt.text.len());
+                let x = 12;
+                let y = SCREEN_H as i32 - 48;
+                crate::gfx::draw_bevel_panel(fb, x, y, 276, 38, 0x0B0816, 0x05030B, hi_c, lo_c);
+                // Blinking live transmission indicator dot
+                fill_rect(
+                    fb,
+                    x + 7,
+                    y + 7,
+                    4,
+                    4,
+                    if (self.world.tick / 14) % 2 == 0 {
+                        if is_ashton { 0xFF4F5E } else { 0x7CF3FF }
+                    } else {
+                        lo_c
+                    },
+                );
+                draw_text_shadow(fb, x + 15, y + 5, label, hi_c, 1);
+                draw_wrapped_typewriter(fb, x + 8, y + 16, &rt.text, shown, 258, 0xF2F7FF);
+            }
+        }
+
         // Mixed-case Dialogue Box with Cube / Ashton / Stele formatting!
         if let Some(ref dlg) = self.world.dialogue {
             let player_screen_y = self.world.player.py - self.world.cam_y;

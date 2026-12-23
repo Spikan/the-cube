@@ -2253,3 +2253,44 @@ fn cube3_named_flags_round_trip_beyond_4kb_and_ignore_room_index_shifts() {
     assert!(dec.is_room_visited("act2_room_319", 999));
     assert!(!dec.is_room_visited("never_visited", 999));
 }
+
+#[test]
+fn r00_ashton_intro_and_live_radio_barks_are_third_person_and_fire_once() {
+    let mut g = CubeGame::new(48_000, 0);
+    // Verify every Cube line in scripted_events and radio_barks is strictly third-person
+    for (k, lines) in &g.dialogue_bank.scripted_events {
+        for (spk, txt) in lines {
+            if *spk == Speaker::Cube {
+                assert!(
+                    !txt.contains(" I ") && !txt.starts_with("I ") && !txt.contains("I'm"),
+                    "scripted_events[{k}] Cube line must be third-person: {txt}"
+                );
+            }
+        }
+    }
+    for (k, (spk, txt)) in &g.dialogue_bank.radio_barks {
+        if *spk == Speaker::Cube {
+            assert!(
+                !txt.contains(" I ") && !txt.starts_with("I ") && !txt.contains("I'm"),
+                "radio_barks[{k}] Cube line must be third-person: {txt}"
+            );
+        }
+    }
+
+    // Starting a new game into R00 auto-triggers Ashton's intro once fade settles
+    g.restart(0, true);
+    g.world.menu.pending_r00_intro = true;
+    g.world.fx.fade_alpha = 0;
+    let _ = g.step_frame(InputState::default(), false, false);
+    assert!(g.world.dialogue.is_some(), "R00 New Game must auto-trigger Ashton intro!");
+    assert_ne!(g.world.progress.seen_flags & game::dialogue::SEEN_R00_INTRO, 0);
+    // Clearing dialogue must not re-trigger it
+    g.world.dialogue = None;
+    let _ = g.step_frame(InputState::default(), false, false);
+    assert!(g.world.dialogue.is_none(), "R00 intro must only fire once!");
+
+    // Non-blocking radio bark fires and does not pause gameplay
+    g.trigger_radio_bark("bell_combo_3", Some(23));
+    assert!(g.world.fx.radio_toast.is_some());
+    assert!(g.world.dialogue.is_none());
+}

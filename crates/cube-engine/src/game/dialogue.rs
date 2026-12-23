@@ -31,6 +31,8 @@ pub struct AshtonSceneOwned {
 #[derive(Debug, Clone, Default)]
 pub struct DialogueBank {
     pub events: BTreeMap<String, Vec<String>>,
+    pub scripted_events: BTreeMap<String, Vec<(Speaker, String)>>,
+    pub radio_barks: BTreeMap<String, (Speaker, String)>,
     pub tablets: Vec<TabletOverride>,
     pub ashton_scenes: Vec<AshtonSceneOwned>,
 }
@@ -126,15 +128,109 @@ impl DialogueBank {
             }
         }
 
+        if let Some(JsonValue::Object(se_obj)) = root.get("scripted_events") {
+            for (k, v) in se_obj {
+                if let Some(arr) = v.as_array() {
+                    let mut lines = Vec::new();
+                    for pair in arr {
+                        if let Some(p) = pair.as_array() {
+                            if p.len() >= 2 {
+                                if let (Some(spk), Some(txt)) = (p[0].as_str(), p[1].as_str()) {
+                                    let speaker = match spk {
+                                        "ashton" => Speaker::Ashton,
+                                        "tablet" => Speaker::Tablet,
+                                        _ => Speaker::Cube,
+                                    };
+                                    lines.push((speaker, txt.to_string()));
+                                }
+                            }
+                        }
+                    }
+                    if !lines.is_empty() {
+                        bank.scripted_events.insert(k.clone(), lines);
+                    }
+                }
+            }
+        }
+
+        if let Some(JsonValue::Object(rb_obj)) = root.get("radio_barks") {
+            for (k, v) in rb_obj {
+                if let Some(p) = v.as_array() {
+                    if p.len() >= 2 {
+                        if let (Some(spk), Some(txt)) = (p[0].as_str(), p[1].as_str()) {
+                            let speaker = match spk {
+                                "ashton" => Speaker::Ashton,
+                                "tablet" => Speaker::Tablet,
+                                _ => Speaker::Cube,
+                            };
+                            bank.radio_barks.insert(k.clone(), (speaker, txt.to_string()));
+                        }
+                    }
+                }
+            }
+        }
+
         Ok(bank)
     }
 
     pub fn entry_count(&self) -> usize {
-        self.events.len() + self.tablets.len() + self.ashton_scenes.len()
+        self.events.len()
+            + self.scripted_events.len()
+            + self.radio_barks.len()
+            + self.tablets.len()
+            + self.ashton_scenes.len()
     }
 }
 
+/// Bit in `seen_flags: u64` marking that the player has seen Ashton's `R00` intro + radio handoff.
+pub const SEEN_R00_INTRO: u64 = 1u64 << 16;
+
 impl CubeGame {
+    /// Auto-triggers Ashton's opening *Prank'd* warning & radio handoff the first time a real
+    /// New Game enters `R00` (after the fade-in clears).
+    pub(super) fn maybe_trigger_r00_intro(&mut self) {
+        if !self.world.menu.pending_r00_intro
+            || self.world.dialogue.is_some()
+            || self.world.mode != crate::types::Mode::Playing
+            || self.world.fx.fade_alpha > 40
+            || self.world.rooms[self.world.cur_room].key != "frost_causeway"
+            || (self.world.progress.seen_flags & SEEN_R00_INTRO) != 0
+        {
+            return;
+        }
+        self.world.menu.pending_r00_intro = false;
+        let Some(lines) = self.dialogue_bank.scripted_events.get("r00_ashton_intro").cloned() else {
+            return;
+        };
+        self.world.progress.seen_flags |= SEEN_R00_INTRO;
+        let borrowed: Vec<(Speaker, &str)> = lines.iter().map(|(s, t)| (*s, t.as_str())).collect();
+        self.start_scripted_dialogue(borrowed);
+        self.audio.trigger(Sfx::UiConfirm);
+    }
+
+    /// Shows a non-blocking bottom-corner radio toast while the player keeps moving.
+    pub(crate) fn trigger_radio_bark(&mut self, key: &str, once_flag_bit: Option<u8>) {
+        if let Some(bit) = once_flag_bit {
+            let Some(mask) = 1u64.checked_shl(bit as u32) else {
+                return;
+            };
+            if (self.world.progress.seen_flags & mask) != 0 {
+                return;
+            }
+            self.world.progress.seen_flags |= mask;
+        }
+        let Some((speaker, text)) = self.dialogue_bank.radio_barks.get(key).cloned() else {
+            return;
+        };
+        let max_timer = 230u16;
+        self.world.fx.radio_toast = Some(crate::types::RadioToast {
+            speaker,
+            text,
+            timer: max_timer,
+            max_timer,
+        });
+        self.audio.trigger(Sfx::UiMove);
+    }
     /// Hot-reload Act I dialogue scripts from `dialogue/act1.json`.
     pub fn load_dialogue_json(&mut self, json: &str) -> Result<usize, String> {
         let bank = DialogueBank::from_json(json)?;
