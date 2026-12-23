@@ -18,58 +18,81 @@ use crate::sprites::{draw_ash_husk, draw_ashton, draw_tarnished_bell, draw_the_c
 use crate::types::{InputDevice, Mode, SpikeFace};
 
 impl CubeGame {
-    /// Classic Mega Man 2-style 3-beat vertical climb synced to the intro track:
-    /// - `0:00 - 0:04` (0..240):   Brooding drone -> The First Kiln depths
-    /// - `0:04 - 0:12` (240..720): Shimmering bells -> The Ashen Belfry climb
-    /// - `0:12 - 0:22` (720..1320): Big drop -> Moonlit Summit reveal & Cube slam!
+    /// Snappy 6-cut Mega Man 2–style intro synced directly to `title_intro.mp3` (`0:00–0:22`):
+    /// - `0:00 - 0:02` (0..120):    The First Kiln depths
+    /// - `0:02 - 0:04` (120..240):  Soot Undercroft rising ash
+    /// - `0:04 - 0:08` (240..480):  Ashen Belfry vertical climb
+    /// - `0:08 - 0:12` (480..720):  Tarnished Bells close-up
+    /// - `0:12 - 0:17` (720..1020): Summit reveal & Cube slam on exact `0:12.0` drop!
+    /// - `0:17 - 0:22` (1020..1320): High Spire Overlook + Ashton silhouette -> `0:22.0` Title drop!
     pub(super) fn render_intro(&self, fb: &mut [u32]) {
         let t = self.world.menu.intro_tick as i32;
-        let (phase, local, beat_len) = if t < 240 {
-            (0, t, 240)
+        let (phase, local, beat_len) = if t < 120 {
+            (0, t, 120)
+        } else if t < 240 {
+            (1, t - 120, 120)
+        } else if t < 480 {
+            (2, t - 240, 240)
         } else if t < 720 {
-            (1, t - 240, 480)
+            (3, t - 480, 240)
+        } else if t < 1020 {
+            (4, t - 720, 300)
         } else {
-            (2, t - 720, 600)
-        };
-        // Smooth upward camera pan inside each beat
-        let pan_y = match phase {
-            0 => (240 - local) as f32 * 0.45,
-            1 => (480 - local) as f32 * 0.30,
-            _ => (180 - local).max(0) as f32 * 0.15,
+            (5, t - 1020, 300)
         };
         match phase {
             0 => {
-                // Beat 1: The First Kiln depths — warm crimson arch & rising embers
+                // Cut 1 (2s): The First Kiln depths — crimson arch & rising embers
+                let pan_y = (120 - local) as f32 * 0.55;
                 let b = floor_biome(4);
                 draw_biome_backdrop(fb, 7, b, RoomKind::Boss, self.world.tick, 0.0, pan_y, 0, 0);
-                for m in 0..26u32 {
+                for m in 0..28u32 {
                     let speed = 1 + (m % 2);
                     let my = SCREEN_H as i32 + 6 - (((self.world.tick * speed + m * 29) % (SCREEN_H as u32 + 12)) as i32);
                     let mx = ((m * 53 + 17) as i32 + ((self.world.tick as f32 * 0.07 + m as f32).sin() * 6.0) as i32)
                         .rem_euclid(SCREEN_W as i32);
-                    fill_circle_alpha(fb, mx, my, 1, 0xFF7B38, 125);
+                    fill_circle_alpha(fb, mx, my, 1, 0xFF7B38, 130);
                     put_px(fb, mx, my, 0xFFE58A);
                 }
             }
             1 => {
-                // Beat 2: The Ashen Belfry — plum lancet windows, godrays & swaying bell silhouettes
+                // Cut 2 (2s): Soot Undercroft — fast horizontal pan through glowing ash
+                let pan_x = local as f32 * 0.9;
+                let b = floor_biome(3);
+                draw_biome_backdrop(fb, 5, b, RoomKind::Combat, self.world.tick, pan_x, 0.0, 0, 0);
+                for m in 0..22u32 {
+                    let my = SCREEN_H as i32 + 6 - (((self.world.tick * 2 + m * 23) % (SCREEN_H as u32 + 12)) as i32);
+                    let mx = ((m * 43 + 9) as i32).rem_euclid(SCREEN_W as i32);
+                    put_px(fb, mx, my, 0xFFB07A);
+                }
+            }
+            2 => {
+                // Cut 3 (4s): Ashen Belfry vertical climb — lancet windows & godrays
+                let pan_y = (240 - local) as f32 * 0.45;
                 let b = floor_biome(2);
                 draw_biome_backdrop(fb, 1, b, RoomKind::Combat, self.world.tick, 0.0, pan_y, 0, 0);
-                let bell_y = (160 - local / 2).clamp(64, 160);
-                draw_tarnished_bell(fb, 118, bell_y, 13, 0, self.world.tick);
-                draw_tarnished_bell(fb, 362, bell_y + 18, 13, 0, self.world.tick + 19);
                 for m in 0..20u32 {
                     let my = ((self.world.tick / 2 + m * 31) % SCREEN_H as u32) as i32;
                     let mx = ((m * 47 + 19) as i32 + ((self.world.tick as f32 * 0.04 + m as f32).sin() * 8.0) as i32)
                         .rem_euclid(SCREEN_W as i32);
-                    fill_circle_alpha(fb, mx, my, 1, b.mote_color, 110);
+                    fill_circle_alpha(fb, mx, my, 1, b.mote_color, 115);
                 }
             }
-            _ => {
-                // Beat 3: Summit Reveal — starry moonlit Frost Threshold parapet + The Cube drop-in!
+            3 => {
+                // Cut 4 (4s): Tarnished Bells close-up rising rapidly toward the summit!
+                let pan_y = (240 - local) as f32 * 0.65;
+                let b = floor_biome(2);
+                draw_biome_backdrop(fb, 4, b, RoomKind::Combat, self.world.tick, local as f32 * 0.25, pan_y, 0, 0);
+                let bell_y = (166 - local / 3).clamp(62, 166);
+                draw_tarnished_bell(fb, 126, bell_y, 14, 0, self.world.tick);
+                draw_tarnished_bell(fb, 354, bell_y + 14, 14, 0, self.world.tick + 19);
+                draw_tarnished_bell(fb, 240, (bell_y - 26).max(46), 12, 0, self.world.tick + 9);
+            }
+            4 => {
+                // Cut 5 (5s): Summit Reveal — moonlit parapet + The Cube slams right on 0:12.0!
+                let pan_y = (120 - local).max(0) as f32 * 0.22;
                 let b = floor_biome(1);
                 draw_biome_backdrop(fb, 0, b, RoomKind::Start, self.world.tick, 0.0, pan_y, 0, 0);
-                // Falling snow
                 for m in 0..28u32 {
                     let speed = 1 + (m % 2);
                     let my = ((self.world.tick * speed + m * 29) % (SCREEN_H as u32 + 12)) as i32 - 6;
@@ -78,58 +101,66 @@ impl CubeGame {
                         - 8;
                     put_px(fb, mx, my, if m % 3 == 0 { 0xEAF8FF } else { 0x8CDFFF });
                 }
-                // Snowy stone summit parapet
                 fill_rect(fb, 0, 198, SCREEN_W as i32, 72, 0x110B1A);
                 fill_rect(fb, 0, 198, SCREEN_W as i32, 3, 0xE6F8FF);
                 fill_rect(fb, 0, 201, SCREEN_W as i32, 2, 0x5C4D7D);
-                // Drop-in slam right on the 0:12.0 drop (local == 0 -> t == 720)!
-                let (cy, on_g, squash, glint) = if local < 14 {
-                    let d = local;
-                    (198, true, -0.38 * (1.0 - d as f32 / 14.0), 10)
+                let squash = if local < 14 {
+                    -0.38 * (1.0 - local as f32 / 14.0)
                 } else {
-                    (198, true, 0.0, if (local / 24) % 2 == 0 { 8 } else { 0 })
+                    0.0
                 };
+                let glint = if local < 14 || (local / 22) % 2 == 0 { 10 } else { 0 };
                 if local < 26 {
                     let r = 10 + local * 3;
                     draw_ring(fb, 240, 196, r, 2, 0x9DEFFF, (235 - local * 9).max(0) as u32);
                 }
                 draw_the_cube(
-                    fb,
-                    240,
-                    cy,
-                    true,
-                    on_g,
-                    false,
-                    false,
-                    false,
-                    false,
-                    SpikeFace::Right,
-                    false,
-                    squash,
-                    glint,
-                    self.world.tick,
+                    fb, 240, 198, true, true, false, false, false, false,
+                    SpikeFace::Right, false, squash, glint, self.world.tick,
                 );
             }
+            _ => {
+                // Cut 6 (5s): High Spire Overlook — Clockwork Keep silhouette, Cube & Ashton standoff!
+                let pan_x = local as f32 * 0.25;
+                let b = floor_biome(5);
+                draw_biome_backdrop(fb, 9, b, RoomKind::Treasure, self.world.tick, pan_x, 0.0, 0, 0);
+                fill_rect(fb, 0, 198, SCREEN_W as i32, 72, 0x110B1A);
+                fill_rect(fb, 0, 198, SCREEN_W as i32, 3, 0xD8EAFF);
+                fill_rect(fb, 0, 201, SCREEN_W as i32, 2, 0x4E4A75);
+                draw_the_cube(
+                    fb, 168, 198, true, true, false, false, false, false,
+                    SpikeFace::Right, false, 0.0, if (local / 18) % 2 == 0 { 8 } else { 0 }, self.world.tick,
+                );
+                crate::sprites::draw_ashton(fb, 316, 198, false, self.world.tick);
+            }
         }
-        // Subtle letterbox bars & crisp cinematic caption band
+        // Crisp letterbox bars & dynamic caption band
         fill_rect(fb, 0, 0, SCREEN_W as i32, 24, 0x05030B);
         fill_rect(fb, 0, 218, SCREEN_W as i32, 52, 0x05030B);
         let caption = match phase {
-            0 => "The Three Kilns have reignited. Hot ash drifts skyward...",
-            1 => "No hero dared ascend the Ashen Belfry. Except one...",
-            _ => "...who thinks he is on a canceled prank show.",
+            0 => "The Three Kilns have reignited.",
+            1 => "Hot ash drifts skyward through the abbey...",
+            2 => "No hero dared ascend the Ashen Belfry.",
+            3 => "Except one...",
+            4 => "...who thinks he is on a canceled prank show.",
+            _ => "THE CUBE",
         };
-        let fade_in = (local * 14).min(255) as u32;
-        if fade_in > 40 {
-            let col = if phase == 2 { 0x9DEFFF } else { 0xE8C89B };
+        let col = match phase {
+            4 => 0x9DEFFF,
+            5 => 0xFFFFFF,
+            _ => 0xE8C89B,
+        };
+        if phase == 5 {
+            draw_gothic_header(fb, 240, 224, caption, col, 2, 2);
+        } else {
             draw_text_centered(fb, 240, 232, caption, col, 1);
         }
         draw_text_centered(fb, 240, 252, "Press any button to skip", 0x5E5A78, 1);
-        // Smooth short dip-to-black between beats
-        let edge_fade = if local < 14 {
-            ((14 - local) * 18).min(255) as u32
-        } else if local > beat_len - 14 {
-            ((local - (beat_len - 14)) * 18).min(255) as u32
+        // Snappy 6-frame edge cuts (no sluggish black holds!)
+        let edge_fade = if local < 6 {
+            ((6 - local) * 34).min(255) as u32
+        } else if local > beat_len - 6 {
+            ((local - (beat_len - 6)) * 34).min(255) as u32
         } else {
             0
         };
