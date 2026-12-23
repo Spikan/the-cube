@@ -71,6 +71,10 @@ impl InputDevice {
         }
     }
 
+    pub fn is_gamepad(self) -> bool {
+        matches!(self, Self::Xbox | Self::PlayStation)
+    }
+
     pub fn dash(self) -> &'static str {
         match self {
             Self::KeyboardMouse => "X",
@@ -170,8 +174,8 @@ impl InputDevice {
     pub fn tutorial_tap_hint(self) -> &'static str {
         match self {
             Self::KeyboardMouse => "Quick tap X or Left-Click to dash through enemies.",
-            Self::Xbox => "Quick tap B or RT to dash through enemies.",
-            Self::PlayStation => "Quick tap Circle or R2 to dash through enemies.",
+            Self::Xbox => "Quick tap the left face button or RT to dash.",
+            Self::PlayStation => "Quick tap the left face button or R2 to dash.",
             Self::Touch => "Swipe quickly on screen to dash through enemies.",
         }
     }
@@ -179,8 +183,8 @@ impl InputDevice {
     pub fn tutorial_hold_hint(self) -> &'static str {
         match self {
             Self::KeyboardMouse => "Hold X or Left-Click to slow time, aim, and release.",
-            Self::Xbox => "Hold B or RT to slow time, aim, and release.",
-            Self::PlayStation => "Hold Circle or R2 to slow time, aim, and release.",
+            Self::Xbox => "Hold the left face button or RT to aim & launch.",
+            Self::PlayStation => "Hold the left face button or R2 to aim & launch.",
             Self::Touch => "Drag on screen to slow time, aim, and release.",
         }
     }
@@ -330,6 +334,8 @@ pub struct Pickup {
     pub vx: f32,
     pub vy: f32,
     pub life: u16,
+    pub floating: bool,
+    pub pickup_delay: u8,
 }
 
 #[derive(Debug, Clone)]
@@ -370,6 +376,10 @@ pub struct PlayerState {
     pub on_ground: bool,
     pub coyote: u8,
     pub jump_buf: u8,
+    pub dash_buf: u8,
+    pub wall_coyote: u8,
+    pub last_wall: i8,
+    pub jump_launched: bool,
     pub hurt_timer: u8,
     pub hp: i32,
     pub soul_hp: i32,
@@ -397,6 +407,7 @@ pub struct PlayerState {
     pub shade_glint: u8,
     pub enemy_hit_cd: u8,
     pub wall_hit_cd: u8,
+    pub prism_cd: u8,
 }
 
 /// Persistent world progression flags, inventory & run stats.

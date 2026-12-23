@@ -215,8 +215,8 @@ pub fn draw_biome_backdrop(
                             draw_lancet(fb, x, 69 + sy_off, 10, 78, 0x324675, 165);
                             fill_rect(fb, x - 1, 68 + sy_off, 2, 78, 0x151126);
                         }
-                        draw_banner(fb, 148 + par_far, 42 + sy_off, 64, 0x3D234D, 0x8F7CA8, tick, room_id as u32);
-                        draw_banner(fb, 332 + par_far, 42 + sy_off, 64, 0x3D234D, 0x8F7CA8, tick, room_id as u32 + 3);
+                        draw_banner(fb, 148 + par_far, 36 + sy_off, 48, 0x3D234D, 0x8F7CA8, tick, room_id as u32);
+                        draw_banner(fb, 332 + par_far, 36 + sy_off, 48, 0x3D234D, 0x8F7CA8, tick, room_id as u32 + 3);
                     }
                     2 => {
                         // Asymmetric twin tall lancets + hanging plum banners & iron chain trusses

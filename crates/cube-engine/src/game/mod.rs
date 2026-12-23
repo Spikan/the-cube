@@ -1,11 +1,10 @@
 //! THE CUBE — Act I: The Ashen Belfry simulation core.
 //! Pure-collision physics & movement with ZERO legacy wizard code:
-//! - Hold `SLICK` (`L2 / Shift`): low-friction **Slick Mode** that preserves Dash, launch, and
-//!   ramp momentum across floors and arcs!
-//! - Quick-Tap `DASH / SLIDE` (`R2 / X`, `< 8f`): instant zero-slowdown **Ice Tackle** (`1 dmg`)
-//! - Hold `DASH / SLIDE` (`>= 8f`): `0.25x` Bullet-Time **360° Aimed Launch** (`2 dmg`, bank shots, 1
-//!   mid-air launch refreshed by ground, wall-cling, Tarnished Bells, and Censer Wisps!)
-//! - Hold `SPIKES` (`C / Q / Right-Click / L1`): single-face triangular **Frost Spikes** (`SpikeFace`)
+//! - Automatic slope momentum + hold `Down` to dive-pump (*Tiny Wings*-style) and glide!
+//! - Quick-Tap `DASH / SLIDE` (`Square / X / R1 / R2`): instant zero-slowdown **Ice Tackle** (`1 dmg`)
+//! - Hold `DASH / SLIDE` (`>= 8f`, once `aim_launch` is unlocked): `0.25x` Bullet-Time **360° Aimed Launch**
+//!   (`2 dmg`, bank shots, 1 mid-air launch refreshed by ground, wall-cling, Tarnished Bells, and Censer Wisps!)
+//! - Hold `SPIKES` (`C / Q / Right-Click / L1 / L2`): single-face triangular **Frost Spikes** (`SpikeFace`)
 //!   that cling to sheer walls/ceilings, shatter Iron-Rime Barriers, and pierce shields (`+2 dmg`).
 
 mod combat;
@@ -160,7 +159,7 @@ impl CubeGame {
         self.world.cam_y = self.world.cam_y.clamp(0.0, max_cy);
     }
 
-    pub(crate) fn enter_room(
+    pub fn enter_room(
         &mut self,
         room_idx: usize,
         sx: f32,
@@ -181,6 +180,13 @@ impl CubeGame {
         self.world.fx.shockwaves.clear();
         self.world.enemies.clear();
         self.world.player.clinging_wall = 0;
+        self.world.player.wall_coyote = 0;
+        self.world.player.last_wall = 0;
+        self.world.player.dash_buf = 0;
+        self.world.player.last_tap_dir = 0;
+        self.world.player.tap_window = 0;
+        self.world.player.jump_launched = false;
+        self.world.player.prism_cd = 0;
         self.world.player.hold_charge = 0;
         self.world.player.aiming = false;
         self.world.player.air_launches_left = self.max_air_launches();
@@ -192,20 +198,22 @@ impl CubeGame {
             self.world.cam_y = (sy - WORLD_H * 0.56).clamp(0.0, max_cy);
         }
 
-        // Spawn Yellow Circle sightline arcs over key slope jumps & kickers!
+        // Spawn Yellow Circle sightline arcs over key slope jumps, bells & Prism shafts!
         let coin_arc: &[(f32, f32)] = match self.world.rooms[room_idx].key {
             "frost_causeway" => &[
                 (516.0, 178.0), (548.0, 152.0), (582.0, 146.0), (616.0, 156.0), (648.0, 178.0),
             ],
             "silent_narthex" => &[
-                (296.0, 290.0), (324.0, 276.0), (352.0, 290.0),
+                (408.0, 276.0), (496.0, 228.0), (572.0, 232.0),
             ],
             "bell_rope_nave" => &[
-                (212.0, 286.0), (244.0, 260.0), (280.0, 254.0), (316.0, 268.0),
-                (712.0, 248.0), (712.0, 212.0), (712.0, 176.0), (712.0, 140.0),
+                (180.0, 290.0), (202.0, 264.0),
+                // Sightline lead-in & vertical trail through the framed dual-Prism vault (col 44)
+                (652.0, 280.0), (676.0, 280.0),
+                (712.0, 244.0), (712.0, 208.0), (712.0, 172.0), (712.0, 136.0),
             ],
             "soot_cistern" => &[
-                (492.0, 350.0), (456.0, 326.0), (420.0, 320.0), (384.0, 336.0),
+                (492.0, 356.0), (456.0, 332.0), (420.0, 326.0), (384.0, 342.0),
             ],
             _ => &[],
         };
@@ -217,6 +225,8 @@ impl CubeGame {
                 vx: 0.0,
                 vy: 0.0,
                 life: 36_000,
+                floating: true,
+                pickup_delay: 0,
             });
         }
 
@@ -238,7 +248,10 @@ impl CubeGame {
         let is_boss_live = room.kind == RoomKind::Boss && !boss_done;
         if is_boss_live {
             room.cleared = false;
-            self.world.fx.boss_drop_timer = 52;
+            self.world.fx.boss_drop_timer = 46;
+            // Frame the boss standing visibly in front of the kiln arch on room entry!
+            let max_cx = (room.w as f32 * TILE as f32 - WORLD_W).max(0.0);
+            self.world.cam_x = (496.0 - WORLD_W * 0.5).clamp(0.0, max_cx);
         } else {
             self.world.fx.boss_drop_timer = 0;
         }
@@ -255,11 +268,7 @@ impl CubeGame {
                 self.world.enemies.push(Enemy {
                     kind: sp.kind,
                     x: sp.x,
-                    y: if is_boss_live && sp.kind == EnemyKind::KilnWarden {
-                        -36.0
-                    } else {
-                        sp.y
-                    },
+                    y: sp.y,
                     vx: if ei % 2 == 0 { -0.65 } else { 0.65 },
                     vy: 0.0,
                     hp,
@@ -320,13 +329,41 @@ impl CubeGame {
     }
 
 
+    /// Select the active Genesis music track from room state, Cryo Font sanctuary presence, and boss state.
+    pub fn current_music_track(&self) -> crate::audio::MusicTrack {
+        use crate::audio::MusicTrack;
+        if matches!(
+            self.world.mode,
+            Mode::Title | Mode::ConfirmOverwrite | Mode::DashTutorial
+        ) {
+            return MusicTrack::FrostCauseway;
+        }
+        let room = &self.world.rooms[self.world.cur_room];
+        if self.room_boss_locked() || self.world.fx.boss_drop_timer > 0 {
+            return MusicTrack::KilnWarden;
+        }
+        if room.shrine.is_some() || (room.kind == RoomKind::Boss && room.cleared) {
+            return MusicTrack::CryoSanctuary;
+        }
+        MusicTrack::from_biome_and_boss(room.biome, false)
+    }
+
+    #[inline]
+    pub fn music_volume(&self) -> f32 {
+        self.audio.music_volume.clamp(0.0, 1.0)
+    }
+
+    #[inline]
+    pub fn sfx_volume(&self) -> f32 {
+        self.audio.sfx_volume.clamp(0.0, 1.0)
+    }
+
     pub fn step_frame(
         &mut self,
         input: InputState,
         slide_held: bool,
         spikes_held: bool,
     ) -> Vec<i16> {
-        let biome = self.world.rooms[self.world.cur_room].biome;
 
         if self.world.fx.fade_dir != 0 {
             self.world.fx.fade_alpha =
@@ -360,7 +397,8 @@ impl CubeGame {
             if tr.frame >= crate::render::TRANS_FRAMES {
                 self.transition = None;
             }
-            return self.audio.step_frame_stereo_floor(true, false, biome);
+            let track = self.current_music_track();
+            return self.audio.step_frame_stereo_track(true, track);
         }
 
         let b = input.buttons;
@@ -380,6 +418,8 @@ impl CubeGame {
         let slide_edge = slide_now && !self.world.input.prev_b;
         let up_edge = up_now && !self.world.input.prev_up;
         let down_edge = down_now && !self.world.input.prev_down;
+        let left_edge = left_now && !self.world.input.prev_left;
+        let right_edge = right_now && !self.world.input.prev_right;
         let pause_edge = pause_now && !self.world.input.prev_start;
         let map_edge = map_now && !self.world.input.prev_map;
         let cancel_edge = cancel_now && !self.world.input.prev_cancel;
@@ -397,10 +437,8 @@ impl CubeGame {
         self.world.input.prev_cancel = cancel_now;
         self.world.input.prev_escape = escape_now;
 
-        let in_boss = self.room_boss_locked();
-
         // Active dialogue box
-        if let Some(audio) = self.step_active_dialogue(jump_edge, pause_edge, slide_edge, in_boss, biome) {
+        if let Some(audio) = self.step_active_dialogue(jump_edge, pause_edge, slide_edge) {
             return audio;
         }
 
@@ -419,6 +457,8 @@ impl CubeGame {
         if let Some(audio) = self.step_menu_mode(menus::MenuFrameInput {
             up_edge,
             down_edge,
+            left_edge,
+            right_edge,
             jump_edge,
             slide_edge,
             pause_edge,
@@ -429,7 +469,6 @@ impl CubeGame {
             m_cancel,
             menu_ok,
             menu_back,
-            biome,
         }) {
             return audio;
         }
@@ -442,6 +481,8 @@ impl CubeGame {
         self.world.player.shade_glint = self.world.player.shade_glint.saturating_sub(1);
         self.world.player.enemy_hit_cd = self.world.player.enemy_hit_cd.saturating_sub(1);
         self.world.player.wall_hit_cd = self.world.player.wall_hit_cd.saturating_sub(1);
+        self.world.player.prism_cd = self.world.player.prism_cd.saturating_sub(1);
+        self.world.player.dash_buf = self.world.player.dash_buf.saturating_sub(1);
         self.world.player.tap_window = self.world.player.tap_window.saturating_sub(1);
         self.world.player.skid_timer = self.world.player.skid_timer.saturating_sub(1);
         self.world.player.squash *= 0.80;
@@ -465,32 +506,24 @@ impl CubeGame {
         if self.world.fx.hitstop > 0 {
             self.world.fx.hitstop -= 1;
             self.update_particles();
-            return self.audio.step_frame_stereo_floor(true, in_boss, biome);
+            let track = self.current_music_track();
+            return self.audio.step_frame_stereo_track(true, track);
         }
 
-        // Boss 1 (`The Kiln Warden`) drop-in + third-person Cube intro
+        // Boss 1 (`The Kiln Warden`) intro — already visible on the arena floor with camera framing!
         if self.world.fx.boss_drop_timer > 0 {
             self.world.fx.boss_drop_timer -= 1;
             let floor_y = (self.world.rooms[self.world.cur_room].h as i32 - 2) as f32 * 16.0;
-            let mut slammed = None;
-            if let Some(boss) = self
-                .world
-                .enemies
-                .iter_mut()
-                .find(|e| e.kind == EnemyKind::KilnWarden)
-            {
-                if boss.y < floor_y {
-                    boss.y = (boss.y + 9.0).min(floor_y);
-                    if boss.y >= floor_y {
-                        slammed = Some(boss.x);
-                    }
+            if let Some(boss) = self.world.enemies.iter().find(|e| e.kind == EnemyKind::KilnWarden) {
+                let max_cx = (self.world.rooms[self.world.cur_room].w as f32 * TILE as f32 - WORLD_W).max(0.0);
+                let target_cx = (boss.x - WORLD_W * 0.5).clamp(0.0, max_cx);
+                self.world.cam_x += (target_cx - self.world.cam_x) * 0.14;
+                if self.world.fx.boss_drop_timer == 26 {
+                    self.world.fx.shake = 8;
+                    self.world.fx.shockwaves.push((boss.x, floor_y - 4.0, 18, 0xFF8838));
+                    self.spawn_burst(boss.x, floor_y - 2.0, 0xFFB07A, 18);
+                    self.audio.trigger(Sfx::Shatter);
                 }
-            }
-            if let Some(bx) = slammed {
-                self.world.fx.shake = 10;
-                self.world.fx.shockwaves.push((bx, floor_y - 4.0, 18, 0xFF8838));
-                self.spawn_burst(bx, floor_y - 2.0, 0xFFB07A, 20);
-                self.audio.trigger(Sfx::Shatter);
             }
             if self.world.fx.boss_drop_timer == 0 && (self.world.progress.seen_flags & (1 << 11)) == 0 {
                 self.world.progress.seen_flags |= 1 << 11;
@@ -503,7 +536,9 @@ impl CubeGame {
                     ],
                 );
             }
-            return self.audio.step_frame_stereo_floor(true, true, biome);
+            return self
+                .audio
+                .step_frame_stereo_track(true, crate::audio::MusicTrack::KilnWarden);
         }
 
         if self.world.player.hurt_timer > 0 {
@@ -514,13 +549,38 @@ impl CubeGame {
         }
         if self.world.player.on_ground {
             self.world.player.coyote = 7;
+            self.world.player.wall_coyote = 0;
             self.world.player.air_launches_left = self.max_air_launches();
         } else if self.world.player.clinging_wall != 0 {
+            self.world.player.wall_coyote = 6;
+            self.world.player.last_wall = self.world.player.clinging_wall;
             self.world.player.air_launches_left = self.max_air_launches();
-        } else if self.world.player.coyote > 0 {
-            self.world.player.coyote -= 1;
+        } else {
+            if self.world.player.coyote > 0 {
+                self.world.player.coyote -= 1;
+            }
+            if self.world.player.wall_coyote > 0 {
+                self.world.player.wall_coyote -= 1;
+            }
         }
-        if jump_edge {
+        let block_down_drop = self.is_door_gated_closed(self.world.cur_room, DoorSide::Down);
+        let on_plat = self.is_standing_on_platform();
+        let down_jump_drop = on_plat && down_now && jump_edge && !block_down_drop;
+        let calm_down_drop = on_plat
+            && down_edge
+            && !self.world.player.skating
+            && self.world.player.vx.abs() < 1.2
+            && self.world.player.slide_timer == 0
+            && !block_down_drop;
+        let drop_through = down_jump_drop || calm_down_drop;
+        if drop_through {
+            // Instant crisp platform drop (clears the 4px snap band without catching a held Down dive!).
+            self.world.player.py += 5.0;
+            self.world.player.vy = self.world.player.vy.max(1.2);
+            self.world.player.on_ground = false;
+            self.world.player.coyote = 0;
+            self.world.player.jump_buf = 0;
+        } else if jump_edge {
             self.world.player.jump_buf = 8;
         } else if self.world.player.jump_buf > 0 {
             self.world.player.jump_buf -= 1;
@@ -530,7 +590,7 @@ impl CubeGame {
             self.world.progress.seen_flags |= 1 << 12;
         }
 
-        self.step_slick_mode(down_now);
+        self.step_slick_mode(left_now, right_now, down_now);
 
         // --- SINGLE-FACE TRIANGULAR FROST SPIKES ---
         self.step_spikes_and_aim(
@@ -546,7 +606,15 @@ impl CubeGame {
 
         let slow_step = !self.world.player.aiming || (self.world.tick % 4) == 0;
 
-        self.step_horizontal_and_jump(left_now, right_now, down_now, jump_now, slow_step);
+        self.step_horizontal_and_jump(
+            left_now,
+            right_now,
+            left_edge,
+            right_edge,
+            down_now,
+            jump_now,
+            slow_step,
+        );
 
         // --- Move + Collisions ---
         if slow_step && self.world.player.clinging_wall == 0 {
@@ -558,10 +626,9 @@ impl CubeGame {
             self.world.player.on_ground = false;
             // Reflect off 45-degree Ice Prisms & launch off Ice Kickers BEFORE wall/ceiling collision!
             if !self.check_prism_reflect() && !self.check_ice_kicker() {
-                self.resolve_x();
-                let block_down_drop = self.is_door_gated_closed(self.world.cur_room, DoorSide::Down);
-                self.resolve_y(prev_y, down_now && !block_down_drop);
-                let slope_tile = self.resolve_slope(was_ground);
+                self.resolve_x(prev_y);
+                self.resolve_y(prev_y, drop_through);
+                let slope_tile = self.resolve_slope(was_ground, left_now, right_now, down_now);
                 let target_angle = match slope_tile {
                     Some(RoomTile::SlopeUpLeft) => std::f32::consts::FRAC_PI_4,
                     Some(RoomTile::SlopeUpRight) => -std::f32::consts::FRAC_PI_4,
@@ -588,9 +655,9 @@ impl CubeGame {
             }
         }
 
-        // Act I memory trigger: The Cube remembers 360° Aimed Launch near the end of R01!
+        // Act I memory trigger: The Cube remembers 360° Aimed Launch atop the central altar dais of R01!
         if self.world.rooms[self.world.cur_room].key == "silent_narthex"
-            && self.world.player.px >= 600.0
+            && self.world.player.px >= 360.0
             && !self.has_power("aim_launch")
             && self.world.dialogue.is_none()
         {
@@ -660,7 +727,8 @@ impl CubeGame {
 
         self.check_room_clear_and_boss_unlock();
 
-        self.audio.step_frame_stereo_floor(true, in_boss, biome)
+        let track = self.current_music_track();
+        self.audio.step_frame_stereo_track(true, track)
     }
 
 
@@ -712,6 +780,13 @@ impl CubeGame {
         self.world.player.hold_charge = 0;
         self.world.player.skating = false;
         self.world.player.clinging_wall = 0;
+        self.world.player.wall_coyote = 0;
+        self.world.player.last_wall = 0;
+        self.world.player.dash_buf = 0;
+        self.world.player.last_tap_dir = 0;
+        self.world.player.tap_window = 0;
+        self.world.player.jump_launched = false;
+        self.world.player.prism_cd = 0;
         self.world.player.on_ground = true;
         self.world.player.air_launches_left = self.max_air_launches();
         self.world.player.hurt_timer = 60;

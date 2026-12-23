@@ -8,9 +8,10 @@ mod hud;
 mod map;
 mod menus;
 
+#[cfg(debug_assertions)]
+use crate::font::stroke_rect;
 use crate::font::{
-    draw_text_centered, draw_text_shadow, fill_rect, fill_rect_alpha, put_px, stroke_rect,
-    SCREEN_H, SCREEN_W,
+    draw_text_centered, draw_text_shadow, fill_rect, fill_rect_alpha, put_px, SCREEN_H, SCREEN_W,
 };
 use crate::game::CubeGame;
 use crate::gfx::{
@@ -77,22 +78,22 @@ impl CubeGame {
         match door.side {
             DoorSide::Left => {
                 let y = door.pos as i32 * TILE + oy;
-                fill_rect(fb, ox, y - 4, 18, 72, INK);
-                fill_rect(fb, ox, y - 2, 16, 68, frame_c);
+                fill_rect(fb, ox, y - 4, 18, 70, INK);
+                fill_rect(fb, ox, y - 2, 16, 66, frame_c);
                 if truly_open {
                     radial_glow(fb, ox + 10, y + 32, 24, accent_c, 34);
-                    fill_rect(fb, ox, y + 2, 12, 60, 0x07040C);
-                    fill_rect(fb, ox + 12, y + 2, 2, 60, accent_c);
+                    fill_rect(fb, ox, y + 2, 12, 62, 0x07040C);
+                    fill_rect(fb, ox + 12, y + 2, 2, 62, accent_c);
                     draw_text_shadow(fb, ox + 18, y + 26, "<", glow_c, 1);
                 } else if gated_closed {
-                    fill_rect(fb, ox + 2, y + 2, 14, 60, 0x0B0912);
-                    for by in (y + 6..y + 58).step_by(10) {
+                    fill_rect(fb, ox + 2, y + 2, 14, 62, 0x0B0912);
+                    for by in (y + 6..y + 60).step_by(10) {
                         fill_rect(fb, ox + 3, by, 14, 3, 0x4E5368);
                     }
-                    fill_rect(fb, ox + 13, y + 2, 4, 60, 0x6E758F);
+                    fill_rect(fb, ox + 13, y + 2, 4, 62, 0x6E758F);
                     fill_circle(fb, ox + 15, y + 32, 3, 0xD94E4E);
                 } else {
-                    fill_rect(fb, ox + 4, y + 2, 8, 60, accent_c);
+                    fill_rect(fb, ox + 4, y + 2, 8, 62, accent_c);
                 }
                 if matches!(dest_kind, RoomKind::Boss | RoomKind::Treasure) {
                     draw_door_emblem(fb, ox + 20, y - 10, dest_kind, glow_c);
@@ -101,22 +102,23 @@ impl CubeGame {
             DoorSide::Right => {
                 let x = room.w as i32 * TILE - 18 + ox;
                 let y = door.pos as i32 * TILE + oy;
-                fill_rect(fb, x, y - 4, 18, 72, INK);
-                fill_rect(fb, x + 2, y - 2, 16, 68, frame_c);
+                fill_rect(fb, x, y - 4, 18, 70, INK);
+                fill_rect(fb, x + 2, y - 2, 16, 66, frame_c);
                 if truly_open {
                     radial_glow(fb, x + 8, y + 32, 24, accent_c, 34);
-                    fill_rect(fb, x + 6, y + 2, 12, 60, 0x07040C);
-                    fill_rect(fb, x + 4, y + 2, 2, 60, accent_c);
+                    fill_rect(fb, x + 6, y + 2, 12, 62, 0x07040C);
+                    fill_rect(fb, x + 4, y + 2, 2, 62, 0x07040C);
+                    fill_rect(fb, x + 4, y + 2, 2, 62, accent_c);
                     draw_text_shadow(fb, x - 6, y + 26, ">", glow_c, 1);
                 } else if gated_closed {
-                    fill_rect(fb, x + 2, y + 2, 14, 60, 0x0B0912);
-                    for by in (y + 6..y + 58).step_by(10) {
+                    fill_rect(fb, x + 2, y + 2, 14, 62, 0x0B0912);
+                    for by in (y + 6..y + 60).step_by(10) {
                         fill_rect(fb, x + 1, by, 14, 3, 0x4E5368);
                     }
-                    fill_rect(fb, x + 1, y + 2, 4, 60, 0x6E758F);
+                    fill_rect(fb, x + 1, y + 2, 4, 62, 0x6E758F);
                     fill_circle(fb, x + 3, y + 32, 3, 0xD94E4E);
                 } else {
-                    fill_rect(fb, x + 6, y + 2, 8, 60, accent_c);
+                    fill_rect(fb, x + 6, y + 2, 8, 62, accent_c);
                 }
                 if matches!(dest_kind, RoomKind::Boss | RoomKind::Treasure) {
                     draw_door_emblem(fb, x - 2, y - 10, dest_kind, glow_c);
@@ -347,20 +349,75 @@ impl CubeGame {
                 };
                 draw_text_centered(fb, 88 + ox, 108 + oy, msg, 0x9DEFFF, 1);
             } else if (self.world.progress.seen_flags & (1 << 13)) == 0 {
-                let msg = format!("[{}] Jump", dev.jump_wide());
-                draw_text_centered(fb, 408 + ox, 188 + oy, &msg, 0x9DEFFF, 1);
+                if dev.is_gamepad() {
+                    hud::draw_glyph_row_centered(
+                        fb,
+                        408 + ox,
+                        187 + oy,
+                        &[
+                            hud::GlyphPart::Btn(hud::FaceBtn::South, 0x7CF3FF),
+                            hud::GlyphPart::Gap(4),
+                            hud::GlyphPart::Text("Jump"),
+                        ],
+                        0x9DEFFF,
+                        self.world.tick,
+                    );
+                } else {
+                    let msg = format!("[{}] Jump", dev.jump_wide());
+                    draw_text_centered(fb, 408 + ox, 188 + oy, &msg, 0x9DEFFF, 1);
+                }
             }
         } else if room.id == 1
             && (self.world.progress.seen_flags & (1 << 14)) == 0
             && self.world.player.px > 210.0
             && self.world.dialogue.is_none()
         {
-            let msg = if self.has_power("aim_launch") {
-                format!("Tap [{}] Tackle   Hold [{}] Aim", dev.dash(), dev.dash())
+            if dev.is_gamepad() {
+                if self.has_power("aim_launch") {
+                    hud::draw_glyph_row_centered(
+                        fb,
+                        260 + ox,
+                        177 + oy,
+                        &[
+                            hud::GlyphPart::Text("Tap"),
+                            hud::GlyphPart::Gap(3),
+                            hud::GlyphPart::Btn(hud::FaceBtn::West, 0xFFE27A),
+                            hud::GlyphPart::Gap(3),
+                            hud::GlyphPart::Text("Tackle"),
+                            hud::GlyphPart::Gap(10),
+                            hud::GlyphPart::Text("Hold"),
+                            hud::GlyphPart::Gap(3),
+                            hud::GlyphPart::Btn(hud::FaceBtn::West, 0x7CF3FF),
+                            hud::GlyphPart::Gap(3),
+                            hud::GlyphPart::Text("Aim"),
+                        ],
+                        0xFFE27A,
+                        self.world.tick,
+                    );
+                } else {
+                    hud::draw_glyph_row_centered(
+                        fb,
+                        260 + ox,
+                        177 + oy,
+                        &[
+                            hud::GlyphPart::Text("Tap"),
+                            hud::GlyphPart::Gap(3),
+                            hud::GlyphPart::Btn(hud::FaceBtn::West, 0xFFE27A),
+                            hud::GlyphPart::Gap(3),
+                            hud::GlyphPart::Text("Tackle"),
+                        ],
+                        0xFFE27A,
+                        self.world.tick,
+                    );
+                }
             } else {
-                format!("Tap [{}] Tackle", dev.dash())
-            };
-            draw_text_centered(fb, 260 + ox, 178 + oy, &msg, 0xFFE27A, 1);
+                let msg = if self.has_power("aim_launch") {
+                    format!("Tap [{}] Tackle   Hold [{}] Aim", dev.dash(), dev.dash())
+                } else {
+                    format!("Tap [{}] Tackle", dev.dash())
+                };
+                draw_text_centered(fb, 260 + ox, 178 + oy, &msg, 0xFFE27A, 1);
+            }
         }
 
         for b in &room.bumpers {
@@ -368,7 +425,37 @@ impl CubeGame {
         }
         for bar in &room.barriers {
             if !bar.broken {
-                draw_rime_barrier(fb, bar.x as i32 + ox, bar.y as i32 + oy, bar.w as i32, bar.h as i32, bar.shake, self.world.tick);
+                let bx = bar.x as i32 + ox;
+                let by = bar.y as i32 + oy;
+                draw_rime_barrier(fb, bx, by, bar.w as i32, bar.h as i32, bar.shake, self.world.tick);
+                let dist_x = (self.world.player.px - bar.x).abs();
+                let in_y = self.world.player.py > bar.y - bar.h - 24.0
+                    && self.world.player.py < bar.y + 24.0;
+                if dist_x < 78.0 && in_y && self.world.dialogue.is_none() {
+                    let py_lbl = (bar.y - bar.h * 0.5).round() as i32 + oy - 22;
+                    let side_x = if self.world.player.px < bar.x { bx - 44 } else { bx + 44 };
+                    if self.world.progress.spikes_unlocked {
+                        if dev.is_gamepad() {
+                            hud::draw_glyph_row_centered(
+                                fb,
+                                side_x,
+                                py_lbl,
+                                &[
+                                    hud::GlyphPart::Btn(hud::FaceBtn::North, 0xFFD23F),
+                                    hud::GlyphPart::Gap(4),
+                                    hud::GlyphPart::Text("Spikes"),
+                                ],
+                                0x9DEFFF,
+                                self.world.tick,
+                            );
+                        } else {
+                            let hint = format!("Hold {}: Break", dev.spikes());
+                            draw_text_centered(fb, side_x, py_lbl, &hint, 0xFFD23F, 1);
+                        }
+                    } else {
+                        draw_text_centered(fb, side_x, py_lbl, "Needs Frost Spikes", 0x9DEFFF, 1);
+                    }
+                }
             }
         }
 
@@ -408,8 +495,13 @@ impl CubeGame {
             fill_rect_alpha(fb, ax as i32 - 9 + ox, ay as i32 - 22 + oy, 18, 20, col, life as u32 * 17);
         }
         for pk in &self.world.pickups {
+            let bob = if pk.floating {
+                ((self.world.tick as f32 * 0.1 + pk.x * 0.08).sin() * 2.0).round() as i32
+            } else {
+                0
+            };
             let x = pk.x as i32 + ox;
-            let y = pk.y as i32 - 5 + oy;
+            let y = pk.y as i32 - 5 + oy + bob;
             match pk.kind {
                 crate::types::PickupKind::Coin => {
                     radial_glow(fb, x, y, 8, 0xFFD23F, 44);

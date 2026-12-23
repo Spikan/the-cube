@@ -75,9 +75,9 @@ fn main() {
             let (sx, sy) = g.world.rooms[idx]
                 .shrine
                 .unwrap_or(((g.world.rooms[idx].w as f32) * 8.0, (g.world.rooms[idx].h as f32 - 3.0) * 16.0));
-            g.world.cur_room = idx;
-            g.world.player.px = sx;
-            g.world.player.py = sy;
+            g.enter_room(idx, sx, sy, None);
+            g.world.fx.room_toast = 0;
+            g.world.fx.biome_card = None;
             if let Some(cx) = cam_x {
                 g.world.cam_x = cx;
             }

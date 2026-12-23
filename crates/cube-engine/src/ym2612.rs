@@ -633,3 +633,39 @@ pub const PATCH_SOFT_WOOD: YmPatch = YmPatch {
         OpPatch { mul: 1, dt: 0, tl: 26, ar: 31, d1r: 18, sl: 7, d2r: 12, rr: 12 },
     ],
 };
+
+/// Bright, glassy YM2612 crystal synth lead (Sonic 3 Ice Cap / Streets of Rage swagger!).
+pub const PATCH_ICY_LEAD: YmPatch = YmPatch {
+    alg: 4,
+    fb: 4,
+    ops: [
+        OpPatch { mul: 1, dt: -2, tl: 20, ar: 28, d1r: 10, sl: 3, d2r: 2, rr: 7 },
+        OpPatch { mul: 1, dt: 1,  tl: 8,  ar: 28, d1r: 8,  sl: 2, d2r: 2, rr: 7 },
+        OpPatch { mul: 3, dt: 2,  tl: 26, ar: 29, d1r: 14, sl: 6, d2r: 4, rr: 8 },
+        OpPatch { mul: 2, dt: -2, tl: 13, ar: 28, d1r: 9,  sl: 3, d2r: 3, rr: 7 },
+    ],
+};
+
+/// Shimmering DX7 / Genesis FM Crystal Rhodes electric piano (chord stabs & Cryo Font oasis!).
+pub const PATCH_ICE_EP: YmPatch = YmPatch {
+    alg: 4,
+    fb: 2,
+    ops: [
+        OpPatch { mul: 4, dt: 1,  tl: 27, ar: 30, d1r: 19, sl: 9, d2r: 9, rr: 9 },
+        OpPatch { mul: 1, dt: -1, tl: 10, ar: 29, d1r: 11, sl: 4, d2r: 4, rr: 8 },
+        OpPatch { mul: 2, dt: -2, tl: 29, ar: 29, d1r: 15, sl: 7, d2r: 6, rr: 8 },
+        OpPatch { mul: 1, dt: 2,  tl: 12, ar: 29, d1r: 11, sl: 4, d2r: 4, rr: 8 },
+    ],
+};
+
+/// Crisp metallic 16-bit FM hi-hat / shaker body paired with filtered PSG noise.
+pub const PATCH_FM_HAT: YmPatch = YmPatch {
+    alg: 4,
+    fb: 6,
+    ops: [
+        OpPatch { mul: 5, dt: 3,  tl: 20, ar: 31, d1r: 24, sl: 11, d2r: 18, rr: 13 },
+        OpPatch { mul: 3, dt: -3, tl: 18, ar: 31, d1r: 22, sl: 10, d2r: 16, rr: 13 },
+        OpPatch { mul: 7, dt: 2,  tl: 22, ar: 31, d1r: 25, sl: 11, d2r: 18, rr: 13 },
+        OpPatch { mul: 4, dt: -2, tl: 18, ar: 31, d1r: 22, sl: 10, d2r: 16, rr: 13 },
+    ],
+};

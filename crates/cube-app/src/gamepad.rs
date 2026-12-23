@@ -108,11 +108,11 @@ impl GamepadManager {
                     gp_btns |= btn::JUMP;
                 }
                 if gp.is_pressed(Button::West) {
-                    gp_btns |= btn::SLICK;
+                    gp_btns |= btn::SLIDE;
+                    gp_slide = true;
                 }
                 if gp.is_pressed(Button::East) {
-                    gp_btns |= btn::CANCEL | btn::SLIDE;
-                    gp_slide = true;
+                    gp_btns |= btn::CANCEL;
                 }
                 if gp.is_pressed(Button::RightTrigger) || gp.is_pressed(Button::RightTrigger2) {
                     gp_btns |= btn::SLIDE;

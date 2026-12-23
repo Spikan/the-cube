@@ -4,6 +4,7 @@
 *.log
 web/*.wasm
 web/sfx/
+web/music/
 *_save.txt
 soundfonts/*.sf2
 *.zip

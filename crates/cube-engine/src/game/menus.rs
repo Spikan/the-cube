@@ -8,6 +8,8 @@ use super::CubeGame;
 pub(super) struct MenuFrameInput {
     pub up_edge: bool,
     pub down_edge: bool,
+    pub left_edge: bool,
+    pub right_edge: bool,
     pub jump_edge: bool,
     pub slide_edge: bool,
     pub pause_edge: bool,
@@ -18,7 +20,6 @@ pub(super) struct MenuFrameInput {
     pub m_cancel: bool,
     pub menu_ok: bool,
     pub menu_back: bool,
-    pub biome: u32,
 }
 
 impl CubeGame {
@@ -63,9 +64,9 @@ impl CubeGame {
             }
             Mode::PauseMenu if !self.world.menu.show_controls => {
                 if (134.0..=346.0).contains(&sx) {
-                    for i in 0..7u8 {
-                        let y = 88.0 + i as f32 * 17.0;
-                        if sy >= y - 4.0 && sy <= y + 12.0 {
+                    for i in 0..8u8 {
+                        let y = 84.0 + i as f32 * 16.0;
+                        if sy >= y - 4.0 && sy <= y + 11.0 {
                             if self.world.menu.pause_cursor != i {
                                 self.world.menu.pause_cursor = i;
                                 self.audio.trigger(Sfx::UiMove);
@@ -118,9 +119,9 @@ impl CubeGame {
                 if self.world.menu.show_controls {
                     self.world.menu.pending_menu_cancel = true;
                 } else if (134.0..=346.0).contains(&sx) {
-                    for i in 0..7u8 {
-                        let y = 88.0 + i as f32 * 17.0;
-                        if sy >= y - 4.0 && sy <= y + 12.0 {
+                    for i in 0..8u8 {
+                        let y = 84.0 + i as f32 * 16.0;
+                        if sy >= y - 4.0 && sy <= y + 11.0 {
                             self.world.menu.pause_cursor = i;
                             self.world.menu.pending_menu_confirm = true;
                             break;
@@ -141,8 +142,6 @@ impl CubeGame {
         jump_edge: bool,
         pause_edge: bool,
         slide_edge: bool,
-        in_boss: bool,
-        biome: u32,
     ) -> Option<Vec<i16>> {
         if let Some(ref mut dlg) = self.world.dialogue {
             self.world.tick = self.world.tick.wrapping_add(1);
@@ -176,7 +175,8 @@ impl CubeGame {
                     self.audio.trigger(Sfx::UiConfirm);
                 }
             }
-            return Some(self.audio.step_frame_stereo_floor(true, in_boss, biome));
+            let track = self.current_music_track();
+            return Some(self.audio.step_frame_stereo_track(true, track));
         }
         None
     }
@@ -185,6 +185,8 @@ impl CubeGame {
         let MenuFrameInput {
             up_edge,
             down_edge,
+            left_edge,
+            right_edge,
             jump_edge,
             slide_edge,
             pause_edge,
@@ -195,7 +197,6 @@ impl CubeGame {
             m_cancel,
             menu_ok,
             menu_back,
-            biome,
         } = inp;
         match self.world.mode {
             Mode::Title => {
@@ -215,7 +216,8 @@ impl CubeGame {
                         self.world.menu.show_controls = false;
                         self.audio.trigger(Sfx::UiCancel);
                     }
-                    return Some(self.audio.step_frame_stereo_floor(true, false, 1));
+                    let track = self.current_music_track();
+                    return Some(self.audio.step_frame_stereo_track(true, track));
                 }
                 let item_count = if self.meta.has_save { 4u8 } else { 3u8 };
                 if self.world.menu.title_cursor >= item_count {
@@ -261,7 +263,8 @@ impl CubeGame {
                         }
                     }
                 }
-                return Some(self.audio.step_frame_stereo_floor(true, false, 1));
+                let track = self.current_music_track();
+                return Some(self.audio.step_frame_stereo_track(true, track));
             }
             Mode::DashTutorial => {
                 self.world.tick = self.world.tick.wrapping_add(1);
@@ -276,7 +279,8 @@ impl CubeGame {
                 } else if self.world.menu.tutorial_tick >= 540 {
                     self.world.menu.tutorial_tick = 0; // loop smoothly until player skips/begins
                 }
-                return Some(self.audio.step_frame_stereo_floor(true, false, 1));
+                let track = self.current_music_track();
+                return Some(self.audio.step_frame_stereo_track(true, track));
             }
             Mode::ConfirmOverwrite => {
                 self.world.tick = self.world.tick.wrapping_add(1);
@@ -296,7 +300,8 @@ impl CubeGame {
                         self.audio.trigger(Sfx::UiCancel);
                     }
                 }
-                return Some(self.audio.step_frame_stereo_floor(true, false, 1));
+                let track = self.current_music_track();
+                return Some(self.audio.step_frame_stereo_track(true, track));
             }
             Mode::PauseMenu => {
                 self.world.tick = self.world.tick.wrapping_add(1);
@@ -305,9 +310,15 @@ impl CubeGame {
                         self.world.menu.show_controls = false;
                         self.audio.trigger(Sfx::UiCancel);
                     }
-                    return Some(self.audio.step_frame_stereo_floor(false, false, biome));
+                    let track = self.current_music_track();
+                    return Some(self.audio.step_frame_stereo_track(false, track));
                 }
-                const N: u8 = 7;
+                const N: u8 = 8;
+                let adjust_step = |cur_f: f32, delta: i32| -> (f32, u8) {
+                    let cur_i = ((cur_f * 10.0).round() as i32).clamp(0, 10);
+                    let next_i = (cur_i + delta).clamp(0, 10) as u8;
+                    (next_i as f32 / 10.0, next_i)
+                };
                 if menu_back {
                     self.world.mode = Mode::Playing;
                     self.audio.trigger(Sfx::UiCancel);
@@ -320,15 +331,57 @@ impl CubeGame {
                 } else if down_edge {
                     self.world.menu.pause_cursor = (self.world.menu.pause_cursor + 1) % N;
                     self.audio.trigger(Sfx::UiMove);
+                } else if (left_edge || right_edge) && self.world.menu.pause_cursor == 4 {
+                    let delta = if right_edge { 1 } else { -1 };
+                    let (v, s) = adjust_step(self.audio.music_volume, delta);
+                    self.audio.music_volume = v;
+                    self.audio.music_enabled = s > 0;
+                    self.meta.music_vol = s;
+                    self.meta_dirty = true;
+                    self.audio.trigger(Sfx::UiMove);
+                } else if (left_edge || right_edge) && self.world.menu.pause_cursor == 5 {
+                    let delta = if right_edge { 1 } else { -1 };
+                    let (v, s) = adjust_step(self.audio.sfx_volume, delta);
+                    self.audio.sfx_volume = v;
+                    self.meta.sfx_vol = s;
+                    self.meta_dirty = true;
+                    self.audio.trigger(Sfx::UiMove);
                 } else if menu_ok {
-                    self.audio.trigger(Sfx::UiConfirm);
                     match self.world.menu.pause_cursor {
-                        0 => self.world.mode = Mode::Playing,
-                        1 => self.world.mode = Mode::Paused,
-                        2 => self.world.mode = Mode::StatsView,
-                        3 => self.world.menu.show_controls = true,
-                        4 => self.audio.music_enabled = !self.audio.music_enabled,
+                        0 => {
+                            self.world.mode = Mode::Playing;
+                            self.audio.trigger(Sfx::UiConfirm);
+                        }
+                        1 => {
+                            self.world.mode = Mode::Paused;
+                            self.audio.trigger(Sfx::UiConfirm);
+                        }
+                        2 => {
+                            self.world.mode = Mode::StatsView;
+                            self.audio.trigger(Sfx::UiConfirm);
+                        }
+                        3 => {
+                            self.world.menu.show_controls = true;
+                            self.audio.trigger(Sfx::UiConfirm);
+                        }
+                        4 => {
+                            let cur_i = ((self.audio.music_volume * 10.0).round() as i32).clamp(0, 10);
+                            let next_i = ((cur_i + 1) % 11) as u8;
+                            self.audio.music_volume = next_i as f32 / 10.0;
+                            self.audio.music_enabled = next_i > 0;
+                            self.meta.music_vol = next_i;
+                            self.meta_dirty = true;
+                            self.audio.trigger(Sfx::UiMove);
+                        }
                         5 => {
+                            let cur_i = ((self.audio.sfx_volume * 10.0).round() as i32).clamp(0, 10);
+                            let next_i = ((cur_i + 1) % 11) as u8;
+                            self.audio.sfx_volume = next_i as f32 / 10.0;
+                            self.meta.sfx_vol = next_i;
+                            self.meta_dirty = true;
+                            self.audio.trigger(Sfx::UiMove);
+                        }
+                        6 => {
                             let sh = self.world.progress.shrine_room;
                             let (sx, sy) = Self::shrine_spawn_in(&self.world.rooms, sh);
                             self.world.mode = Mode::Playing;
@@ -346,6 +399,7 @@ impl CubeGame {
                             self.reset_regular_enemies_on_rest();
                             self.sync_save();
                             self.enter_room(sh, sx, sy, None);
+                            self.audio.trigger(Sfx::UiConfirm);
                         }
                         _ => {
                             if self.meta.has_save {
@@ -353,10 +407,12 @@ impl CubeGame {
                             }
                             self.world.mode = Mode::Title;
                             self.world.menu.title_cursor = 0;
+                            self.audio.trigger(Sfx::UiConfirm);
                         }
                     }
                 }
-                return Some(self.audio.step_frame_stereo_floor(false, false, biome));
+                let track = self.current_music_track();
+                return Some(self.audio.step_frame_stereo_track(false, track));
             }
             Mode::StatsView => {
                 self.world.tick = self.world.tick.wrapping_add(1);
@@ -367,7 +423,8 @@ impl CubeGame {
                     self.world.mode = Mode::Paused;
                     self.audio.trigger(Sfx::UiConfirm);
                 }
-                return Some(self.audio.step_frame_stereo_floor(false, false, biome));
+                let track = self.current_music_track();
+                return Some(self.audio.step_frame_stereo_track(false, track));
             }
             Mode::Paused => {
                 self.world.tick = self.world.tick.wrapping_add(1);
@@ -378,7 +435,8 @@ impl CubeGame {
                     self.world.mode = Mode::PauseMenu;
                     self.audio.trigger(Sfx::UiCancel);
                 }
-                return Some(self.audio.step_frame_stereo_floor(false, false, biome));
+                let track = self.current_music_track();
+                return Some(self.audio.step_frame_stereo_track(false, track));
             }
             Mode::Dead => {
                 self.world.tick = self.world.tick.wrapping_add(1);
@@ -396,7 +454,8 @@ impl CubeGame {
                     self.enter_room(sh, sx, sy, None);
                     self.audio.trigger(Sfx::UiConfirm);
                 }
-                return Some(self.audio.step_frame_stereo_floor(false, false, biome));
+                let track = self.current_music_track();
+                return Some(self.audio.step_frame_stereo_track(false, track));
             }
             Mode::Won => {
                 self.world.tick = self.world.tick.wrapping_add(1);
@@ -409,19 +468,24 @@ impl CubeGame {
                     self.world.mode = Mode::Playing;
                     self.audio.trigger(Sfx::UiConfirm);
                 }
-                return Some(self.audio.step_frame_stereo_floor(false, false, biome));
+                return Some(
+                    self.audio
+                        .step_frame_stereo_track(true, crate::audio::MusicTrack::HighSpire),
+                );
             }
             Mode::Playing => {
                 if pause_edge || escape_edge {
                     self.world.mode = Mode::PauseMenu;
                     self.world.menu.pause_cursor = 0;
                     self.audio.trigger(Sfx::UiConfirm);
-                    return Some(self.audio.step_frame_stereo_floor(false, false, biome));
+                    let track = self.current_music_track();
+                    return Some(self.audio.step_frame_stereo_track(false, track));
                 }
                 if map_edge {
                     self.world.mode = Mode::Paused;
                     self.audio.trigger(Sfx::UiConfirm);
-                    return Some(self.audio.step_frame_stereo_floor(false, false, biome));
+                    let track = self.current_music_track();
+                    return Some(self.audio.step_frame_stereo_track(false, track));
                 }
             }
         }

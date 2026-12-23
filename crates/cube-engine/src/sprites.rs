@@ -420,7 +420,8 @@ pub fn draw_rime_barrier(fb: &mut [u32], cx: i32, by: i32, w: i32, h: i32, shake
     let sx = if shake > 0 { ((tick as i32 * 5) % 5) - 2 } else { 0 };
     let x0 = cx - w / 2 + sx;
     let y0 = by - h;
-    radial_glow(fb, cx + sx, by - h / 2, h / 2 + 8, 0x5CEBFF, 28);
+    let pulse = (tick / 16) % 2 == 0;
+    radial_glow(fb, cx + sx, by - h / 2, h / 2 + 12, 0x5CEBFF, if pulse { 42 } else { 28 });
     fill_rect(fb, x0, y0, w, h, INK);
     fill_rect(fb, x0 + 2, y0 + 2, w - 4, h - 4, 0x263C54);
     fill_rect(fb, x0 + 3, y0 + 3, 4, h - 6, 0x74B8D9);
@@ -429,8 +430,14 @@ pub fn draw_rime_barrier(fb: &mut [u32], cx: i32, by: i32, w: i32, h: i32, shake
         put_px(fb, x0 + 3, ry + 1, 0x8F94AD);
         put_px(fb, x0 + w - 4, ry + 1, 0x8F94AD);
     }
-    draw_line(fb, x0 + 4, y0 + 8, x0 + w - 4, y0 + h / 2, 1, 0xC8F8FF);
-    draw_line(fb, x0 + w - 4, y0 + h / 2, x0 + 5, by - 10, 1, 0xC8F8FF);
+    // Glowing diagonal frost fracture + pulsing triangular spike emblem showing how to shatter it!
+    let crack_col = if pulse { 0xE6FCFF } else { 0x7CF3FF };
+    draw_line(fb, x0 + 4, y0 + 8, x0 + w - 4, y0 + h / 2, 1, crack_col);
+    draw_line(fb, x0 + w - 4, y0 + h / 2, x0 + 5, by - 10, 1, crack_col);
+    let my = by - h / 2;
+    let tri_col = if pulse { 0xFFD23F } else { 0x7CF3FF };
+    fill_triangle(fb, cx + sx - 5, my - 5, cx + sx + 5, my - 5, cx + sx, my + 5, INK);
+    fill_triangle(fb, cx + sx - 3, my - 4, cx + sx + 3, my - 4, cx + sx, my + 3, tri_col);
 }
 
 pub fn draw_gate_lever(fb: &mut [u32], cx: i32, by: i32, pulled: bool) {

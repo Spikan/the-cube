@@ -1,5 +1,6 @@
 //! Title screen, dash tutorial card, controls overlay, pause menu, and stats view.
 
+use super::hud::{draw_face_glyph, draw_glyph_row_centered, FaceBtn, GlyphPart};
 use crate::art::draw_biome_backdrop;
 use crate::font::{
     draw_gothic_header, draw_text_centered, draw_text_shadow, fill_rect, fill_rect_alpha, put_px,
@@ -57,13 +58,35 @@ impl CubeGame {
         draw_text_centered(fb, 240, 12, title, 0xE6FCFF, 2);
         draw_text_centered(fb, 240, 34, hint, 0x9CB4CC, 1);
 
-        // Animated miniature keycap chip (top-left of stage)
+        // Animated miniature keycap chip OR flashing 4-button blank diamond (top-left of stage)
         let kx = 36;
         let ky = 68;
-        let kw = 58;
-        fill_rect(fb, kx, ky + if key_active { 1 } else { 0 }, kw, 18, if key_active { 0x3A6E8C } else { 0x1D1A2B });
-        stroke_rect(fb, kx, ky + if key_active { 1 } else { 0 }, kw, 18, if key_active { 0x9DEFFF } else { 0x4E4769 });
-        draw_text_centered(fb, kx + kw / 2, ky + 5 + if key_active { 1 } else { 0 }, key_lbl, if key_active { 0xFFFFFF } else { 0x9C94B8 }, 1);
+        if dev.is_gamepad() && phase < 2 {
+            fill_rect(fb, kx, ky, 48, 30, 0x161224);
+            stroke_rect(fb, kx, ky, 48, 30, if key_active { 0x9DEFFF } else { 0x4E4769 });
+            draw_face_glyph(
+                fb,
+                kx + 24,
+                ky + 15,
+                FaceBtn::West,
+                if key_active { 0x7CF3FF } else { 0x4F7D96 },
+                self.world.tick,
+                true,
+            );
+            draw_text_centered(
+                fb,
+                kx + 24,
+                ky + 34,
+                if phase == 0 { "TAP" } else { "HOLD" },
+                if key_active { 0xFFFFFF } else { 0x9C94B8 },
+                1,
+            );
+        } else {
+            let kw = 58;
+            fill_rect(fb, kx, ky + if key_active { 1 } else { 0 }, kw, 18, if key_active { 0x3A6E8C } else { 0x1D1A2B });
+            stroke_rect(fb, kx, ky + if key_active { 1 } else { 0 }, kw, 18, if key_active { 0x9DEFFF } else { 0x4E4769 });
+            draw_text_centered(fb, kx + kw / 2, ky + 5 + if key_active { 1 } else { 0 }, key_lbl, if key_active { 0xFFFFFF } else { 0x9C94B8 }, 1);
+        }
 
         match phase {
             0 => {
@@ -145,7 +168,22 @@ impl CubeGame {
             let active = i == phase;
             fill_rect(fb, 214 + i * 20, 232, 12, 3, if active { 0x7CF3FF } else { 0x35314A });
         }
-        draw_text_centered(fb, 240, 246, self.world.input.input_device.tutorial_begin_prompt(), 0x9C94B8, 1);
+        if dev.is_gamepad() {
+            draw_glyph_row_centered(
+                fb,
+                240,
+                245,
+                &[
+                    GlyphPart::Btn(FaceBtn::South, 0x7CF3FF),
+                    GlyphPart::Gap(4),
+                    GlyphPart::Text("to begin"),
+                ],
+                0x9C94B8,
+                self.world.tick,
+            );
+        } else {
+            draw_text_centered(fb, 240, 246, self.world.input.input_device.tutorial_begin_prompt(), 0x9C94B8, 1);
+        }
         apply_vignette_lut(fb, &self.vignette_lut, 0x05030B);
     }
 
@@ -244,6 +282,21 @@ impl CubeGame {
         let dev = self.world.input.input_device;
         if self.meta.has_save {
             draw_text_centered(fb, 112, 244, &format!("Sanctuary Save · {}%", self.meta.completion_pct(self.world.rooms.len())), 0x7CF3FF, 1);
+        } else if dev.is_gamepad() {
+            draw_glyph_row_centered(
+                fb,
+                112,
+                243,
+                &[
+                    GlyphPart::Text("D-Pad Select"),
+                    GlyphPart::Gap(10),
+                    GlyphPart::Btn(FaceBtn::South, 0x7CF3FF),
+                    GlyphPart::Gap(3),
+                    GlyphPart::Text("Begin"),
+                ],
+                0x9C94B8,
+                self.world.tick,
+            );
         } else {
             let msg = format!("{}: Select   {}: Begin", dev.nav_vertical(), dev.confirm_pair());
             draw_text_centered(fb, 112, 244, &msg, 0x9C94B8, 1);
@@ -271,8 +324,38 @@ impl CubeGame {
 
     fn draw_controls_overlay(&self, fb: &mut [u32]) {
         let dev = self.world.input.input_device;
-        crate::gfx::draw_bevel_panel(fb, 34, 58, 412, 156, 0x0A0816, 0x05030B, 0x7CF3FF, 0x2A4F7A);
-        draw_gothic_header(fb, 240, 72, "CONTROLS", 0x9DEFFF, 2, 3);
+        crate::gfx::draw_bevel_panel(fb, 34, 54, 412, 166, 0x0A0816, 0x05030B, 0x7CF3FF, 0x2A4F7A);
+        draw_gothic_header(fb, 240, 68, "CONTROLS", 0x9DEFFF, 2, 3);
+        if dev.is_gamepad() {
+            let (sh_dash, sh_spike, meta_s) = if dev == InputDevice::PlayStation {
+                ("R1 / R2", "L1 / L2", "Up: Interact   Share: Map   Options: Pause")
+            } else {
+                ("RB / RT", "LB / LT", "Up: Interact   View: Map    Menu: Pause")
+            };
+            draw_text_shadow(fb, 58, 96, "Move / Slope Dive", 0xECFCFF, 1);
+            draw_text_shadow(fb, 224, 96, "D-Pad / Stick  (Down: Dive)", 0xECFCFF, 1);
+
+            let rows: &[(i32, &str, FaceBtn, u32, &str)] = &[
+                (114, "Jump / Long-Jump", FaceBtn::South, 0x7CF3FF, ""),
+                (132, "Dash / Tackle (1 dmg)", FaceBtn::West, 0x9DEFFF, sh_dash),
+                (150, "Aimed Launch (2 dmg)", FaceBtn::West, 0x7CF3FF, sh_dash),
+                (168, "Frost Spikes (1 side)", FaceBtn::North, 0xFFD23F, sh_spike),
+                (186, "Back / Cancel Aim", FaceBtn::East, 0xFF8C9E, ""),
+            ];
+            for &(ry, label, btn_side, accent, extra) in rows {
+                draw_text_shadow(fb, 58, ry, label, accent, 1);
+                draw_face_glyph(fb, 232, ry + 4, btn_side, accent, self.world.tick, false);
+                if ry == 132 {
+                    draw_text_shadow(fb, 246, ry, &format!("Tap  /  {extra}"), 0xDCE6F7, 1);
+                } else if ry == 150 {
+                    draw_text_shadow(fb, 246, ry, &format!("Hold /  {extra}"), 0xDCE6F7, 1);
+                } else if !extra.is_empty() {
+                    draw_text_shadow(fb, 246, ry, &format!("Hold /  {extra}"), 0xDCE6F7, 1);
+                }
+            }
+            draw_text_shadow(fb, 58, 202, meta_s, 0x9C94B8, 1);
+            return;
+        }
         let (move_s, jump_s, tackle_s, launch_s, spike_s, meta_s) = match dev {
             InputDevice::KeyboardMouse => (
                 "Move / Slope Dive        Arrows (Hold Down)",
@@ -282,23 +365,7 @@ impl CubeGame {
                 "Frost Spikes (1 side)    Hold C / R-Click",
                 "Menus: Wheel / L-Click / R-Click   Map: Tab",
             ),
-            InputDevice::Xbox => (
-                "Move / Slope Dive        D-Pad / Stick (Down)",
-                "Jump / Long-Jump         A",
-                "Dash / Tackle (1 dmg)    Tap B / RB / RT",
-                "Aimed Launch (2 dmg)     Hold B / RB / RT",
-                "Frost Spikes (1 side)    Hold Y / LB / LT",
-                "Interact: D-Up  Map: View   Pause: Menu",
-            ),
-            InputDevice::PlayStation => (
-                "Move / Slope Dive        D-Pad / Stick (Down)",
-                "Jump / Long-Jump         X",
-                "Dash / Tackle (1 dmg)    Tap Circle / R1 / R2",
-                "Aimed Launch (2 dmg)     Hold Circle / R1 / R2",
-                "Frost Spikes (1 side)    Hold Triangle / L1 / L2",
-                "Interact: D-Up  Map: Share  Pause: Options",
-            ),
-            InputDevice::Touch => (
+            InputDevice::Touch | InputDevice::Xbox | InputDevice::PlayStation => (
                 "Move / Slope Dive        D-Pad (Hold Down)",
                 "Jump / Long-Jump         Jump Button",
                 "Dash / Tackle (1 dmg)    Quick Swipe on Screen",
@@ -307,12 +374,12 @@ impl CubeGame {
                 "Interact: Up    Map: Map    Pause: Menu",
             ),
         };
-        draw_text_shadow(fb, 58, 102, move_s, 0xECFCFF, 1);
-        draw_text_shadow(fb, 58, 118, jump_s, 0xECFCFF, 1);
-        draw_text_shadow(fb, 58, 134, tackle_s, 0x9DEFFF, 1);
-        draw_text_shadow(fb, 58, 150, launch_s, 0x7CF3FF, 1);
-        draw_text_shadow(fb, 58, 166, spike_s, 0xFFD23F, 1);
-        draw_text_shadow(fb, 58, 182, meta_s, 0x9C94B8, 1);
+        draw_text_shadow(fb, 58, 98, move_s, 0xECFCFF, 1);
+        draw_text_shadow(fb, 58, 114, jump_s, 0xECFCFF, 1);
+        draw_text_shadow(fb, 58, 130, tackle_s, 0x9DEFFF, 1);
+        draw_text_shadow(fb, 58, 146, launch_s, 0x7CF3FF, 1);
+        draw_text_shadow(fb, 58, 162, spike_s, 0xFFD23F, 1);
+        draw_text_shadow(fb, 58, 180, meta_s, 0x9C94B8, 1);
     }
 
     pub(super) fn render_pause_menu(&self, fb: &mut [u32]) {
@@ -320,43 +387,87 @@ impl CubeGame {
         if self.world.menu.show_controls {
             self.draw_controls_overlay(fb);
             let dev = self.world.input.input_device;
-            let back_hint = if dev == InputDevice::KeyboardMouse {
-                "Click / X / R-Click: Back".to_string()
+            if dev.is_gamepad() {
+                draw_glyph_row_centered(
+                    fb,
+                    240,
+                    226,
+                    &[
+                        GlyphPart::Btn(FaceBtn::East, 0xFF8C9E),
+                        GlyphPart::Gap(4),
+                        GlyphPart::Text("Back"),
+                    ],
+                    0x9C94B8,
+                    self.world.tick,
+                );
             } else {
-                format!("{}: Back", dev.back())
-            };
-            draw_text_centered(fb, 240, 224, &back_hint, 0x9C94B8, 1);
+                let back_hint = if dev == InputDevice::KeyboardMouse {
+                    "Click / X / R-Click: Back".to_string()
+                } else {
+                    format!("{}: Back", dev.back())
+                };
+                draw_text_centered(fb, 240, 224, &back_hint, 0x9C94B8, 1);
+            }
             return;
         }
-        crate::gfx::draw_bevel_panel(fb, 134, 34, 212, 202, 0x0B0918, 0x05030B, 0x7CF3FF, 0x2A4F7A);
-        draw_gothic_header(fb, 240, 46, "PAUSED", 0x9DEFFF, 2, 3);
+        crate::gfx::draw_bevel_panel(fb, 134, 30, 212, 210, 0x0B0918, 0x05030B, 0x7CF3FF, 0x2A4F7A);
+        draw_gothic_header(fb, 240, 42, "PAUSED", 0x9DEFFF, 2, 3);
         let room = &self.world.rooms[self.world.cur_room];
-        draw_text_centered(fb, 240, 68, room.name, 0x7CF3FF, 1);
-        let music_lbl = if self.audio.music_enabled { "Music: On" } else { "Music: Off" };
+        draw_text_centered(fb, 240, 64, room.name, 0x7CF3FF, 1);
+        let m_pct = if !self.audio.music_enabled {
+            0
+        } else {
+            ((self.audio.music_volume * 100.0).round() as i32).clamp(0, 100)
+        };
+        let s_pct = ((self.audio.sfx_volume * 100.0).round() as i32).clamp(0, 100);
+        let music_lbl = format!("Music Vol: < {:>3}% >", m_pct);
+        let sfx_lbl = format!("SFX Vol:   < {:>3}% >", s_pct);
         let items = [
             "Resume",
             "World Map",
             "Powers & Status",
             "Controls",
-            music_lbl,
+            music_lbl.as_str(),
+            sfx_lbl.as_str(),
             "Return to Sanctuary",
             "Title Screen",
         ];
         for (i, &lbl) in items.iter().enumerate() {
             let sel = i as u8 == self.world.menu.pause_cursor;
-            let y = 88 + i as i32 * 17;
+            let y = 84 + i as i32 * 16;
             if sel {
-                crate::gfx::draw_bevel_panel(fb, 148, y - 3, 184, 14, 0x172A46, 0x07040C, 0x7CF3FF, 0x2A4F7A);
+                crate::gfx::draw_bevel_panel(fb, 148, y - 3, 184, 13, 0x172A46, 0x07040C, 0x7CF3FF, 0x2A4F7A);
             }
             draw_text_centered(fb, 240, y, lbl, if sel { 0xFFFFFF } else { 0xB8C6DB }, 1);
         }
         let dev = self.world.input.input_device;
-        let footer = if dev == InputDevice::KeyboardMouse {
-            "X/R-Click Back  Tab Map  Z Select".to_string()
+        if dev.is_gamepad() {
+            draw_glyph_row_centered(
+                fb,
+                240,
+                215,
+                &[
+                    GlyphPart::Btn(FaceBtn::East, 0xFF8C9E),
+                    GlyphPart::Gap(3),
+                    GlyphPart::Text("Back"),
+                    GlyphPart::Gap(9),
+                    GlyphPart::Text(&format!("{} Map", dev.map())),
+                    GlyphPart::Gap(9),
+                    GlyphPart::Btn(FaceBtn::South, 0x7CF3FF),
+                    GlyphPart::Gap(3),
+                    GlyphPart::Text("OK"),
+                ],
+                0x9C94B8,
+                self.world.tick,
+            );
         } else {
-            format!("{} Back   {} Map   {} Confirm", dev.back(), dev.map(), dev.confirm())
-        };
-        draw_text_centered(fb, 240, 216, &footer, 0x9C94B8, 1);
+            let footer = if dev == InputDevice::KeyboardMouse {
+                "X/R-Click Back  Tab Map  Z Select".to_string()
+            } else {
+                format!("{} Back   {} Map   {} Confirm", dev.back(), dev.map(), dev.confirm())
+            };
+            draw_text_centered(fb, 240, 216, &footer, 0x9C94B8, 1);
+        }
     }
 
     pub(super) fn render_stats_view(&self, fb: &mut [u32]) {
@@ -386,11 +497,28 @@ impl CubeGame {
             }
         }
         let dev = self.world.input.input_device;
-        let footer = if dev == InputDevice::KeyboardMouse {
-            "X/R-Click Back   Tab Map".to_string()
+        if dev.is_gamepad() {
+            draw_glyph_row_centered(
+                fb,
+                240,
+                231,
+                &[
+                    GlyphPart::Btn(FaceBtn::East, 0xFF8C9E),
+                    GlyphPart::Gap(4),
+                    GlyphPart::Text("Back"),
+                    GlyphPart::Gap(14),
+                    GlyphPart::Text(&format!("{} Map", dev.map())),
+                ],
+                0x9C94B8,
+                self.world.tick,
+            );
         } else {
-            format!("{}/{} Back   {} Map", dev.back(), dev.pause(), dev.map())
-        };
-        draw_text_centered(fb, 240, 232, &footer, 0x9C94B8, 1);
+            let footer = if dev == InputDevice::KeyboardMouse {
+                "X/R-Click Back   Tab Map".to_string()
+            } else {
+                format!("{}/{} Back   {} Map", dev.back(), dev.pause(), dev.map())
+            };
+            draw_text_centered(fb, 240, 232, &footer, 0x9C94B8, 1);
+        }
     }
 }

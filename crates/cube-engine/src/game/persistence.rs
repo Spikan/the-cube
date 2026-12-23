@@ -32,6 +32,8 @@ impl CubeGame {
 
     pub fn load_meta(&mut self, encoded: &str) {
         self.meta = MetaSave::decode(encoded);
+        self.audio.music_volume = (self.meta.music_vol.min(10) as f32) / 10.0;
+        self.audio.sfx_volume = (self.meta.sfx_vol.min(10) as f32) / 10.0;
     }
 
     pub fn export_meta(&self) -> String {
@@ -169,6 +171,8 @@ impl CubeGame {
         self.meta.gates_open = self.world.progress.gates_open;
         self.meta.broken_crystals_mask = self.world.progress.broken_crystals_mask;
         self.meta.spikes_unlocked = self.world.progress.spikes_unlocked;
+        self.meta.music_vol = ((self.audio.music_volume * 10.0).round() as i32).clamp(0, 10) as u8;
+        self.meta.sfx_vol = ((self.audio.sfx_volume * 10.0).round() as i32).clamp(0, 10) as u8;
         self.meta.named_flags.retain(|f| !f.starts_with("power:"));
         for p in &self.world.progress.powers {
             self.meta.named_flags.insert(format!("power:{p}"));
@@ -227,6 +231,10 @@ impl CubeGame {
                 on_ground: true,
                 coyote: 0,
                 jump_buf: 0,
+                dash_buf: 0,
+                wall_coyote: 0,
+                last_wall: 0,
+                jump_launched: false,
                 hurt_timer: 0,
                 hp: stats.max_hp,
                 soul_hp: 0,
@@ -253,6 +261,7 @@ impl CubeGame {
                 shade_glint: 0,
                 enemy_hit_cd: 0,
                 wall_hit_cd: 0,
+                prism_cd: 0,
             },
             progress: ProgressState {
                 shrine_room: 0,

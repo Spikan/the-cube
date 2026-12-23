@@ -102,6 +102,7 @@ impl CubeGame {
             self.world.player.vx = nvx;
             self.world.player.vy = nvy;
             self.world.player.on_ground = false;
+            self.world.player.jump_launched = false;
             self.world.player.slide_timer = 10;
             self.world.player.is_heavy_launch = false;
             self.world.player.air_launches_left = self.max_air_launches();
@@ -135,24 +136,26 @@ impl CubeGame {
             let top = b.y - b.h;
             let overlap_x = self.world.player.px + HALF_W > left && self.world.player.px - HALF_W < right;
             let overlap_y = self.world.player.py > top && cy - 10.0 < b.y;
-            if overlap_x && overlap_y {
-                if self.world.player.slide_timer > 0 && self.world.player.spikes_out {
-                    b.broken = true;
-                    shattered.push((b.id, b.x, b.y - b.h * 0.5));
+            let spike_reach = self.world.player.spikes_out
+                && self.world.player.px + HALF_W + 10.0 > left
+                && self.world.player.px - HALF_W - 10.0 < right
+                && overlap_y;
+            if spike_reach {
+                b.broken = true;
+                shattered.push((b.id, b.x, b.y - b.h * 0.5));
+            } else if overlap_x && overlap_y {
+                b.shake = 10;
+                let push = if self.world.player.px < b.x { -1.0 } else { 1.0 };
+                self.world.player.px = if push < 0.0 {
+                    left - HALF_W - 1.0
                 } else {
-                    b.shake = 10;
-                    let push = if self.world.player.px < b.x { -1.0 } else { 1.0 };
-                    self.world.player.px = if push < 0.0 {
-                        left - HALF_W - 1.0
-                    } else {
-                        right + HALF_W + 1.0
-                    };
-                    if self.world.player.slide_timer > 0 {
-                        bumped.push(push);
-                    } else {
-                        self.world.player.vx = 0.0;
-                        self.world.player.skating = false;
-                    }
+                    right + HALF_W + 1.0
+                };
+                if self.world.player.slide_timer > 0 {
+                    bumped.push(push);
+                } else {
+                    self.world.player.vx = 0.0;
+                    self.world.player.skating = false;
                 }
             }
         }
@@ -199,6 +202,8 @@ impl CubeGame {
                     vx: spread * 1.85,
                     vy: -4.2,
                     life: 540,
+                    floating: false,
+                    pickup_delay: 20,
                 });
             }
         }
@@ -470,6 +475,7 @@ impl CubeGame {
             ) {
                 self.world.player.vx = nvx;
                 self.world.player.vy = nvy;
+                self.world.player.jump_launched = false;
                 self.world.player.slide_timer = st;
             } else {
                 // Cleave straight through defeated fodder instead of bouncing backward!
@@ -578,6 +584,8 @@ impl CubeGame {
                     vx: (k as f32 - (drops as f32 * 0.5)) * 0.7,
                     vy: -2.6,
                     life: 540,
+                    floating: false,
+                    pickup_delay: 20,
                 });
             }
             if !is_boss
@@ -592,6 +600,8 @@ impl CubeGame {
                     vx: 0.0,
                     vy: -3.2,
                     life: 540,
+                    floating: false,
+                    pickup_delay: 20,
                 });
             }
         } else {
@@ -684,16 +694,28 @@ impl CubeGame {
         let mut gold = 0;
         let mut healed = 0;
         let mut keep = Vec::with_capacity(self.world.pickups.len());
+        let mut collected_fx = Vec::new();
         for mut pk in std::mem::take(&mut self.world.pickups) {
+            if pk.floating {
+                // Fixed sightline guide coins float in place along jump arcs & stay collectable!
+                if (pk.x - px).abs() < 16.0 && (pk.y - py).abs() < 20.0 {
+                    gold += 1;
+                    collected_fx.push((pk.x, pk.y));
+                } else {
+                    keep.push(pk);
+                }
+                continue;
+            }
             if pk.life == 0 {
                 continue;
             }
             pk.life -= 1;
+            pk.pickup_delay = pk.pickup_delay.saturating_sub(1);
             let dx = px - pk.x;
             let dy = py - pk.y;
             let d = (dx * dx + dy * dy).sqrt();
             // Let freshly popped coins arc visibly out of boxes/enemies for ~0.33s before magnetizing!
-            let can_collect = pk.life <= 520;
+            let can_collect = pk.pickup_delay == 0;
             if can_collect && d < 58.0 && d > 1.0 {
                 pk.vx += (dx / d) * 0.48;
                 pk.vy += (dy / d) * 0.48;
@@ -740,6 +762,9 @@ impl CubeGame {
             }
         }
         self.world.pickups = keep;
+        for (fx, fy) in collected_fx {
+            self.spawn_burst(fx, fy, 0xFFD23F, 4);
+        }
         if gold > 0 {
             self.world.progress.gold += gold;
             self.audio.trigger(Sfx::Pickup);
@@ -757,6 +782,8 @@ impl CubeGame {
         }
         self.world.player.hurt_timer = 48;
         self.world.player.clinging_wall = 0;
+        self.world.player.wall_coyote = 0;
+        self.world.player.jump_launched = false;
         self.world.player.vy = -3.8;
         self.world.player.hold_charge = 0;
         self.world.player.aiming = false;

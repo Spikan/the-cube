@@ -167,10 +167,11 @@ impl CubeGame {
             stroke_rect(fb, rx, ry, rw, rh, border);
 
             let cy = ry + rh / 2 - 4;
+            let has_relic = r.pedestals.iter().any(|p| !p.taken && p.price == 0);
             if r.shrine.is_some() {
                 draw_text_centered(fb, rx + rw / 2, cy, "S", 0xB8FFCA, 1);
                 if r.ashton.is_some() {
-                    fill_rect(fb, rx + rw - 6, ry + 2, 4, 4, 0xFF8C9E);
+                    fill_rect(fb, rx + rw - 7, ry + 3, 4, 4, 0xFF8C9E);
                 }
             } else if r.merchant.is_some() {
                 draw_text_centered(fb, rx + rw / 2, cy, "M", 0xFFE27A, 1);
@@ -178,7 +179,7 @@ impl CubeGame {
                 draw_text_centered(fb, rx + rw / 2, cy, "A", 0xFF8C9E, 1);
             } else if r.kind == RoomKind::Boss {
                 draw_text_centered(fb, rx + rw / 2, cy, "B", 0xFF9E9E, 1);
-            } else if r.kind == RoomKind::Treasure {
+            } else if r.kind == RoomKind::Treasure || has_relic {
                 draw_text_centered(fb, rx + rw / 2, cy, "R", 0xFFD23F, 1);
             }
 

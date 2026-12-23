@@ -6,13 +6,105 @@ use crate::font::{
     text_width, SCREEN_H, SCREEN_W,
 };
 use crate::game::CubeGame;
-use crate::gfx::fill_circle;
+use crate::gfx::{fill_circle, radial_glow};
 use crate::rooms::{floor_biome, EnemyKind, RoomKind, TILE};
 use crate::sprites::{draw_ashton_portrait, draw_cube_portrait};
 use crate::types::{InputDevice, Mode, Speaker};
 use crate::world::DoorSide;
 
 const INK: u32 = 0x120A18;
+
+/// Cardinal side of a standard 4-button gamepad face diamond (rendered blank with the target flashing).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum FaceBtn {
+    North, // Frost Spikes (top)
+    South, // Jump / Confirm (bottom)
+    West,  // Dash / Tackle / Aimed Launch (left)
+    East,  // Back / Cancel (right)
+}
+
+/// Draw a 4-button blank diamond at center `(cx, cy)` flashing `active`.
+/// - Compact (`large = false`): 14x14px (`spacing = 5, r = 2`), ideal for inline HUD/world prompts.
+/// - Large (`large = true`): 22x22px (`spacing = 8, r = 3`), ideal for Controls & Tutorial cards.
+pub(super) fn draw_face_glyph(
+    fb: &mut [u32],
+    cx: i32,
+    cy: i32,
+    active: FaceBtn,
+    accent: u32,
+    tick: u32,
+    large: bool,
+) {
+    let spacing = if large { 8 } else { 5 };
+    let r = if large { 3 } else { 2 };
+    let flash = (tick / 8) % 2 == 0;
+    let dim_accent = (((accent >> 16) & 0xFF) * 3 / 5) << 16
+        | (((accent >> 8) & 0xFF) * 3 / 5) << 8
+        | ((accent & 0xFF) * 3 / 5);
+    let buttons = [
+        (FaceBtn::North, cx, cy - spacing),
+        (FaceBtn::West, cx - spacing, cy),
+        (FaceBtn::East, cx + spacing, cy),
+        (FaceBtn::South, cx, cy + spacing),
+    ];
+    for (btn_side, bx, by) in buttons {
+        fill_circle(fb, bx, by, r + 1, INK);
+        if btn_side == active {
+            if flash {
+                radial_glow(fb, bx, by, r + 5, accent, 92);
+                fill_circle(fb, bx, by, r, accent);
+                fill_circle(fb, bx, by, (r - 1).max(1), 0xFFFFFF);
+            } else {
+                radial_glow(fb, bx, by, r + 3, accent, 38);
+                fill_circle(fb, bx, by, r, dim_accent);
+                put_px(fb, bx - 1, by - 1, accent);
+            }
+        } else {
+            fill_circle(fb, bx, by, r, 0x262038);
+            put_px(fb, bx, by - r, 0x5A5275);
+        }
+    }
+}
+
+/// Center-aligned row of inline label chunks interleaved with compact flashing 4-button glyphs.
+pub(super) fn draw_glyph_row_centered(
+    fb: &mut [u32],
+    cx: i32,
+    cy: i32,
+    parts: &[GlyphPart<'_>],
+    color: u32,
+    tick: u32,
+) {
+    let mut total_w = 0i32;
+    for p in parts {
+        total_w += match *p {
+            GlyphPart::Text(s) => text_width(s, 1),
+            GlyphPart::Btn(_, _) => 15,
+            GlyphPart::Gap(w) => w,
+        };
+    }
+    let mut x = cx - total_w / 2;
+    for p in parts {
+        match *p {
+            GlyphPart::Text(s) => {
+                draw_text_shadow(fb, x, cy, s, color, 1);
+                x += text_width(s, 1);
+            }
+            GlyphPart::Btn(side, accent) => {
+                draw_face_glyph(fb, x + 7, cy + 4, side, accent, tick, false);
+                x += 15;
+            }
+            GlyphPart::Gap(w) => x += w,
+        }
+    }
+}
+
+#[derive(Clone, Copy)]
+pub(super) enum GlyphPart<'a> {
+    Text(&'a str),
+    Btn(FaceBtn, u32),
+    Gap(i32),
+}
 
 fn draw_wrapped_typewriter(
     fb: &mut [u32],
@@ -112,12 +204,17 @@ impl CubeGame {
             draw_text_shadow(fb, 62, 22, "Slide", 0x9DEFFF, 1);
         } else if self.world.progress.spikes_unlocked {
             let scol = if self.world.player.spikes_out { 0xFFFFFF } else { 0x6E859E };
-            let sp_lbl = if self.world.player.spikes_out {
-                "Spikes".to_string()
+            if dev.is_gamepad() && !self.world.player.spikes_out {
+                draw_face_glyph(fb, 68, 26, FaceBtn::North, 0xFFD23F, self.world.tick, false);
+                draw_text_shadow(fb, 78, 22, "Spike", scol, 1);
             } else {
-                format!("{}:Spike", dev.spikes())
-            };
-            draw_text_shadow(fb, 62, 22, &sp_lbl, scol, 1);
+                let sp_lbl = if self.world.player.spikes_out {
+                    "Spikes".to_string()
+                } else {
+                    format!("{}:Spike", dev.spikes())
+                };
+                draw_text_shadow(fb, 62, 22, &sp_lbl, scol, 1);
+            }
         }
 
         // Top-right corner radar driven by real LDtk world coords (centered on current room!)
@@ -245,8 +342,13 @@ impl CubeGame {
                 draw_wrapped_typewriter(fb, 74, by + 19, dlg.current_text(), dlg.char_idx, 358, 0xFFF7E0);
             }
             if dlg.is_page_done() && (self.world.tick / 14) % 2 == 0 {
-                let adv = format!("{} >", dev.confirm());
-                draw_text_shadow(fb, 396, by + 35, &adv, 0xFFD23F, 1);
+                if dev.is_gamepad() {
+                    draw_face_glyph(fb, 412, by + 37, FaceBtn::South, 0xFFD23F, self.world.tick, false);
+                    draw_text_shadow(fb, 424, by + 33, ">", 0xFFD23F, 1);
+                } else {
+                    let adv = format!("{} >", dev.confirm());
+                    draw_text_shadow(fb, 396, by + 35, &adv, 0xFFD23F, 1);
+                }
             }
         }
 
@@ -255,8 +357,23 @@ impl CubeGame {
                 fill_rect_alpha(fb, 0, 0, SCREEN_W as i32, SCREEN_H as i32, 0x08030B, 185);
                 draw_gothic_header(fb, 240, 102, "MELTED", 0x9DEFFF, 2, 4);
                 draw_text_centered(fb, 240, 128, "Classic Ashton prank.", 0xFFE26A, 1);
-                let msg = format!("{}  Wake at Sanctuary", dev.confirm_pair());
-                draw_text_centered(fb, 240, 150, &msg, 0x9C94B8, 1);
+                if dev.is_gamepad() {
+                    draw_glyph_row_centered(
+                        fb,
+                        240,
+                        150,
+                        &[
+                            GlyphPart::Btn(FaceBtn::South, 0x7CF3FF),
+                            GlyphPart::Gap(4),
+                            GlyphPart::Text("Wake at Sanctuary"),
+                        ],
+                        0x9C94B8,
+                        self.world.tick,
+                    );
+                } else {
+                    let msg = format!("{}  Wake at Sanctuary", dev.confirm_pair());
+                    draw_text_centered(fb, 240, 150, &msg, 0x9C94B8, 1);
+                }
             }
             Mode::Won => {
                 fill_rect_alpha(fb, 0, 0, SCREEN_W as i32, SCREEN_H as i32, 0x06040D, 212);
@@ -300,8 +417,27 @@ impl CubeGame {
                     0x7CF3FF,
                     1,
                 );
-                let msg = format!("{}  Keep Exploring    {}  New Run", dev.confirm_pair(), dev.up());
-                draw_text_centered(fb, 240, 188, &msg, 0xC8C0DE, 1);
+                if dev.is_gamepad() {
+                    draw_glyph_row_centered(
+                        fb,
+                        240,
+                        188,
+                        &[
+                            GlyphPart::Btn(FaceBtn::South, 0x7CF3FF),
+                            GlyphPart::Gap(4),
+                            GlyphPart::Text("Keep Exploring"),
+                            GlyphPart::Gap(14),
+                            GlyphPart::Text(dev.up()),
+                            GlyphPart::Gap(4),
+                            GlyphPart::Text("New Run"),
+                        ],
+                        0xC8C0DE,
+                        self.world.tick,
+                    );
+                } else {
+                    let msg = format!("{}  Keep Exploring    {}  New Run", dev.confirm_pair(), dev.up());
+                    draw_text_centered(fb, 240, 188, &msg, 0xC8C0DE, 1);
+                }
             }
             _ => {}
         }

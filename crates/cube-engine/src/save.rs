@@ -22,7 +22,7 @@ pub fn compute_completion_pct(
     ((vis * 45.0 + bos * 20.0 + sp * 15.0 + gt * 10.0 + itm * 10.0).min(100.0)).round() as u32
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MetaSave {
     pub has_save: bool,
     pub shrine_room: u32,
@@ -41,8 +41,39 @@ pub struct MetaSave {
     pub biomes_discovered: u8,
     pub seen_flags: u16,
     pub ashton_seen: u8,
+    /// Music volume step `0..=10` (`5` = 50%).
+    pub music_vol: u8,
+    /// SFX volume step `0..=10` (`8` = 80%).
+    pub sfx_vol: u8,
     /// Extensible named flags for multi-act content beyond 8/32-bit masks (persisted in `cube3`).
     pub named_flags: std::collections::BTreeSet<String>,
+}
+
+impl Default for MetaSave {
+    fn default() -> Self {
+        Self {
+            has_save: false,
+            shrine_room: 0,
+            visited_mask: 0,
+            taken_rooms_mask: 0,
+            broken_crystals_mask: 0,
+            gates_open: 0,
+            shop_bought: 0,
+            spikes_unlocked: false,
+            bosses_defeated: 0,
+            items_mask: 0,
+            gold: 0,
+            deaths: 0,
+            wins: 0,
+            run_ticks: 0,
+            biomes_discovered: 0,
+            seen_flags: 0,
+            ashton_seen: 0,
+            music_vol: 5,
+            sfx_vol: 8,
+            named_flags: std::collections::BTreeSet::new(),
+        }
+    }
 }
 
 impl MetaSave {
@@ -55,7 +86,7 @@ impl MetaSave {
     pub fn encode_v3(&self) -> String {
         let flags = self.named_flags.iter().cloned().collect::<Vec<_>>().join("|");
         format!(
-            "cube3;save={};shrine={};vis={};taken={};bar={};gates={};shop={};spikes={};boss={};items={};gold={};deaths={};wins={};ticks={};biomes={};seen={};ashton={};flags={}",
+            "cube3;save={};shrine={};vis={};taken={};bar={};gates={};shop={};spikes={};boss={};items={};gold={};deaths={};wins={};ticks={};biomes={};seen={};ashton={};mvol={};svol={};flags={}",
             if self.has_save { 1 } else { 0 },
             self.shrine_room,
             self.visited_mask,
@@ -73,6 +104,8 @@ impl MetaSave {
             self.biomes_discovered,
             self.seen_flags,
             self.ashton_seen,
+            self.music_vol.min(10),
+            self.sfx_vol.min(10),
             flags,
         )
     }
@@ -103,6 +136,8 @@ impl MetaSave {
                     "biomes" => m.biomes_discovered = v.parse().unwrap_or(0),
                     "seen" => m.seen_flags = v.parse().unwrap_or(0),
                     "ashton" => m.ashton_seen = v.parse().unwrap_or(0),
+                    "mvol" => m.music_vol = v.parse::<u8>().unwrap_or(5).min(10),
+                    "svol" => m.sfx_vol = v.parse::<u8>().unwrap_or(8).min(10),
                     "flags" if !v.is_empty() => {
                         for flag in v.split('|').filter(|f| !f.is_empty()) {
                             m.named_flags.insert(flag.to_string());
@@ -133,6 +168,8 @@ impl MetaSave {
                 biomes_discovered: p[15].parse().unwrap_or(0),
                 seen_flags: p[16].parse().unwrap_or(0),
                 ashton_seen: p.get(17).and_then(|v| v.parse().ok()).unwrap_or(0),
+                music_vol: 5,
+                sfx_vol: 8,
                 named_flags: std::collections::BTreeSet::new(),
             };
         }

@@ -340,9 +340,57 @@
       };
     })();
 
-    const unlockOnce = () => ensureAudio.unlock();
+    const unlockOnce = () => {
+      ensureAudio.unlock();
+      if (window.__cubeBgm) window.__cubeBgm.unlock();
+    };
     window.addEventListener('pointerdown', unlockOnce, { passive: true });
     window.addEventListener('keydown', unlockOnce, { passive: true });
+
+    const MUSIC_FILES = [
+      './music/frost_causeway.mp3',
+      './music/ashen_belfry.mp3',
+      './music/cryo_sanctuary.mp3',
+      './music/soot_undercroft.mp3',
+      './music/kiln_warden.mp3',
+      './music/high_spire.mp3',
+    ];
+    const BGM_MASTER_GAIN = 0.58;
+    window.__cubeBgm = (() => {
+      const el = new Audio();
+      el.loop = true;
+      el.volume = 0.50 * BGM_MASTER_GAIN;
+      el.preload = 'auto';
+      let curId = -1;
+      let unlocked = false;
+      let wantPlay = false;
+      const sync = (id, enabled, vol) => {
+        wantPlay = !!enabled;
+        if (typeof vol === 'number') {
+          el.volume = Math.max(0, Math.min(1, vol)) * BGM_MASTER_GAIN;
+        }
+        if (!enabled || el.volume <= 0.001) {
+          if (!el.paused) el.pause();
+          return;
+        }
+        if (id !== curId && id >= 0 && id < MUSIC_FILES.length) {
+          curId = id;
+          el.src = MUSIC_FILES[id];
+          el.load();
+          if (unlocked) el.play().catch(() => {});
+        } else if (unlocked && el.paused && el.src) {
+          el.play().catch(() => {});
+        }
+      };
+      const unlock = () => {
+        if (unlocked) return;
+        unlocked = true;
+        if (wantPlay && el.src && el.paused) {
+          el.play().catch(() => {});
+        }
+      };
+      return { sync, unlock };
+    })();
 
     togTouch.addEventListener('click', () => {
       const on = touchRoot.classList.toggle('show');
@@ -469,8 +517,8 @@
         if (gp.buttons[12]?.pressed || ay < -0.35) { m |= BTN.UP; gpUsed = true; }
         if (gp.buttons[13]?.pressed || ay > 0.35) { m |= BTN.DOWN; gpUsed = true; }
         if (gp.buttons[0]?.pressed) { m |= BTN.A; gpUsed = true; }
-        if (gp.buttons[1]?.pressed) { m |= BTN.CANCEL; slide = true; gpUsed = true; }
-        if (gp.buttons[5]?.pressed || gp.buttons[7]?.pressed) { slide = true; gpUsed = true; }
+        if (gp.buttons[1]?.pressed) { m |= BTN.CANCEL; gpUsed = true; }
+        if (gp.buttons[2]?.pressed || gp.buttons[5]?.pressed || gp.buttons[7]?.pressed) { slide = true; gpUsed = true; }
         if (gp.buttons[3]?.pressed || gp.buttons[4]?.pressed || gp.buttons[6]?.pressed) { prism = true; gpUsed = true; }
         if (gp.buttons[9]?.pressed) { m |= BTN.START; gpUsed = true; }
         if (gp.buttons[8]?.pressed) { m |= BTN.SELECT; gpUsed = true; }
@@ -482,7 +530,7 @@
     let wasmRestart = null;
 
     async function start() {
-      const WASM_URL = './cube_web.wasm?v=20261222r';
+      const WASM_URL = './cube_web.wasm?v=20261222s';
       let res = await fetch(WASM_URL);
       let instance;
       if (WebAssembly.instantiateStreaming) {
@@ -505,25 +553,6 @@
       if (ex.set_sample_rate) wasmSetSampleRate = (sr) => ex.set_sample_rate(sr);
       if (ex.is_in_menu) wasmIsInMenu = () => ex.is_in_menu() !== 0;
 
-      // Load real Kenney foley WAVs into WASM asynchronously (matches desktop!)
-      if (ex.sfx_upload_prepare && ex.sfx_upload_commit) {
-        const wavMap = [
-          [0, 'jump.wav'], [1, 'skate.wav'], [2, 'deflect.wav'], [3, 'kill.wav'],
-          [4, 'dash.wav'], [7, 'hurt.wav'], [8, 'death.wav'], [10, 'land.wav'],
-          [15, 'shatter.wav'], [16, 'spikes.wav'],
-        ];
-        Promise.all(wavMap.map(async ([id, file]) => {
-          try {
-            const r = await fetch(`./sfx/${file}`);
-            if (!r.ok) return;
-            const buf = new Uint8Array(await r.arrayBuffer());
-            const ptr = ex.sfx_upload_prepare(buf.length);
-            if (!ptr) return;
-            new Uint8Array(ex.memory.buffer, ptr, buf.length).set(buf);
-            ex.sfx_upload_commit(id);
-          } catch {}
-        }));
-      }
       const W = ex.screen_w();
       const H = ex.screen_h();
       canvas.width = W;
@@ -574,6 +603,32 @@
         if (document.visibilityState === 'hidden') flushAndPersistSave();
       });
 
+      // Preload WAV SFX overrides (falls back cleanly to YM2612 if any file is absent)
+      if (ex.sfx_upload_prepare && ex.sfx_upload_commit) {
+        const sfxMap = [
+          [0, './sfx/jump.wav'],
+          [1, './sfx/skate.wav'],
+          [2, './sfx/deflect.wav'],
+          [3, './sfx/kill.wav'],
+          [4, './sfx/dash.wav'],
+          [7, './sfx/hurt.wav'],
+          [8, './sfx/death.wav'],
+          [10, './sfx/land.wav'],
+          [15, './sfx/shatter.wav'],
+          [16, './sfx/spikes.wav'],
+        ];
+        for (const [id, url] of sfxMap) {
+          fetch(url).then((r) => r.ok ? r.arrayBuffer() : null).then((buf) => {
+            if (!buf) return;
+            const bytes = new Uint8Array(buf);
+            const ptr = ex.sfx_upload_prepare(bytes.length);
+            if (!ptr) return;
+            new Uint8Array(ex.memory.buffer, ptr, bytes.length).set(bytes);
+            ex.sfx_upload_commit(id);
+          }).catch(() => {});
+        }
+      }
+
       wasmRestart = () => {
         ensureAudio.unlock();
         const [a, b] = randSeed();
@@ -599,6 +654,11 @@
           if (ex.set_input_device) ex.set_input_device(device);
           if (ex.set_aim) ex.set_aim(aimX, aimY);
           ex.step(mask, slide ? 1 : 0, spikes ? 1 : 0, musicEnabled ? 1 : 0, stereoWarm ? 1 : 0);
+          if (ex.current_music_track_id && window.__cubeBgm) {
+            const engMusic = ex.is_music_enabled ? ex.is_music_enabled() !== 0 : true;
+            const mVol = ex.current_music_volume ? ex.current_music_volume() : 0.5;
+            window.__cubeBgm.sync(ex.current_music_track_id(), musicEnabled && engMusic, mVol);
+          }
           persistMetaIfDirty();
           if (ex.should_quit && ex.should_quit()) {
             try { window.close(); } catch {}

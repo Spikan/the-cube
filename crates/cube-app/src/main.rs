@@ -4,6 +4,7 @@
 
 mod dualsense;
 mod gamepad;
+mod music;
 
 use std::collections::VecDeque;
 use std::sync::{Arc, Mutex};
@@ -12,6 +13,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use cube_engine::{btn, CubeGame, InputDevice, InputState, SpriteKey, SCREEN_H, SCREEN_W};
 use gamepad::GamepadManager;
+use music::MusicPlayer;
 use minifb::{Key, KeyRepeat, MouseButton, MouseMode, Scale, Window, WindowOptions};
 
 const MAX_AUDIO_BUFFER_SAMPLES: usize = 16_384;
@@ -225,9 +227,6 @@ fn read_keyboard(win: &Window) -> (u16, bool, bool) {
     if win.is_key_down(Key::Tab) || win.is_key_down(Key::P) {
         m |= btn::MAP;
     }
-    if win.is_key_down(Key::LeftShift) || win.is_key_down(Key::RightShift) {
-        m |= btn::SLICK;
-    }
     let slide = win.is_key_down(Key::K);
     let spikes = win.is_key_down(Key::C)
         || win.is_key_down(Key::Q)
@@ -332,14 +331,7 @@ fn reload_external_assets(game: &mut CubeGame, root: &std::path::Path) -> (usize
         ("sfx/kill.wav", cube_engine::Sfx::Kill),
         ("sfx/shatter.wav", cube_engine::Sfx::Shatter),
         ("sfx/hurt.wav", cube_engine::Sfx::Hurt),
-        ("sfx/pickup.wav", cube_engine::Sfx::Pickup),
-        ("sfx/bounce.wav", cube_engine::Sfx::Bounce),
-        ("sfx/item_get.wav", cube_engine::Sfx::ItemGet),
-        ("sfx/boss_win.wav", cube_engine::Sfx::BossWin),
         ("sfx/death.wav", cube_engine::Sfx::Death),
-        ("sfx/ui_move.wav", cube_engine::Sfx::UiMove),
-        ("sfx/ui_confirm.wav", cube_engine::Sfx::UiConfirm),
-        ("sfx/ui_cancel.wav", cube_engine::Sfx::UiCancel),
     ];
     let mut wavs_loaded = 0usize;
     for &(path, kind) in sfx_files {
@@ -349,6 +341,7 @@ fn reload_external_assets(game: &mut CubeGame, root: &std::path::Path) -> (usize
             }
         }
     }
+
     (rooms_loaded, sprites_loaded, wavs_loaded)
 }
 
@@ -359,10 +352,10 @@ fn main() {
         .unwrap_or(0xA5B3_1987);
 
     println!("THE CUBE — Act I: The Ashen Belfry [480×270] (seed {seed:016X})");
-    println!("  Arrows/WASD/Stick    : Move (Hold Shift/L2 for Slick!)");
+    println!("  Arrows/WASD/Stick    : Move (Hold Down on slopes/air to Dive-Pump & Glide!)");
     println!("  Z / Space / Cross    : Jump / Momentum Long-Jump / Wall-Kick");
-    println!("  Tap X / Left-Click   : Instant Ice Tackle (1 dmg)");
-    println!("  Hold X / Left-Click  : 360 Bullet-Time Aimed Launch (2 dmg)");
+    println!("  Tap X / Square / R2  : Instant Ice Tackle (1 dmg)");
+    println!("  Hold X / L-Click     : 360 Bullet-Time Aimed Launch (2 dmg, once unlocked)");
     println!("  Hold C / Right-Click : Directional Triangular Frost Spikes (1 side)");
     println!("  UP                   : Read Stele / Speak / Rest at Cryo Font / Claim Relic");
     println!("  Enter: Pause Menu    | Tab / P: World Map | M: Music");
@@ -370,12 +363,13 @@ fn main() {
     let asset_root = resolve_asset_root();
     let save_path = asset_root.join(SAVE_FILE);
     let audio = AudioOutput::open();
+    let mut music = MusicPlayer::open(&asset_root);
     let mut game = CubeGame::new(audio.sample_rate, seed);
     if let Ok(saved) = std::fs::read_to_string(&save_path) {
         game.load_meta(&saved);
     }
     let (r_cnt, s_cnt, w_cnt) = reload_external_assets(&mut game, &asset_root);
-    println!("Assets: {r_cnt} LDtk rooms, {s_cnt} PNG sprites, {w_cnt} WAV SFX (press F5 to hot-reload)");
+    println!("Assets: {r_cnt} LDtk rooms, {s_cnt} PNG sprites, {w_cnt} WAV SFX, 6 MP3 BGM tracks (F5 to hot-reload)");
     let mut pads = GamepadManager::new();
 
     let mut win = Window::new(
@@ -479,10 +473,15 @@ fn main() {
             }
             prev_mouse = Some((mx, my));
         }
+        let kb_dir_or_action = (kb_mask & (btn::LEFT | btn::RIGHT | btn::UP | btn::DOWN | btn::SLIDE)) != 0
+            || kb_slide
+            || kb_spikes;
         if (aim_x * aim_x + aim_y * aim_y) >= 0.05 {
             mouse_aim_active = false;
+        } else if kb_dir_or_action && !mouse_slide && !mouse_spikes {
+            // Don't let an idle parked mouse cursor hijack keyboard dash/aim directions!
+            mouse_aim_active = false;
         } else if mouse_aim_active || mouse_slide || mouse_spikes {
-            // Keep visible crosshair aim active even while strafing with WASD!
             if let Some((mx, my)) = mpos {
                 let dx = mx - game.player_screen_x();
                 let dy = my - game.player_screen_y();
@@ -517,6 +516,11 @@ fn main() {
         if !muted {
             audio.push_stereo(&stereo);
         }
+        music.update(
+            game.current_music_track(),
+            game.audio.music_enabled && !muted,
+            game.music_volume(),
+        );
 
         if game.take_meta_dirty() {
             let _ = std::fs::write(&save_path, game.export_meta());

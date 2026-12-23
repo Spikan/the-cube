@@ -1,12 +1,85 @@
-//! 16-bit Sega Genesis (YM2612 4-operator FM) audio engine with 5 distinct gothic floor
-//! tracks + Boss remix, dedicated 6-voice Music + 6-voice SFX banks, and Model 1 analog warmth.
+//! Hybrid audio engine for **THE CUBE — Act I: The Ashen Belfry**.
+//! - **Music (BGM):** Streamed & looped MP3 tracks (`music/*.mp3`, Google Flow originals)
+//!   played by `cube-app` (rodio) and `cube-web` (HTML5 Audio), keyed by `MusicTrack`.
+//! - **SFX:** Real PCM `.wav` foley samples (`sfx/*.wav`) mixed with zero-latency
+//!   16-bit Sega Genesis (YM2612) FM synth for pitch-scaled bells, UI clicks, and voice blips.
 
 use crate::wav::{WavClip, WavMixer};
 use crate::ym2612::{
-    Ym2612, YmPatch, PATCH_BRONZE_BELL, PATCH_DARK_PLUCK, PATCH_FM_BRASS, PATCH_FM_THUMP,
-    PATCH_GOTHIC_ORGAN, PATCH_SLAP_BASS, PATCH_SOFT_WOOD, PATCH_STEEL_PING, PATCH_WARM_PAD,
-    PATCH_WOOD_SMASH,
+    Ym2612, YmPatch, PATCH_BRONZE_BELL, PATCH_FM_BRASS, PATCH_GOTHIC_ORGAN, PATCH_SOFT_WOOD,
+    PATCH_STEEL_PING, PATCH_WOOD_SMASH,
 };
+
+/// Act I streamed music tracks (mapped cleanly to `music/<slug>.mp3`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u8)]
+pub enum MusicTrack {
+    /// Title, Tutorial & R00 (`frost_causeway`).
+    FrostCauseway = 0,
+    /// R01 (`silent_narthex`), R02 (`belfry_shaft`), R04 (`bell_rope_nave`).
+    AshenBelfry = 1,
+    /// R03 (`cryo_sanctuary`), R06 (`kiln_threshold`), & R07 post-boss.
+    CryoSanctuary = 2,
+    /// R05 (`soot_cistern`) & R08 (`cooling_flue`).
+    SootUndercroft = 3,
+    /// R07 (`first_kiln` boss active).
+    KilnWarden = 4,
+    /// R09 (`high_spire_overlook`) & Victory.
+    HighSpire = 5,
+}
+
+impl MusicTrack {
+    pub const ALL: [MusicTrack; 6] = [
+        MusicTrack::FrostCauseway,
+        MusicTrack::AshenBelfry,
+        MusicTrack::CryoSanctuary,
+        MusicTrack::SootUndercroft,
+        MusicTrack::KilnWarden,
+        MusicTrack::HighSpire,
+    ];
+
+    pub fn from_biome_and_boss(biome: u32, boss_mode: bool) -> Self {
+        if boss_mode {
+            return Self::KilnWarden;
+        }
+        match (biome.saturating_sub(1)) % 5 {
+            0 => Self::FrostCauseway,
+            1 => Self::AshenBelfry,
+            2 => Self::SootUndercroft,
+            3 => Self::KilnWarden,
+            _ => Self::HighSpire,
+        }
+    }
+
+    #[inline]
+    pub fn id(self) -> u8 {
+        self as u8
+    }
+
+    #[inline]
+    pub fn slug(self) -> &'static str {
+        match self {
+            MusicTrack::FrostCauseway => "frost_causeway",
+            MusicTrack::AshenBelfry => "ashen_belfry",
+            MusicTrack::CryoSanctuary => "cryo_sanctuary",
+            MusicTrack::SootUndercroft => "soot_undercroft",
+            MusicTrack::KilnWarden => "kiln_warden",
+            MusicTrack::HighSpire => "high_spire",
+        }
+    }
+
+    #[inline]
+    pub fn filename(self) -> &'static str {
+        match self {
+            MusicTrack::FrostCauseway => "frost_causeway.mp3",
+            MusicTrack::AshenBelfry => "ashen_belfry.mp3",
+            MusicTrack::CryoSanctuary => "cryo_sanctuary.mp3",
+            MusicTrack::SootUndercroft => "soot_undercroft.mp3",
+            MusicTrack::KilnWarden => "kiln_warden.mp3",
+            MusicTrack::HighSpire => "high_spire.mp3",
+        }
+    }
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(usize)]
@@ -75,12 +148,13 @@ struct SeqEvent {
 
 pub struct ChiptuneEngine {
     ym: Ym2612,
-    wavs: WavMixer,
-    sfx_wav_map: [Option<usize>; SFX_COUNT],
-    step_tick: u32,
-    step_idx: usize,
+    wav: WavMixer,
+    wav_slots: [Option<usize>; SFX_COUNT],
+    current_track: MusicTrack,
     seq_queue: Vec<SeqEvent>,
     pub music_enabled: bool,
+    pub music_volume: f32,
+    pub sfx_volume: f32,
     pub stereo_warm: bool,
     pub sample_rate: u32,
 }
@@ -90,29 +164,15 @@ impl ChiptuneEngine {
         let sr = sample_rate.max(8000);
         Self {
             ym: Ym2612::new(sr),
-            wavs: WavMixer::new(),
-            sfx_wav_map: [None; SFX_COUNT],
-            step_tick: 0,
-            step_idx: 0,
+            wav: WavMixer::new(),
+            wav_slots: [None; SFX_COUNT],
+            current_track: MusicTrack::FrostCauseway,
             seq_queue: Vec::with_capacity(16),
             music_enabled: true,
+            music_volume: 0.50,
+            sfx_volume: 0.80,
             stereo_warm: true,
             sample_rate: sr,
-        }
-    }
-
-    /// Override any SFX slot with an uncompressed 16-bit PCM `.wav` file!
-    pub fn load_sfx_wav(&mut self, kind: Sfx, bytes: &[u8]) -> bool {
-        if let Some(clip) = WavClip::from_bytes(bytes) {
-            if let Some(existing) = self.sfx_wav_map[kind as usize] {
-                self.wavs.replace_clip(existing, clip);
-            } else {
-                let id = self.wavs.add_clip(clip);
-                self.sfx_wav_map[kind as usize] = Some(id);
-            }
-            true
-        } else {
-            false
         }
     }
 
@@ -120,6 +180,20 @@ impl ChiptuneEngine {
         let s = sr.max(8000);
         self.sample_rate = s;
         self.ym.set_sample_rate(s);
+    }
+
+    /// Load a custom 16-bit PCM `.wav` override for any SFX event (falls back to YM2612 if unset).
+    pub fn load_sfx_wav(&mut self, kind: Sfx, bytes: &[u8]) -> bool {
+        let Some(clip) = WavClip::from_bytes(bytes) else {
+            return false;
+        };
+        let slot = &mut self.wav_slots[kind as usize];
+        if let Some(id) = *slot {
+            self.wav.replace_clip(id, clip);
+        } else {
+            *slot = Some(self.wav.add_clip(clip));
+        }
+        true
     }
 
     #[inline]
@@ -140,82 +214,72 @@ impl ChiptuneEngine {
     }
 
     fn trigger_param(&mut self, kind: Sfx, param: u8) {
-        if let Some(clip_id) = self.sfx_wav_map[kind as usize] {
+        if let Some(clip) = self.wav_slots[kind as usize] {
             let vol = match kind {
-                Sfx::Skate => 0.34,
-                Sfx::Land => 0.44,
-                Sfx::Dash => 0.62,
-                Sfx::UiMove | Sfx::VoiceMid | Sfx::VoiceUp => 0.40,
-                Sfx::Pickup => 0.50,
-                _ => 0.72,
+                Sfx::Bounce => 0.85,
+                Sfx::Pickup => 0.72,
+                Sfx::Land => 0.55,
+                Sfx::Skate => 0.52,
+                Sfx::UiMove | Sfx::UiConfirm | Sfx::UiCancel => 0.60,
+                _ => 0.82,
             };
-            self.wavs.play(clip_id, self.sample_rate, vol);
+            self.wav.play(clip, self.sample_rate, vol);
             return;
         }
+
         match kind {
             Sfx::Jump => {
-                // Soft rounded Genesis woody pop-lift (never fatiguing)
                 self.ym.play_sfx(PATCH_SOFT_WOOD, 195.0, 390.0, 14.0, 0.08, 0.34, 0, 0.08, 45.0, 0.25);
             }
             Sfx::Land => {
-                // Padded stone/ice thud with low weight
-                self.ym.play_sfx(PATCH_FM_THUMP, 110.0, 44.0, 22.0, 0.05, 0.32, 0, 0.22, 36.0, 0.14);
+                self.ym.play_sfx(PATCH_WOOD_SMASH, 118.0, 52.0, 18.0, 0.055, 0.30, 0, 0.14, 48.0, 0.20);
             }
             Sfx::Skate => {
-                // Subtle low-passed ice-blade brush (no piercing highs)
-                self.ym.play_sfx(PATCH_SOFT_WOOD, 320.0, 420.0, 12.0, 0.03, 0.08, 0, 0.55, 22.0, 0.28);
+                self.ym.play_sfx(PATCH_SOFT_WOOD, 460.0, 260.0, 10.0, 0.065, 0.20, 0, 0.22, 34.0, 0.32);
             }
             Sfx::Dash => {
-                // Punchy meaty Genesis dash whoom + low body kick
-                self.ym.play_sfx(PATCH_FM_THUMP, 165.0, 56.0, 18.0, 0.10, 0.42, 0, 0.45, 16.0, 0.26);
+                self.ym.play_sfx(PATCH_FM_BRASS, 220.0, 82.0, 14.0, 0.11, 0.34, 0, 0.26, 22.0, 0.26);
             }
             Sfx::Deflect => {
-                // Clean solid steel ring
-                self.ym.play_sfx(PATCH_STEEL_PING, 660.0, 660.0, 0.0, 0.10, 0.38, 1, 0.18, 42.0, 0.35);
+                self.ym.play_sfx(PATCH_STEEL_PING, 540.0, 380.0, 16.0, 0.14, 0.36, 0, 0.16, 36.0, 0.28);
             }
             Sfx::SpikesOut => {
-                // Crisp heavy blade lock-in
-                self.ym.play_sfx(PATCH_STEEL_PING, 494.0, 587.0, 24.0, 0.08, 0.32, 0, 0.22, 36.0, 0.30);
+                // Soft crystalline pop (gentle fallback if spikes.wav isn't loaded)
+                self.ym.play_sfx(PATCH_SOFT_WOOD, 330.0, 520.0, 18.0, 0.045, 0.20, 0, 0.02, 55.0, 0.24);
             }
             Sfx::Kill => {
-                // Level-matched punchy impact + crunch
-                self.ym.play_sfx(PATCH_FM_THUMP, 155.0, 42.0, 15.0, 0.12, 0.28, 0, 0.30, 20.0, 0.22);
-                self.ym.play_sfx(PATCH_WOOD_SMASH, 118.0, 52.0, 12.0, 0.10, 0.20, 0, 0.22, 18.0, 0.24);
+                self.ym.play_sfx(PATCH_WOOD_SMASH, 150.0, 48.0, 14.0, 0.14, 0.40, 0, 0.26, 20.0, 0.20);
             }
             Sfx::Shatter => {
-                // Clean, crisp wooden coffer/crate pop + subtle dry snap (never loud muddy rumble!)
-                self.ym.play_sfx(PATCH_SOFT_WOOD, 240.0, 96.0, 22.0, 0.06, 0.24, 0, 0.20, 38.0, 0.28);
-                self.ym.play_sfx(PATCH_FM_THUMP, 118.0, 54.0, 26.0, 0.045, 0.14, 0, 0.0, 34.0, 0.18);
+                self.ym.play_sfx(PATCH_WOOD_SMASH, 175.0, 52.0, 13.0, 0.16, 0.38, 0, 0.32, 22.0, 0.24);
             }
             Sfx::Hurt => {
-                // Heavy dull bruise hit
-                self.ym.play_sfx(PATCH_WOOD_SMASH, 132.0, 56.0, 10.0, 0.16, 0.50, 0, 0.38, 14.0, 0.18);
+                self.ym.play_sfx(PATCH_FM_BRASS, 165.0, 62.0, 14.0, 0.16, 0.40, 0, 0.20, 22.0, 0.20);
             }
             Sfx::Pickup => {
-                // Crisp classic 2-note coin sparkle (B5 -> E6, short & clean!)
                 self.seq_queue.push(SeqEvent {
                     patch: PATCH_SOFT_WOOD,
-                    start_hz: Self::midi_hz(83),
-                    end_hz: Self::midi_hz(83),
+                    start_hz: Self::midi_hz(69),
+                    end_hz: Self::midi_hz(69),
                     sweep: 0.0,
-                    gate_dur: 0.035,
-                    vol: 0.19,
+                    gate_dur: 0.055,
+                    vol: 0.22,
                     pan: 0,
                     delay_frames: 0,
                 });
                 self.seq_queue.push(SeqEvent {
                     patch: PATCH_SOFT_WOOD,
-                    start_hz: Self::midi_hz(88),
-                    end_hz: Self::midi_hz(88),
+                    start_hz: Self::midi_hz(74),
+                    end_hz: Self::midi_hz(74),
                     sweep: 0.0,
-                    gate_dur: 0.075,
+                    gate_dur: 0.09,
                     vol: 0.22,
                     pan: 0,
                     delay_frames: 3,
                 });
             }
             Sfx::UiMove => {
-                self.ym.play_sfx(PATCH_SOFT_WOOD, 440.0, 440.0, 0.0, 0.025, 0.18, 0, 0.0, 40.0, 0.2);
+                self.ym.play_sfx(PATCH_SOFT_WOOD, 440.0, 520.0, 24.0, 0.03, 0.18, 0, 0.0, 40.0, 0.2);
             }
             Sfx::UiConfirm => {
                 self.seq_queue.push(SeqEvent {
@@ -223,7 +287,7 @@ impl ChiptuneEngine {
                     start_hz: Self::midi_hz(69),
                     end_hz: Self::midi_hz(69),
                     sweep: 0.0,
-                    gate_dur: 0.06,
+                    gate_dur: 0.07,
                     vol: 0.24,
                     pan: 0,
                     delay_frames: 0,
@@ -256,7 +320,6 @@ impl ChiptuneEngine {
                 self.ym.play_bell(PATCH_BRONZE_BELL, hz, 0.42, 0.38, 0);
             }
             Sfx::ItemGet => {
-                // Warm, clean 3-note wooden chime (D5 -> F#5 -> A5, zero bronze-bell stacking!)
                 let notes = [74, 78, 81];
                 for (i, &n) in notes.iter().enumerate() {
                     self.seq_queue.push(SeqEvent {
@@ -305,10 +368,7 @@ impl ChiptuneEngine {
         }
     }
 
-    pub fn reset_music(&mut self) {
-        self.step_tick = 0;
-        self.step_idx = 0;
-    }
+    pub fn reset_music(&mut self) {}
 
     pub fn step_frame_stereo(&mut self, playing_music: bool, boss_mode: bool) -> Vec<i16> {
         self.step_frame_stereo_floor(playing_music, boss_mode, 1)
@@ -320,6 +380,17 @@ impl ChiptuneEngine {
         boss_mode: bool,
         floor: u32,
     ) -> Vec<i16> {
+        let track = MusicTrack::from_biome_and_boss(floor, boss_mode);
+        self.step_frame_stereo_track(playing_music, track)
+    }
+
+    pub fn step_frame_stereo_track(
+        &mut self,
+        _playing_music: bool,
+        track: MusicTrack,
+    ) -> Vec<i16> {
+        self.current_track = track;
+
         let mut i = 0;
         while i < self.seq_queue.len() {
             if self.seq_queue[i].delay_frames == 0 {
@@ -342,207 +413,20 @@ impl ChiptuneEngine {
             }
         }
 
-        if self.music_enabled && playing_music {
-            self.tick_music(boss_mode, floor);
-        }
-
         let frames = (self.sample_rate as usize) / 60;
         let mut out = self.ym.render_stereo(frames.max(64), self.stereo_warm);
-        self.wavs.mix_into(&mut out);
+        self.wav.mix_into(&mut out);
+        let sv = self.sfx_volume.clamp(0.0, 1.0);
+        if (sv - 1.0).abs() > 1e-3 {
+            for s in &mut out {
+                *s = (*s as f32 * sv).clamp(-32767.0, 32767.0) as i16;
+            }
+        }
         out
     }
 
-    fn tick_music(&mut self, boss_mode: bool, floor: u32) {
-        let track_id = ((floor.saturating_sub(1)) % 5) as usize;
-        let (frames_per_step, lead_patch, has_drums, bass, lead, arp): (
-            u32,
-            YmPatch,
-            bool,
-            &[i32; 32],
-            &[i32; 32],
-            &[i32; 32],
-        ) = if boss_mode {
-            const B: [i32; 32] = [
-                38, 38, 38, 0, 41, 41, 43, 45, 38, 38, 38, 0, 36, 36, 33, 33,
-                34, 34, 34, 0, 38, 38, 41, 38, 33, 33, 36, 36, 40, 38, 36, 33,
-            ];
-            const L: [i32; 32] = [
-                62, 62, 65, 69, 70, 69, 65, 62, 60, 60, 64, 67, 69, 67, 64, 60,
-                58, 58, 62, 65, 67, 65, 62, 58, 57, 60, 62, 64, 65, 64, 62, 60,
-            ];
-            const A: [i32; 32] = [
-                50, 53, 57, 62, 50, 53, 57, 62, 48, 52, 55, 60, 48, 52, 55, 60,
-                46, 50, 53, 58, 46, 50, 53, 58, 45, 48, 52, 57, 45, 48, 52, 57,
-            ];
-            (6, PATCH_FM_BRASS, true, &B, &L, &A)
-        } else {
-            match track_id {
-                // Zone 1: FROST THRESHOLD — warm heavy D-minor gothic organ & slap bass
-                0 => {
-                    const B: [i32; 32] = [
-                        38, 0, 0, 0, 45, 0, 0, 0, 41, 0, 0, 0, 36, 0, 0, 0,
-                        38, 0, 0, 0, 43, 0, 0, 0, 34, 0, 0, 0, 33, 0, 0, 0,
-                    ];
-                    const L: [i32; 32] = [
-                        62, 0, 0, 65, 0, 0, 64, 0, 62, 0, 0, 0, 57, 0, 0, 0,
-                        60, 0, 0, 62, 0, 0, 57, 0, 55, 0, 0, 57, 0, 0, 0, 0,
-                    ];
-                    const A: [i32; 32] = [
-                        50, 0, 57, 0, 53, 0, 57, 0, 48, 0, 53, 0, 45, 0, 52, 0,
-                        46, 0, 53, 0, 50, 0, 55, 0, 43, 0, 50, 0, 45, 0, 49, 0,
-                    ];
-                    (12, PATCH_GOTHIC_ORGAN, false, &B, &L, &A)
-                }
-                // Zone 2: SUNKEN CRYPT — brooding F# minor FM organ
-                1 => {
-                    const B: [i32; 32] = [
-                        30, 0, 0, 30, 0, 37, 0, 33, 28, 0, 0, 28, 0, 35, 0, 32,
-                        26, 0, 0, 26, 0, 33, 0, 30, 25, 0, 30, 0, 32, 0, 37, 0,
-                    ];
-                    const L: [i32; 32] = [
-                        54, 0, 61, 0, 66, 0, 64, 0, 61, 0, 57, 0, 59, 0, 56, 0,
-                        57, 0, 61, 0, 64, 0, 62, 0, 61, 0, 57, 56, 54, 0, 0, 0,
-                    ];
-                    const A: [i32; 32] = [
-                        42, 45, 49, 54, 42, 49, 54, 49, 40, 44, 47, 52, 40, 47, 52, 47,
-                        38, 42, 45, 50, 38, 45, 50, 45, 37, 41, 44, 49, 37, 44, 49, 44,
-                    ];
-                    (10, PATCH_GOTHIC_ORGAN, false, &B, &L, &A)
-                }
-                // Zone 3: CLOCKWORK VAULT — punchy A-minor brass march
-                2 => {
-                    const B: [i32; 32] = [
-                        33, 0, 45, 0, 33, 0, 43, 0, 31, 0, 43, 0, 31, 0, 40, 0,
-                        29, 0, 41, 0, 29, 0, 40, 0, 28, 0, 40, 0, 35, 0, 28, 0,
-                    ];
-                    const L: [i32; 32] = [
-                        57, 60, 64, 0, 62, 60, 59, 0, 55, 59, 62, 0, 60, 59, 57, 0,
-                        53, 57, 60, 0, 64, 60, 57, 0, 59, 0, 62, 0, 64, 62, 60, 59,
-                    ];
-                    const A: [i32; 32] = [
-                        45, 48, 52, 48, 45, 52, 48, 52, 43, 47, 50, 47, 43, 50, 47, 50,
-                        41, 45, 48, 45, 41, 48, 45, 48, 40, 44, 47, 44, 40, 47, 44, 47,
-                    ];
-                    (7, PATCH_FM_BRASS, true, &B, &L, &A)
-                }
-                // Zone 4: CINDER SANCTUM — heavy driving C-minor Genesis groove
-                3 => {
-                    const B: [i32; 32] = [
-                        36, 36, 36, 36, 39, 39, 38, 36, 34, 34, 34, 34, 38, 36, 34, 31,
-                        32, 32, 32, 32, 36, 36, 34, 32, 31, 31, 34, 31, 35, 35, 36, 0,
-                    ];
-                    const L: [i32; 32] = [
-                        60, 0, 63, 62, 60, 0, 67, 0, 65, 0, 63, 62, 58, 0, 62, 0,
-                        63, 0, 67, 65, 63, 0, 60, 0, 62, 63, 62, 60, 59, 0, 62, 0,
-                    ];
-                    const A: [i32; 32] = [
-                        48, 51, 55, 51, 48, 51, 55, 60, 46, 50, 53, 50, 46, 50, 53, 58,
-                        44, 48, 51, 48, 44, 48, 51, 56, 43, 47, 50, 47, 43, 47, 50, 55,
-                    ];
-                    (6, PATCH_FM_BRASS, true, &B, &L, &A)
-                }
-                // Zone 5: HIGH SPIRE — regal E-minor nocturnal organ
-                _ => {
-                    const B: [i32; 32] = [
-                        28, 0, 35, 0, 28, 0, 35, 0, 26, 0, 33, 0, 26, 0, 33, 0,
-                        24, 0, 31, 0, 24, 0, 31, 0, 23, 0, 30, 0, 23, 0, 35, 0,
-                    ];
-                    const L: [i32; 32] = [
-                        64, 0, 67, 0, 71, 0, 69, 0, 66, 0, 69, 0, 67, 0, 62, 0,
-                        60, 0, 64, 0, 67, 0, 64, 0, 62, 0, 59, 0, 62, 0, 64, 0,
-                    ];
-                    const A: [i32; 32] = [
-                        40, 43, 47, 52, 40, 43, 47, 52, 38, 42, 45, 50, 38, 42, 45, 50,
-                        36, 40, 43, 48, 36, 40, 43, 48, 35, 39, 42, 47, 35, 39, 42, 47,
-                    ];
-                    (8, PATCH_GOTHIC_ORGAN, false, &B, &L, &A)
-                }
-            }
-        };
-
-        if self.step_tick == 0 {
-            let s = self.step_idx & 31;
-            let step_sec = (frames_per_step as f32) / 60.0;
-
-            // Channel 0: Heavy Genesis Slap/Synth Bass (centered)
-            if bass[s] > 0 {
-                self.ym.note_on(
-                    0,
-                    PATCH_SLAP_BASS,
-                    Self::midi_hz(bass[s]),
-                    Self::midi_hz(bass[s]),
-                    0.0,
-                    step_sec * 1.4,
-                    0.26,
-                    0,
-                    0.0,
-                    30.0,
-                    0.2,
-                );
-            }
-            // Channel 1: Warm Gothic Organ / Brass Lead (slightly left)
-            if lead[s] > 0 {
-                self.ym.note_on(
-                    1,
-                    lead_patch,
-                    Self::midi_hz(lead[s]),
-                    Self::midi_hz(lead[s]),
-                    0.0,
-                    step_sec * 1.8,
-                    0.19,
-                    -1,
-                    0.0,
-                    30.0,
-                    0.2,
-                );
-            }
-            // Channel 2: Dark Muted Harpsichord/Lute Pluck (alternating stereo)
-            if arp[s] > 0 {
-                self.ym.note_on(
-                    2,
-                    PATCH_DARK_PLUCK,
-                    Self::midi_hz(arp[s]),
-                    Self::midi_hz(arp[s]),
-                    0.0,
-                    step_sec * 0.9,
-                    0.13,
-                    if s % 2 == 0 { 1 } else { -1 },
-                    0.0,
-                    30.0,
-                    0.2,
-                );
-            }
-            // Channel 5: Lush Genesis FM string/pad chord swell (held every 8 steps!)
-            if s % 8 == 0 && bass[s] > 0 {
-                let pad_note = bass[s] + 12;
-                self.ym.note_on(
-                    5,
-                    PATCH_WARM_PAD,
-                    Self::midi_hz(pad_note),
-                    Self::midi_hz(pad_note),
-                    0.0,
-                    step_sec * 7.8,
-                    0.16,
-                    0,
-                    0.0,
-                    20.0,
-                    0.2,
-                );
-            }
-            // Channels 3 & 4: Classic chunky Genesis FM Kick & Snare on action zones
-            if has_drums {
-                if s % 4 == 0 {
-                    self.ym.note_on(3, PATCH_FM_THUMP, 130.0, 44.0, 22.0, 0.08, 0.24, 0, 0.14, 34.0, 0.18);
-                } else if s % 4 == 2 {
-                    self.ym.note_on(4, PATCH_WOOD_SMASH, 190.0, 88.0, 14.0, 0.06, 0.16, 1, 0.48, 28.0, 0.30);
-                }
-            }
-        }
-
-        self.step_tick += 1;
-        if self.step_tick >= frames_per_step {
-            self.step_tick = 0;
-            self.step_idx = (self.step_idx + 1) & 31;
-        }
+    #[inline]
+    pub fn current_track(&self) -> MusicTrack {
+        self.current_track
     }
 }

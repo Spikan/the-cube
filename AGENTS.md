@@ -22,7 +22,7 @@ Guide for coding agents working in `the-cube`.
 - **Soft-lock rule:** Both ends of `cooling_flue` (`R7 ↔ R8` and `R3 ↔ R8`) stay gated on `Some(1)` until **Kiln Warden** falls and unlocks **Frost Spikes**.
 
 ## Core Physics & Visual Rules
-- **Controls (3-button + Down dive):** **Jump** (`Cross` / `A` / `Z`), **Slope Dive-Pump** (hold `Down` in air or on 45° slopes — slopes accelerate automatically, holding `Down` dives/glides), **Dash / Aimed Launch** (`Circle` / `B` / `R1` / `R2` / `X` — tap = Ice Tackle, hold = 360° Aimed Launch once `aim_launch` power is unlocked), **Frost Spikes** (`Triangle` / `Y` / `L1` / `L2` / `C`). Flowing out of a grounded Dash or jumping out of one (wavedash) preserves momentum.
+- **Controls (3-button + Down dive):** **Jump** (`Cross` / `A` / `Z` — South face button), **Slope Dive-Pump** (hold `Down` in air or on 45° slopes — slopes accelerate automatically, holding `Down` dives/glides), **Double-Tap Skate** (double-tap `Left`/`Right`), **Dash / Aimed Launch** (`Square` / `X` / `R1` / `R2` / `L-Click` — West face button; tap = Ice Tackle, hold = 360° Aimed Launch once `aim_launch` power is unlocked), **Frost Spikes** (`Triangle` / `Y` / `L1` / `L2` / `C` — North face button), **Back / Cancel** (`Circle` / `B` — East face button). Gamepad prompts render as a 4-button blank diamond flashing the target side. Flowing out of a grounded Dash or jumping out of one (wavedash) preserves momentum.
 - **Aim Preview Parity:** Live physics and `simulate_aim_preview` MUST share pure helpers:
   - `CubeGame::reflect_prism` (45° cyan crystalline Prisms, tiles `4`/`5`)
   - `CubeGame::compute_ice_kicker` (timber-and-brass ski-jump ramps, tiles `6`/`7` — run **before** `resolve_x` and clear ramp lip!)
@@ -32,5 +32,5 @@ Guide for coding agents working in `the-cube`.
 ## Build, Test & Deploy
 - **Engine tests (primary check):** `cargo test -p cube-engine --quiet`
   - Note: on headless Linux VMs without `libasound2-dev`, `cargo check --workspace` fails on `alsa-sys` in `cube-app`. That is an environment dependency, not a code error.
-- **Web / GitHub Pages:** `.github/workflows/pages.yml` builds `cube-web` (`wasm32-unknown-unknown`), stages `web/cube_web.wasm` + `web/sfx/*.wav`, and deploys `web/` to the **`gh-pages`** branch (`build_type: legacy`) on pushes to `main`. Bump `WASM_URL` query string in `web/index.html` when publishing notable web builds.
-- **Do not commit** `target/`, `web/*.wasm`, or `web/sfx/` (all gitignored).
+- **Web / GitHub Pages:** `.github/workflows/pages.yml` builds `cube-web` (`wasm32-unknown-unknown`), stages `web/cube_web.wasm` + `web/sfx/*.wav` + `web/music/*.mp3`, and deploys `web/` to the **`gh-pages`** branch (`build_type: legacy`) on pushes to `main`. Audio is hybrid: **streamed looped MP3 BGM** (`music/*.mp3` via `rodio` on desktop / HTML5 Audio on web), **PCM `.wav` foley SFX** (`sfx/*.wav`), and **YM2612 Genesis FM synth** for pitch-scaled bells, UI clicks, and voice blips. Bump `WASM_URL` query string in `web/index.html` when publishing notable web builds.
+- **Do not commit** `target/` or `web/*.wasm` (gitignored).

@@ -32,8 +32,10 @@ jobs:
       - name: Stage web bundle
         run: |
           cp target/wasm32-unknown-unknown/release/cube_web.wasm web/cube_web.wasm
-          mkdir -p web/sfx
+          rm -rf web/sfx web/music
+          mkdir -p web/sfx web/music
           cp sfx/*.wav web/sfx/
+          cp music/*.mp3 web/music/
 
       - name: Publish to gh-pages
         uses: peaceiris/actions-gh-pages@v4

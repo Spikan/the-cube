@@ -110,37 +110,6 @@ pub extern "C" fn set_aim(ax: f32, ay: f32) {
 }
 
 #[no_mangle]
-pub extern "C" fn sfx_upload_prepare(len: u32) -> *mut u8 {
-    const MAX_WAV_BYTES: usize = 2 * 1024 * 1024;
-    if len == 0 || (len as usize) > MAX_WAV_BYTES {
-        return std::ptr::null_mut();
-    }
-    STATE.with(|s| {
-        if let Some(ref mut st) = *s.borrow_mut() {
-            let n = len as usize;
-            st.sfx_buf.clear();
-            st.sfx_buf.resize(n, 0);
-            st.sfx_buf.as_mut_ptr()
-        } else {
-            std::ptr::null_mut()
-        }
-    })
-}
-
-#[no_mangle]
-pub extern "C" fn sfx_upload_commit(sfx_id: u8) -> u32 {
-    STATE.with(|s| {
-        if let Some(ref mut st) = *s.borrow_mut() {
-            if let Some(kind) = Sfx::from_id(sfx_id) {
-                let bytes = std::mem::take(&mut st.sfx_buf);
-                return if st.game.audio.load_sfx_wav(kind, &bytes) { 1 } else { 0 };
-            }
-        }
-        0
-    })
-}
-
-#[no_mangle]
 pub extern "C" fn set_sample_rate(sample_rate: u32) {
     STATE.with(|s| {
         if let Some(ref mut st) = *s.borrow_mut() {
@@ -363,6 +332,67 @@ pub extern "C" fn audio_r_ptr() -> *const f32 {
             .as_ref()
             .map(|st| st.audio_r.as_ptr())
             .unwrap_or(std::ptr::null())
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn current_music_track_id() -> u8 {
+    STATE.with(|s| {
+        s.borrow()
+            .as_ref()
+            .map(|st| st.game.current_music_track().id())
+            .unwrap_or(0)
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn is_music_enabled() -> u8 {
+    STATE.with(|s| {
+        s.borrow()
+            .as_ref()
+            .map(|st| if st.game.audio.music_enabled { 1 } else { 0 })
+            .unwrap_or(1)
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn current_music_volume() -> f32 {
+    STATE.with(|s| {
+        s.borrow()
+            .as_ref()
+            .map(|st| st.game.music_volume())
+            .unwrap_or(0.5)
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn sfx_upload_prepare(len: u32) -> *mut u8 {
+    const MAX_WAV_BYTES: usize = 2 * 1024 * 1024;
+    if len == 0 || (len as usize) > MAX_WAV_BYTES {
+        return std::ptr::null_mut();
+    }
+    STATE.with(|s| {
+        if let Some(ref mut st) = *s.borrow_mut() {
+            let n = len as usize;
+            st.sfx_buf.clear();
+            st.sfx_buf.resize(n, 0);
+            st.sfx_buf.as_mut_ptr()
+        } else {
+            std::ptr::null_mut()
+        }
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn sfx_upload_commit(sfx_id: u8) -> u32 {
+    STATE.with(|s| {
+        if let Some(ref mut st) = *s.borrow_mut() {
+            if let Some(kind) = Sfx::from_id(sfx_id) {
+                let bytes = std::mem::take(&mut st.sfx_buf);
+                return if st.game.audio.load_sfx_wav(kind, &bytes) { 1 } else { 0 };
+            }
+        }
+        0
     })
 }
 

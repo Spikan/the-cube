@@ -62,6 +62,8 @@ impl CubeGame {
             self.world.player.air_launches_left = self.world.player.air_launches_left.saturating_sub(1);
         }
         self.world.player.clinging_wall = 0;
+        self.world.player.wall_coyote = 0;
+        self.world.player.jump_launched = false;
         self.world.player.is_heavy_launch = heavy;
         let boost = self.world.progress.stats.launch_bonus;
         if heavy {
@@ -86,29 +88,20 @@ impl CubeGame {
             let spd = TACKLE_SPD + boost * 0.75;
             self.world.player.slide_timer = TACKLE_FRAMES;
             self.world.player.slide_cd = 8;
-            if self.world.player.on_ground && self.world.player.aim_dy < -0.25 {
-                self.world.player.on_ground = false;
-                self.world.player.vx = self.world.player.aim_dx * spd;
-                self.world.player.vy = (self.world.player.aim_dy * spd).min(-2.4);
-            } else if self.world.player.on_ground {
-                let dir = if left_now && !right_now {
-                    -1.0
-                } else if right_now && !left_now {
-                    1.0
-                } else if self.world.player.aim_dx.abs() > 0.25 {
-                    self.world.player.aim_dx.signum()
-                } else if self.world.player.facing_right {
-                    1.0
-                } else {
-                    -1.0
-                };
-                self.world.player.facing_right = dir > 0.0;
-                self.world.player.vx = dir * spd;
-                self.world.player.vy = 0.0;
+            // Normal Dash / Tackle always fires straight ahead in the Cube's facing direction!
+            // (360° directional aiming is reserved for held Bullet-Time Aimed Launch.)
+            let dir = if left_now && !right_now {
+                -1.0
+            } else if right_now && !left_now {
+                1.0
+            } else if self.world.player.facing_right {
+                1.0
             } else {
-                self.world.player.vx = self.world.player.aim_dx * spd;
-                self.world.player.vy = self.world.player.aim_dy * spd;
-            }
+                -1.0
+            };
+            self.world.player.facing_right = dir > 0.0;
+            self.world.player.vx = dir * spd;
+            self.world.player.vy = 0.0;
             self.world.player.shade_glint = 8;
             self.world.player.squash = -0.26;
         }
@@ -122,27 +115,34 @@ impl CubeGame {
     }
 
 
-    pub(super) fn resolve_x(&mut self) {
-        let top = ((self.world.player.py - CUBE_H + 2.0) / 16.0).floor() as i32;
-        let bot = ((self.world.player.py - 2.0) / 16.0).floor() as i32;
+    pub(super) fn resolve_x(&mut self, prev_y: f32) {
+        // Use pre-step Y for the leading vertical face so rising into a ceiling or
+        // landing on a floor tile is handled by `resolve_y`, never turned into a
+        // phantom vertical wall snag that kills horizontal momentum!
+        let y_top = if self.world.player.vy < 0.0 {
+            prev_y
+        } else {
+            self.world.player.py
+        };
+        let y_bot = if self.world.player.vy > 0.0 {
+            prev_y
+        } else {
+            self.world.player.py
+        };
+        let bot = ((y_bot - 2.0) / 16.0).floor() as i32;
+        let top = (((y_top - CUBE_H + 2.0) / 16.0).floor() as i32).min(bot);
         if self.world.player.vx > 0.0 {
             let right = ((self.world.player.px + HALF_W) / 16.0).floor() as i32;
             for ty in top..=bot {
                 if self.tile_at(right, ty) == RoomTile::Solid {
                     // Don't snag the front edge on the solid block supporting a skiable slope!
                     if ty == bot
-                        && matches!(
-                            self.tile_at(right - 1, ty),
-                            RoomTile::SlopeUpRight
-                        )
-                        || matches!(
-                            self.tile_at(right, ty - 1),
-                            RoomTile::SlopeUpRight
-                        )
-                        || matches!(
-                            self.tile_at((self.world.player.px / 16.0).floor() as i32, ty),
-                            RoomTile::SlopeUpRight
-                        )
+                        && (matches!(self.tile_at(right - 1, ty), RoomTile::SlopeUpRight)
+                            || matches!(self.tile_at(right, ty - 1), RoomTile::SlopeUpRight)
+                            || matches!(
+                                self.tile_at((self.world.player.px / 16.0).floor() as i32, ty),
+                                RoomTile::SlopeUpRight
+                            ))
                     {
                         continue;
                     }
@@ -151,17 +151,6 @@ impl CubeGame {
                         self.stick_to_wall(1);
                     } else if self.world.player.slide_timer > 0 && self.world.player.wall_hit_cd == 0 {
                         self.ricochet_x(-1.0);
-                    } else if self.world.player.skating && self.world.player.vx > 4.2 && self.world.player.wall_hit_cd == 0 {
-                        self.world.player.vx = -(self.world.player.vx * 0.80).max(3.4);
-                        self.world.player.vy = -2.6;
-                        self.world.player.on_ground = false;
-                        self.world.player.spin_timer = 22;
-                        self.world.player.wall_hit_cd = 10;
-                        self.world.player.shade_glint = 10;
-                        self.world.player.squash = -0.28;
-                        self.world.fx.shake = self.world.fx.shake.max(2);
-                        self.spawn_burst(self.world.player.px + HALF_W, self.world.player.py - 12.0, 0xE8FCFF, 8);
-                        self.audio.trigger(Sfx::Deflect);
                     } else {
                         self.world.player.vx = 0.0;
                         self.world.player.skating = false;
@@ -174,18 +163,12 @@ impl CubeGame {
             for ty in top..=bot {
                 if self.tile_at(left, ty) == RoomTile::Solid {
                     if ty == bot
-                        && matches!(
-                            self.tile_at(left + 1, ty),
-                            RoomTile::SlopeUpLeft
-                        )
-                        || matches!(
-                            self.tile_at(left, ty - 1),
-                            RoomTile::SlopeUpLeft
-                        )
-                        || matches!(
-                            self.tile_at((self.world.player.px / 16.0).floor() as i32, ty),
-                            RoomTile::SlopeUpLeft
-                        )
+                        && (matches!(self.tile_at(left + 1, ty), RoomTile::SlopeUpLeft)
+                            || matches!(self.tile_at(left, ty - 1), RoomTile::SlopeUpLeft)
+                            || matches!(
+                                self.tile_at((self.world.player.px / 16.0).floor() as i32, ty),
+                                RoomTile::SlopeUpLeft
+                            ))
                     {
                         continue;
                     }
@@ -194,17 +177,6 @@ impl CubeGame {
                         self.stick_to_wall(-1);
                     } else if self.world.player.slide_timer > 0 && self.world.player.wall_hit_cd == 0 {
                         self.ricochet_x(1.0);
-                    } else if self.world.player.skating && self.world.player.vx < -4.2 && self.world.player.wall_hit_cd == 0 {
-                        self.world.player.vx = (self.world.player.vx.abs() * 0.80).max(3.4);
-                        self.world.player.vy = -2.6;
-                        self.world.player.on_ground = false;
-                        self.world.player.spin_timer = 22;
-                        self.world.player.wall_hit_cd = 10;
-                        self.world.player.shade_glint = 10;
-                        self.world.player.squash = -0.28;
-                        self.world.fx.shake = self.world.fx.shake.max(2);
-                        self.spawn_burst(self.world.player.px - HALF_W, self.world.player.py - 12.0, 0xE8FCFF, 8);
-                        self.audio.trigger(Sfx::Deflect);
                     } else {
                         self.world.player.vx = 0.0;
                         self.world.player.skating = false;
@@ -217,6 +189,9 @@ impl CubeGame {
 
     pub(super) fn stick_to_wall(&mut self, wall: i8) {
         self.world.player.clinging_wall = wall;
+        self.world.player.last_wall = wall;
+        self.world.player.wall_coyote = 6;
+        self.world.player.jump_launched = false;
         self.world.player.skating = false;
         self.world.player.spike_face = match wall {
             -1 => SpikeFace::Left,
@@ -253,7 +228,14 @@ impl CubeGame {
     /// Pure 90-degree mirror reflection across a 45-degree Ice Prism (`/` or `\`),
     /// shared by both live physics and the 360-degree Aim Preview.
     pub(super) fn reflect_prism(slash: bool, vx: f32, vy: f32) -> (f32, f32) {
-        let (rx, ry) = if slash { (-vy, -vx) } else { (vy, vx) };
+        let (mut rx, mut ry) = if slash { (-vy, -vx) } else { (vy, vx) };
+        // Snap near-cardinal reflections (~12 deg) cleanly onto the exact axis so slight
+        // horizontal-dash gravity droop never misses the upper Prism in dual-Prism shafts!
+        if rx.abs() < ry.abs() * 0.22 {
+            rx = 0.0;
+        } else if ry.abs() < rx.abs() * 0.22 {
+            ry = 0.0;
+        }
         let mag = rx.hypot(ry).max(0.001);
         let spd = vx.hypot(vy).max(Self::PRISM_SPD);
         (rx / mag * spd, ry / mag * spd)
@@ -282,7 +264,7 @@ impl CubeGame {
     /// Check if a sliding Cube hits a 45-degree Ice Prism tile (2-point sweep prevents
     /// high-speed tunneling at `PRISM_SPD = 9.0`!) and redirect cleanly at 90 degrees!
     pub(super) fn check_prism_reflect(&mut self) -> bool {
-        if self.world.player.slide_timer == 0 || self.world.player.wall_hit_cd > 0 {
+        if self.world.player.slide_timer == 0 || self.world.player.prism_cd > 0 {
             return false;
         }
         let cx = self.world.player.px;
@@ -317,10 +299,11 @@ impl CubeGame {
             self.world.player.facing_right = false;
         }
         self.world.player.on_ground = false;
+        self.world.player.jump_launched = false;
         self.world.player.slide_timer = SLIDE_FRAMES;
         self.world.player.is_heavy_launch = true;
         self.world.player.air_launches_left = self.max_air_launches();
-        self.world.player.wall_hit_cd = 7;
+        self.world.player.prism_cd = 6;
         self.world.player.shade_glint = 12;
         self.world.player.squash = -0.32;
         self.world.fx.hitstop = 2;
@@ -347,26 +330,51 @@ impl CubeGame {
         Some((dir * speed, vy))
     }
 
+    /// Shared Ice Kicker tile probe: checks the Cube's lower body AND the top lip directly
+    /// under its feet when riding off an adjacent `SlopeUpRight`/`SlopeUpLeft` (e.g. R04 `(26,21)->(27,21)`).
+    fn find_ice_kicker(&self, px: f32, py: f32, vx: f32, vy: f32, fast: bool) -> Option<(i32, f32, f32)> {
+        let tx = (px / 16.0).floor() as i32;
+        let ty = ((py - 4.0) / 16.0).floor() as i32;
+        if let Some((nvx, nvy)) = Self::compute_ice_kicker(self.tile_at(tx, ty), vx, fast) {
+            return Some((ty, nvx, nvy));
+        }
+        if vy >= -0.2 && self.tile_at(tx, ty) != RoomTile::Solid {
+            let ty2 = ((py + 1.0) / 16.0).floor() as i32;
+            let lip_y = ty2 as f32 * 16.0;
+            if py >= lip_y - 2.0 && py <= lip_y + 2.0 {
+                if let Some((nvx, nvy)) = Self::compute_ice_kicker(self.tile_at(tx, ty2), vx, fast) {
+                    return Some((ty2, nvx, nvy));
+                }
+            }
+        }
+        None
+    }
+
     /// One-way icy ski-jump kicker: walking slowly across does nothing, while
-    /// holding Slick or dashing into it launches The Cube at a speed-scaled arc!
+    /// riding a slope/momentum or dashing into it launches The Cube at a speed-scaled arc!
     pub(super) fn check_ice_kicker(&mut self) -> bool {
-        if self.world.player.wall_hit_cd > 0 {
+        if self.world.player.prism_cd > 0 {
             return false;
         }
         let fast = self.world.player.skating || self.world.player.slide_timer > 0;
-        let tx = (self.world.player.px / 16.0).floor() as i32;
-        let ty = ((self.world.player.py - 4.0) / 16.0).floor() as i32;
-        let Some((nvx, nvy)) = Self::compute_ice_kicker(self.tile_at(tx, ty), self.world.player.vx, fast) else {
+        let Some((ty, nvx, nvy)) = self.find_ice_kicker(
+            self.world.player.px,
+            self.world.player.py,
+            self.world.player.vx,
+            self.world.player.vy,
+            fast,
+        ) else {
             return false;
         };
         self.world.player.vx = nvx;
         self.world.player.vy = nvy;
         self.world.player.py = (ty as f32 * 16.0).min(self.world.player.py);
         self.world.player.on_ground = false;
+        self.world.player.jump_launched = false;
         self.world.player.skating = true;
         self.world.player.slide_timer = 0;
         self.world.player.air_launches_left = self.max_air_launches();
-        self.world.player.wall_hit_cd = 10;
+        self.world.player.prism_cd = 8;
         self.world.player.shade_glint = 10;
         self.world.player.squash = 0.44;
         self.world.fx.shake = self.world.fx.shake.max(2);
@@ -512,21 +520,58 @@ impl CubeGame {
             sim_slide_timer = nst;
 
             px += vx;
+            let prev_y = py;
+            py += vy;
             sim_prism_cd = sim_prism_cd.saturating_sub(1);
             sim_enemy_cd = sim_enemy_cd.saturating_sub(1);
+
+            // Match live physics order: check 45-degree Ice Prisms & Ice Kickers BEFORE wall/floor collision!
+            let cy_pre = py - 12.0;
+            let mx_pre = px - vx * 0.5;
+            let my_pre = cy_pre - vy * 0.5;
+            let mut prism_hit = None;
+            if sim_prism_cd == 0 && prism_bounces < 2 && sim_slide_timer > 0 {
+                for (sx_p, sy_p) in [(mx_pre, my_pre), (px, cy_pre)] {
+                    let p_tx = (sx_p / 16.0).floor() as i32;
+                    let p_ty = (sy_p / 16.0).floor() as i32;
+                    let pt = self.tile_at(p_tx, p_ty);
+                    if matches!(pt, RoomTile::PrismSlash | RoomTile::PrismBackslash) {
+                        prism_hit = Some((p_tx, p_ty, pt));
+                        break;
+                    }
+                }
+            }
+            if let Some((p_tx, p_ty, pt)) = prism_hit {
+                let (nvx, nvy) = Self::reflect_prism(pt == RoomTile::PrismSlash, vx, vy);
+                let (sx, sy) = self.clamp_prism_clearance(
+                    p_tx,
+                    p_ty,
+                    p_tx as f32 * 16.0 + 8.0,
+                    p_ty as f32 * 16.0 + 20.0,
+                );
+                px = sx;
+                py = sy;
+                vx = nvx;
+                vy = nvy;
+                on_ground = false;
+                sim_slide_timer = SLIDE_FRAMES;
+                sim_prism_cd = 6;
+                prism_bounces += 1;
+                bounced = true;
+                bounce_pt = Some((px, py - 12.0));
+                pts.push((px, py - 12.0, true));
+                continue;
+            }
             if sim_prism_cd == 0 {
-                let k_tx = (px / 16.0).floor() as i32;
-                let k_ty = ((py - 4.0) / 16.0).floor() as i32;
-                let kt = self.tile_at(k_tx, k_ty);
                 let fast = sim_skating || sim_slide_timer > 0;
-                if let Some((nvx, nvy)) = Self::compute_ice_kicker(kt, vx, fast) {
+                if let Some((k_ty, nvx, nvy)) = self.find_ice_kicker(px, py, vx, vy, fast) {
                     vx = nvx;
                     vy = nvy;
                     py = (k_ty as f32 * 16.0).min(py);
                     on_ground = false;
                     sim_skating = true;
                     sim_slide_timer = 0;
-                    sim_prism_cd = 10;
+                    sim_prism_cd = 8;
                     bounced = true;
                     bounce_pt = Some((px, py - 6.0));
                     pts.push((px, py - 12.0, true));
@@ -556,8 +601,10 @@ impl CubeGame {
                     }
                 }
             }
-            let top_r = ((py - CUBE_H + 2.0) / 16.0).floor() as i32;
-            let bot_r = ((py - 2.0) / 16.0).floor() as i32;
+            let y_top = if vy < 0.0 { prev_y } else { py };
+            let y_bot = if vy > 0.0 { prev_y } else { py };
+            let bot_r = ((y_bot - 2.0) / 16.0).floor() as i32;
+            let top_r = (((y_top - CUBE_H + 2.0) / 16.0).floor() as i32).min(bot_r);
             if vx > 0.0 {
                 let right = ((px + HALF_W) / 16.0).floor() as i32;
                 if (top_r..=bot_r).any(|ty| self.tile_at(right, ty) == RoomTile::Solid) {
@@ -592,8 +639,6 @@ impl CubeGame {
                 }
             }
 
-            let prev_y = py;
-            py += vy;
             on_ground = false;
             let l_tx = ((px - HALF_W + 2.0) / 16.0).floor() as i32;
             let r_tx = ((px + HALF_W - 2.0) / 16.0).floor() as i32;
@@ -648,34 +693,6 @@ impl CubeGame {
             }
 
             let cy = py - 12.0;
-            // 45-degree Ice Prism reflection in aim preview (supports up to 2 chained prism bounces!)
-            let p_tx = (px / 16.0).floor() as i32;
-            let p_ty = (cy / 16.0).floor() as i32;
-            let pt = self.tile_at(p_tx, p_ty);
-            if sim_prism_cd == 0
-                && prism_bounces < 2
-                && matches!(pt, RoomTile::PrismSlash | RoomTile::PrismBackslash)
-            {
-                let (nvx, nvy) = Self::reflect_prism(pt == RoomTile::PrismSlash, vx, vy);
-                let (sx, sy) = self.clamp_prism_clearance(
-                    p_tx,
-                    p_ty,
-                    p_tx as f32 * 16.0 + 8.0,
-                    p_ty as f32 * 16.0 + 20.0,
-                );
-                px = sx;
-                py = sy;
-                vx = nvx;
-                vy = nvy;
-                on_ground = false;
-                sim_slide_timer = SLIDE_FRAMES;
-                sim_prism_cd = 7;
-                prism_bounces += 1;
-                bounced = true;
-                bounce_pt = Some((px, py - 12.0));
-                pts.push((px, py - 12.0, true));
-                continue;
-            }
             if !bounced {
                 if let Some(b) = bumpers
                     .iter()
@@ -778,11 +795,13 @@ impl CubeGame {
                         Self::compute_floor_bounce(self.world.player.vy, self.world.player.slide_timer)
                     {
                         self.world.player.vy = bvy;
+                        self.world.player.jump_launched = false;
                         self.world.player.slide_timer = bst;
                         self.world.player.squash = -0.35;
                         self.audio.trigger(Sfx::Land);
                     } else {
                         self.world.player.vy = 0.0;
+                        self.world.player.jump_launched = false;
                         self.world.player.on_ground = true;
                         self.world.player.air_launches_left = self.max_air_launches();
                         self.world.player.bell_pitch_step = 0;
@@ -794,6 +813,7 @@ impl CubeGame {
                     self.world.player.py = bot as f32 * 16.0;
                     if self.world.player.slide_timer > 0 || spike_pogo {
                         self.world.player.vy = -6.2;
+                        self.world.player.jump_launched = false;
                         self.world.player.air_launches_left = self.max_air_launches();
                         self.audio.trigger(Sfx::Deflect);
                         self.spawn_burst(self.world.player.px, self.world.player.py - 2.0, 0x9DEFFF, 6);
@@ -812,10 +832,10 @@ impl CubeGame {
             let top = ((self.world.player.py - CUBE_H) / 16.0).floor() as i32;
             let hit_l = self.tile_at(left, top) == RoomTile::Solid;
             let hit_r = self.tile_at(right, top) == RoomTile::Solid;
-            // Celeste-style ceiling corner nudge: if barely clipping 1..=5px of a single corner, slip around it!
+            // Celeste-style ceiling corner nudge: if barely clipping 1..=6px of a single corner, slip around it!
             let nudged = if hit_l && !hit_r && self.world.player.slide_timer == 0 && !self.world.player.spikes_out {
                 let overlap = (left + 1) as f32 * 16.0 - (self.world.player.px - HALF_W + 2.0);
-                if overlap > 0.0 && overlap <= 5.5 {
+                if overlap > 0.0 && overlap <= 6.0 {
                     self.world.player.px += overlap + 0.5;
                     true
                 } else {
@@ -823,7 +843,7 @@ impl CubeGame {
                 }
             } else if hit_r && !hit_l && self.world.player.slide_timer == 0 && !self.world.player.spikes_out {
                 let overlap = (self.world.player.px + HALF_W - 2.0) - right as f32 * 16.0;
-                if overlap > 0.0 && overlap <= 5.5 {
+                if overlap > 0.0 && overlap <= 6.0 {
                     self.world.player.px -= overlap + 0.5;
                     true
                 } else {
@@ -865,9 +885,34 @@ impl CubeGame {
         }
     }
 
+    /// Returns true if the Cube is standing squarely on a one-way `Platform` (no `Solid` support).
+    pub(super) fn is_standing_on_platform(&self) -> bool {
+        if !self.world.player.on_ground {
+            return false;
+        }
+        let left = ((self.world.player.px - HALF_W + 2.0) / 16.0).floor() as i32;
+        let right = ((self.world.player.px + HALF_W - 2.0) / 16.0).floor() as i32;
+        let bot = (self.world.player.py / 16.0).floor() as i32;
+        let mut on_plat = false;
+        for tx in left..=right {
+            match self.tile_at(tx, bot) {
+                RoomTile::Solid => return false,
+                RoomTile::Platform => on_plat = true,
+                _ => {}
+            }
+        }
+        on_plat
+    }
+
     /// Smoothly adheres The Cube to 45-degree stone slopes (`/` and `\`) and converts
-    /// gravity into downhill acceleration when holding Slick!
-    pub(super) fn resolve_slope(&mut self, was_ground: bool) -> Option<RoomTile> {
+    /// downhill intent or `Down` dive-pumping into silky momentum without fighting uphill climbs!
+    pub(super) fn resolve_slope(
+        &mut self,
+        was_ground: bool,
+        left_now: bool,
+        right_now: bool,
+        down_now: bool,
+    ) -> Option<RoomTile> {
         if self.world.player.vy < -0.5 || self.world.player.clinging_wall != 0 {
             return None;
         }
@@ -897,6 +942,7 @@ impl CubeGame {
         };
         self.world.player.py = fy;
         self.world.player.vy = 0.0;
+        self.world.player.jump_launched = false;
         self.world.player.on_ground = true;
         self.world.player.air_launches_left = self.max_air_launches();
         self.world.player.bell_pitch_step = 0;
@@ -907,16 +953,39 @@ impl CubeGame {
             _ => 0.0,
         };
         if downhill_dir != 0.0 {
-            // Slopes always grant natural momentum!
-            let accel = 0.42;
-            self.world.player.vx = (self.world.player.vx + downhill_dir * accel).clamp(-8.4, 8.4);
-            if self.world.player.vx.abs() > 1.0 {
-                self.world.player.skating = true;
+            let moving_downhill =
+                (downhill_dir > 0.0 && right_now && !left_now)
+                    || (downhill_dir < 0.0 && left_now && !right_now);
+            let moving_uphill =
+                (downhill_dir > 0.0 && left_now && !right_now)
+                    || (downhill_dir < 0.0 && right_now && !left_now);
+            let walk_spd = super::WALK_SPD + self.world.progress.stats.skate_bonus * 0.45;
+
+            if down_now || moving_downhill {
+                // Automatic downhill acceleration — holding Down pumps even harder (*Tiny Wings*)!
+                let accel = if down_now { 0.46 } else { 0.30 };
+                let cap = if down_now { 8.4 } else { 6.8 };
+                self.world.player.vx = (self.world.player.vx + downhill_dir * accel).clamp(-cap, cap);
+                if self.world.player.vx.abs() > 1.2 {
+                    self.world.player.skating = true;
+                }
+            } else if moving_uphill {
+                // Let walking uphill climb cleanly with zero stutter; bleed excess ramp speed gently!
+                if self.world.player.vx.abs() > walk_spd {
+                    self.world.player.vx += downhill_dir * 0.08;
+                }
+            } else if self.world.player.vx.abs() < 1.8 {
+                // Stay calmly planted when standing idle on a slope instead of creeping backward!
+                self.world.player.vx *= 0.6;
+                if self.world.player.vx.abs() < 0.25 {
+                    self.world.player.vx = 0.0;
+                }
             }
             // Landing cleanly from mid-air onto a downslope triggers a speed surge!
             if !was_ground && self.world.player.vx * downhill_dir > 1.2 {
                 self.world.player.vx =
                     (self.world.player.vx + downhill_dir * 1.45).clamp(-8.4, 8.4);
+                self.world.player.skating = true;
                 self.world.player.squash = -0.34;
                 self.world.player.shade_glint = 12;
                 self.world.fx.shake = self.world.fx.shake.max(2);
@@ -1031,7 +1100,8 @@ impl CubeGame {
                     DoorSide::Down => {
                         px >= d.pos as f32 * 16.0 - 8.0
                             && px <= (d.pos + 4) as f32 * 16.0 + 8.0
-                            && (py > floor_y + 4.0 || (down_now && py >= floor_y - 2.0))
+                            && (py > floor_y + 4.0
+                                || (down_now && self.world.player.vx.abs() < 2.2 && py >= floor_y - 2.0))
                     }
                 }
             })

@@ -17,7 +17,7 @@ pub mod traits;
 pub mod types;
 pub mod world;
 
-pub use audio::{ChiptuneEngine, Sfx};
+pub use audio::{ChiptuneEngine, MusicTrack, Sfx};
 pub use font::{RENDER_SCALE, SCREEN_H, SCREEN_W, WORLD_H, WORLD_W};
 pub use game::CubeGame;
 pub use items::{ItemId, Stats};
@@ -207,7 +207,15 @@ mod tests {
         g.world.fx.fade_dir = 0;
         g.world.fx.fade_alpha = 0;
 
-        // 1. Quick-Tap (< 8f): instant zero-slowdown Ice Tackle!
+        // 1. Pre-aim_launch: instant 0-frame Dash on press!
+        let _ = g.step_frame(InputState { buttons: btn::RIGHT }, true, false);
+        assert!(g.world.player.slide_timer > 0 && !g.world.player.is_heavy_launch && g.world.player.vx > 5.0);
+
+        // 1b. With aim_launch unlocked, Quick-Tap (< 8f) enters hold_charge and fires on release!
+        g.restart(0, true);
+        g.unlock_power("aim_launch");
+        g.world.fx.fade_dir = 0;
+        g.world.fx.fade_alpha = 0;
         let _ = g.step_frame(InputState { buttons: btn::RIGHT }, true, false);
         assert!(!g.world.player.aiming && g.world.player.hold_charge == 1);
         let _ = g.step_frame(InputState { buttons: btn::RIGHT }, false, false);
@@ -249,14 +257,37 @@ mod tests {
         let _ = g.step_frame(InputState::default(), false, false);
         assert!(!g.world.player.on_ground && g.world.player.vy < -5.0 && g.world.player.py < 236.0);
 
+        // Normal quick-tap Dash always fires horizontally in the Cube's facing direction
+        // (ignoring tilted stick / mouse aim — 360° aiming is strictly for held Aimed Launch)!
         g.restart(0, true);
         g.world.fx.fade_dir = 0;
         g.world.fx.fade_alpha = 0;
-        g.set_analog_aim(0.0, -1.0);
+        g.world.player.px = 260.0;
+        g.world.player.py = 240.0;
+        g.world.player.on_ground = true;
+        g.world.player.facing_right = false;
+        g.set_analog_aim(0.8, -0.6);
         let _ = g.step_frame(InputState::default(), true, false);
-        g.set_analog_aim(0.0, 0.0);
-        let _ = g.step_frame(InputState::default(), false, false);
-        assert!(!g.world.player.on_ground && g.world.player.vy < -4.5 && g.world.player.py < 236.0);
+        assert!(
+            g.world.player.vx < -5.0 && g.world.player.vy >= 0.0,
+            "Grounded quick-tap Dash must fire horizontally in facing direction! vx={}, vy={}",
+            g.world.player.vx, g.world.player.vy
+        );
+
+        g.restart(0, true);
+        g.world.fx.fade_dir = 0;
+        g.world.fx.fade_alpha = 0;
+        g.world.player.px = 260.0;
+        g.world.player.py = 180.0;
+        g.world.player.on_ground = false;
+        g.world.player.facing_right = true;
+        g.set_analog_aim(-0.6, -0.8);
+        let _ = g.step_frame(InputState::default(), true, false);
+        assert!(
+            g.world.player.vx > 5.0 && g.world.player.vy.abs() < 0.5,
+            "Airborne quick-tap Dash must fire horizontally in facing direction! vx={}, vy={}",
+            g.world.player.vx, g.world.player.vy
+        );
     }
 
     #[test]
@@ -327,12 +358,18 @@ mod tests {
         let _ = g.step_frame(InputState { buttons: btn::UP }, false, true);
         assert!(g.world.player.spikes_out && g.world.player.spike_face == SpikeFace::Up);
 
+        // Rime Barrier shatters on a simple Frost Spikes touch (no dash/charge required!)
         g.world.fx.hitstop = 0;
-        g.enter_room(8, 308.0, 340.0, None);
-        g.world.player.slide_timer = 14;
-        g.world.player.vx = 5.4;
+        let bx = g.world.rooms[8].barriers[0].x;
+        let bw = g.world.rooms[8].barriers[0].w;
+        g.enter_room(8, bx - bw * 0.5 - 12.0, 340.0, None);
+        g.world.player.slide_timer = 0;
+        g.world.player.vx = 0.0;
         let _ = g.step_frame(InputState { buttons: btn::RIGHT }, false, true);
-        assert!(g.world.rooms[8].barriers[0].broken);
+        assert!(
+            g.world.rooms[8].barriers[0].broken,
+            "Touching a Rime Barrier with Frost Spikes active must shatter it without dashing!"
+        );
 
         let enc = g.export_meta();
         assert!(enc.starts_with("cube3;"));
@@ -342,6 +379,19 @@ mod tests {
         assert!(g2.world.progress.spikes_unlocked);
         assert_eq!(g2.world.progress.stats.max_hp, 8);
         assert!(g2.world.rooms[8].barriers[0].broken);
+
+        // Separate Music & SFX volume levels adjust via Pause Menu and persist in cube3 saves
+        g2.world.mode = Mode::PauseMenu;
+        g2.world.menu.pause_cursor = 4; // Music Vol
+        let _ = g2.step_frame(InputState { buttons: btn::RIGHT }, false, false);
+        assert!((g2.music_volume() - 0.6).abs() < 0.01);
+        g2.world.menu.pause_cursor = 5; // SFX Vol
+        let _ = g2.step_frame(InputState { buttons: btn::LEFT }, false, false);
+        assert!((g2.sfx_volume() - 0.7).abs() < 0.01);
+        g2.sync_save();
+        let dec = MetaSave::decode(&g2.export_meta());
+        assert_eq!(dec.music_vol, 6);
+        assert_eq!(dec.sfx_vol, 7);
     }
 
     #[test]
@@ -466,6 +516,7 @@ mod tests {
 
         g.set_input_device(InputDevice::Xbox);
         assert_eq!(g.world.input.input_device.jump(), "A");
+        assert_eq!(g.world.input.input_device.dash(), "X");
         assert_eq!(g.world.input.input_device.back(), "B");
         assert_eq!(g.world.input.input_device.spikes(), "LB");
         assert_eq!(g.world.input.input_device.map(), "View");
@@ -561,35 +612,6 @@ mod tests {
         assert!(max_abs > 1000, "Audio output must be clearly audible (got {max_abs})");
         assert!(max_abs < 32_767, "Audio output must not hard-clip (got {max_abs})");
         assert!(max_delta < 14_000, "Audio must not have hard sample pops (got {max_delta})");
-    }
-
-    #[test]
-    fn custom_pcm_wav_sfx_loads_and_mixes_cleanly() {
-        let mut wav = Vec::new();
-        let data_len = 800u32 * 2;
-        wav.extend_from_slice(b"RIFF");
-        wav.extend_from_slice(&(36 + data_len).to_le_bytes());
-        wav.extend_from_slice(b"WAVEfmt ");
-        wav.extend_from_slice(&16u32.to_le_bytes());
-        wav.extend_from_slice(&1u16.to_le_bytes()); // PCM
-        wav.extend_from_slice(&1u16.to_le_bytes()); // mono
-        wav.extend_from_slice(&48_000u32.to_le_bytes());
-        wav.extend_from_slice(&(48_000u32 * 2).to_le_bytes());
-        wav.extend_from_slice(&2u16.to_le_bytes());
-        wav.extend_from_slice(&16u16.to_le_bytes());
-        wav.extend_from_slice(b"data");
-        wav.extend_from_slice(&data_len.to_le_bytes());
-        for i in 0..800u32 {
-            let s = ((i as f32 * 0.1).sin() * 16000.0) as i16;
-            wav.extend_from_slice(&s.to_le_bytes());
-        }
-
-        let mut eng = ChiptuneEngine::new(48_000);
-        eng.music_enabled = false;
-        assert!(eng.load_sfx_wav(Sfx::Shatter, &wav));
-        eng.trigger(Sfx::Shatter);
-        let out = eng.step_frame_stereo(false, false);
-        assert!(out.iter().any(|&v| v.abs() > 1000), "Custom WAV SFX must mix audibly!");
     }
 
     #[test]
@@ -699,25 +721,30 @@ mod tests {
     fn coins_bounce_off_solid_walls_and_land_on_platforms_without_embedding() {
         let mut g = CubeGame::new(48_000, 0);
         g.world.mode = Mode::Playing;
-        // Room 0 has solid left wall at col 0 (x = 0..16) and platform at row 12 (y = 192, cols 10..15)
-        g.world.player.px = 400.0;
-        g.world.player.py = 240.0;
+        // Room 2 has solid left wall at col 0 (x = 0..16) and central platform at row 34 (y = 544, cols 10..=19)
+        g.world.cur_room = g.room_by_key("belfry_shaft").unwrap();
+        g.world.player.px = 240.0;
+        g.world.player.py = 832.0;
         g.world.pickups.clear();
         g.world.pickups.push(crate::types::Pickup {
             kind: crate::types::PickupKind::Coin,
             x: 20.0,
-            y: 200.0,
+            y: 500.0,
             vx: -6.0,
             vy: 0.0,
             life: 540,
+            floating: false,
+            pickup_delay: 20,
         });
         g.world.pickups.push(crate::types::Pickup {
             kind: crate::types::PickupKind::Coin,
-            x: 816.0,
-            y: 188.0,
+            x: 240.0,
+            y: 540.0,
             vx: 0.0,
             vy: 2.0,
             life: 540,
+            floating: false,
+            pickup_delay: 20,
         });
         for _ in 0..8 {
             g.step_frame(InputState::default(), false, false);
@@ -729,7 +756,7 @@ mod tests {
             g.world.pickups[0].x
         );
         assert!(
-            g.world.pickups[1].y <= 192.5,
+            g.world.pickups[1].y <= 544.5,
             "Coin fell through platform: y={}",
             g.world.pickups[1].y
         );
@@ -739,10 +766,10 @@ mod tests {
     fn underside_bell_aim_preview_matches_velocity_direction() {
         let mut g = CubeGame::new(48_000, 0);
         g.world.mode = Mode::Playing;
-        // Enter Room 2 (has Tarnished Bell at x=240, y=148, r=12)
+        // Enter Room 2 (has centered Tarnished Bell at x=240, y=344, r=12)
         g.world.cur_room = 2;
         g.world.player.px = 232.0; // slightly left of bell center (dx < 0)
-        g.world.player.py = 196.0; // below bell
+        g.world.player.py = 392.0; // below bell
         g.world.player.on_ground = false;
         g.world.player.aim_dx = 0.35; // aiming up-and-right (vx > 0) into bottom-left underside!
         g.world.player.aim_dy = -0.94;
@@ -854,7 +881,7 @@ mod tests {
         // and PrismBackslash (\) at col 44, row 7 (x=704..720, y=112..128)
         g.world.cur_room = 4;
         g.world.player.px = 684.0;
-        g.world.player.py = 290.0;
+        g.world.player.py = 288.0;
         g.world.player.on_ground = true;
         g.world.player.aim_dx = 1.0;
         g.world.player.aim_dy = 0.0;
@@ -866,9 +893,9 @@ mod tests {
             "Sliding right into PrismSlash (/) must preview shooting straight UP!"
         );
 
-        // Live physics: slide right into R04 PrismSlash -> chains straight UP into upper '\' Prism!
+        // Live physics: slide right into R04 PrismSlash -> chains straight UP into upper '/' Prism!
         g.world.player.px = 700.0;
-        g.world.player.py = 290.0;
+        g.world.player.py = 288.0;
         g.world.player.vx = 6.4;
         g.world.player.vy = 0.0;
         g.world.player.slide_timer = 26;
@@ -1243,5 +1270,604 @@ mod tests {
             g.update_camera();
         }
         assert!(g.world.cam_x > cam_rest + 10.0, "Camera must lead ahead at high velocity!");
+    }
+
+    #[test]
+    fn dash_buffers_across_cooldown_and_wavedash_works_inside_hold_window() {
+        let mut g = CubeGame::new(48_000, 0);
+        g.restart(0, true);
+        g.world.fx.fade_alpha = 0;
+        g.world.fx.fade_dir = 0;
+        g.world.player.px = 260.0;
+        g.world.player.py = 240.0;
+        g.world.player.on_ground = true;
+
+        // Pre-aim_launch: Dash buffers when pressed 2 frames before slide_cd hits 0!
+        g.world.player.slide_cd = 3;
+        g.step_frame(InputState { buttons: btn::RIGHT }, true, false);
+        assert_eq!(g.world.player.slide_timer, 0, "Still on cooldown!");
+        assert!(g.world.player.dash_buf > 0, "Dash press must buffer!");
+        for _ in 0..3 {
+            g.step_frame(InputState { buttons: btn::RIGHT }, false, false);
+        }
+        assert!(g.world.player.slide_timer > 0, "Buffered Dash must fire as soon as cooldown expires!");
+
+        // With aim_launch unlocked, Dash followed by Jump 1 frame later triggers a wavedash (never drops Dash!)
+        g.restart(0, true);
+        g.unlock_power("aim_launch");
+        g.world.fx.fade_alpha = 0;
+        g.world.fx.fade_dir = 0;
+        g.world.player.px = 260.0;
+        g.world.player.py = 240.0;
+        g.world.player.on_ground = true;
+        g.step_frame(InputState { buttons: btn::RIGHT }, true, false);
+        assert_eq!(g.world.player.hold_charge, 1);
+        g.step_frame(InputState { buttons: btn::RIGHT | btn::JUMP }, true, false);
+        assert!(
+            !g.world.player.on_ground && g.world.player.skating && g.world.player.vx > 4.5,
+            "Jump during Dash hold window must wavedash! vx={}, skating={}, on_ground={}",
+            g.world.player.vx, g.world.player.skating, g.world.player.on_ground
+        );
+
+        // Responsive mid-air counter-steering while skating (no greased-glass lockout!)
+        let v_air = g.world.player.vx;
+        for _ in 0..5 {
+            g.step_frame(InputState { buttons: btn::LEFT }, false, false);
+        }
+        assert!(
+            g.world.player.vx < v_air - 1.5,
+            "Opposing input mid-air while skating must steer sharply (before={v_air:.2}, after={:.2})",
+            g.world.player.vx
+        );
+    }
+
+    #[test]
+    fn slopes_respect_uphill_and_idle_and_r04_slope_feeds_kicker() {
+        let mut g = CubeGame::new(48_000, 0);
+        g.restart(0, true);
+        g.world.fx.fade_alpha = 0;
+        g.world.fx.fade_dir = 0;
+
+        // Standing idle on R00 SlopeUpLeft (col 9, row 11) must stay planted (no creep backward!)
+        g.world.player.px = 152.0;
+        g.world.player.py = 184.0;
+        g.world.player.vx = 0.0;
+        g.world.player.vy = 0.0;
+        g.world.player.on_ground = true;
+        for _ in 0..10 {
+            g.step_frame(InputState::default(), false, false);
+        }
+        assert!(
+            g.world.player.vx.abs() < 0.1,
+            "Standing idle on slope must not creep downhill! vx={}",
+            g.world.player.vx
+        );
+
+        // Walking uphill on R01 SlopeUpRight (col 17, row 21) must not trigger skating or exceed walk speed!
+        g.world.cur_room = g.room_by_key("silent_narthex").unwrap();
+        g.world.player.px = 17.0 * 16.0 + 2.0;
+        g.world.player.py = 22.0 * 16.0 - 2.0;
+        g.world.player.vx = 0.0;
+        g.world.player.skating = false;
+        g.world.player.on_ground = true;
+        for _ in 0..4 {
+            g.step_frame(InputState { buttons: btn::RIGHT }, false, false);
+        }
+        assert!(
+            !g.world.player.skating && g.world.player.vx <= 2.7,
+            "Walking uphill must not trigger skating boost! skating={}, vx={}",
+            g.world.player.skating, g.world.player.vx
+        );
+
+        // Physics lip-probe guard: riding right fast over a SlopeUpRight directly into a KickerRight MUST launch!
+        let r4 = g.room_by_key("bell_rope_nave").unwrap();
+        g.world.cur_room = r4;
+        let w4 = g.world.rooms[r4].w;
+        g.world.rooms[r4].tiles[21 * w4 + 9] = crate::rooms::RoomTile::SlopeUpRight;
+        g.world.player.px = 9.0 * 16.0 + 10.0;
+        g.world.player.py = 22.0 * 16.0 - 10.0;
+        g.world.player.vx = 5.4;
+        g.world.player.vy = 0.0;
+        g.world.player.skating = true;
+        g.world.player.slide_timer = 0;
+        g.world.player.prism_cd = 0;
+        g.world.player.on_ground = true;
+        let mut launched = false;
+        for _ in 0..6 {
+            g.step_frame(InputState { buttons: btn::RIGHT }, false, false);
+            if g.world.player.vy < -5.0 {
+                launched = true;
+                break;
+            }
+        }
+        assert!(
+            launched,
+            "SlopeUpRight feeding KickerRight must launch cleanly via lip probe! pos=({:.1},{:.1}) vy={:.2}",
+            g.world.player.px, g.world.player.py, g.world.player.vy
+        );
+    }
+
+    #[test]
+    fn down_dive_lands_on_platforms_short_hop_works_and_ceiling_jump_drops() {
+        let mut g = CubeGame::new(48_000, 0);
+        g.restart(0, true);
+        g.world.fx.fade_alpha = 0;
+        g.world.fx.fade_dir = 0;
+
+        // Falling onto R02 platform (cols 10..=19, row 34 => y = 544) while holding Down MUST land solidly!
+        g.world.cur_room = g.room_by_key("belfry_shaft").unwrap();
+        g.world.player.px = 184.0;
+        g.world.player.py = 532.0;
+        g.world.player.vx = 0.0;
+        g.world.player.vy = 3.0;
+        g.world.player.on_ground = false;
+        for _ in 0..6 {
+            g.step_frame(InputState { buttons: btn::DOWN }, false, false);
+        }
+        assert!(
+            g.world.player.on_ground && (g.world.player.py - 544.0).abs() < 0.5,
+            "Holding Down to dive in air must NOT fall through one-way platforms! py={}, ground={}",
+            g.world.player.py, g.world.player.on_ground
+        );
+
+        // Down + Jump on that platform drops cleanly through without hopping upward!
+        g.step_frame(InputState { buttons: btn::DOWN | btn::JUMP }, false, false);
+        assert!(g.world.player.vy >= 0.0, "Down+Jump on platform must drop instead of hopping! vy={}", g.world.player.vy);
+        for _ in 0..6 {
+            g.step_frame(InputState::default(), false, false);
+        }
+        assert!(g.world.player.py > 548.0, "Down+Jump must drop through platform! py={}", g.world.player.py);
+
+        // Variable jump height (short-hop) cuts upward velocity even while skating!
+        g.world.cur_room = 0;
+        g.world.player.px = 260.0;
+        g.world.player.py = 240.0;
+        g.world.player.on_ground = true;
+        g.world.player.skating = true;
+        g.world.player.vx = 4.5;
+        g.world.player.vy = 0.0;
+        g.step_frame(InputState { buttons: btn::RIGHT | btn::JUMP }, false, false);
+        let vy_jump = g.world.player.vy;
+        g.step_frame(InputState { buttons: btn::RIGHT }, false, false);
+        assert!(
+            g.world.player.vy > vy_jump + 1.5,
+            "Releasing Jump early while skating must short-hop! initial={vy_jump:.2}, next={:.2}",
+            g.world.player.vy
+        );
+
+        // Ceiling cling + Jump drops cleanly downward instead of bonking up into ceiling!
+        g.world.progress.spikes_unlocked = true;
+        g.world.player.px = 260.0;
+        g.world.player.py = 56.0;
+        g.world.player.on_ground = false;
+        g.world.player.coyote = 0;
+        g.world.player.clinging_wall = 2;
+        g.world.player.last_wall = 2;
+        g.world.player.wall_coyote = 6;
+        g.step_frame(InputState { buttons: btn::JUMP }, false, true);
+        assert_eq!(g.world.player.clinging_wall, 0);
+        assert!(g.world.player.vy > 0.0, "Jump while clinging to ceiling must drop downward! vy={}", g.world.player.vy);
+
+        // Wall-coyote lets player wall-kick 3 frames after releasing Frost Spikes!
+        g.world.player.px = 260.0;
+        g.world.player.py = 120.0;
+        g.world.player.vy = 0.0;
+        g.world.player.clinging_wall = 0;
+        g.world.player.last_wall = -1;
+        g.world.player.wall_coyote = 6;
+        g.world.player.coyote = 0;
+        g.world.player.on_ground = false;
+        g.step_frame(InputState::default(), false, false);
+        g.step_frame(InputState::default(), false, false);
+        g.step_frame(InputState { buttons: btn::JUMP }, false, false);
+        assert!(
+            g.world.player.vx > 4.0 && g.world.player.vy < -5.5,
+            "Wall-coyote must allow wall-kick shortly after releasing Spikes! vx={}, vy={}",
+            g.world.player.vx, g.world.player.vy
+        );
+
+        // Jumping diagonally into a ceiling must NEVER snag horizontally as a phantom wall!
+        g.world.player.px = 260.0;
+        g.world.player.py = 56.0;
+        g.world.player.vx = 4.5;
+        g.world.player.vy = -6.9;
+        g.world.player.on_ground = false;
+        g.step_frame(InputState { buttons: btn::RIGHT | btn::JUMP }, false, false);
+        assert!(
+            g.world.player.vx > 4.0,
+            "Rising into ceiling must preserve horizontal velocity (no phantom wall snag)! vx={}",
+            g.world.player.vx
+        );
+    }
+
+    #[test]
+    fn sightline_coins_float_and_collect_and_double_tap_skates_into_kicker() {
+        let mut g = CubeGame::new(48_000, 0);
+        g.restart(0, true);
+        g.world.fx.fade_alpha = 0;
+        g.world.fx.fade_dir = 0;
+
+        // 1. Sightline arc coins in R00 stay floating (zero gravity!) across 60 frames
+        let start_ys: Vec<f32> = g.world.pickups.iter().map(|p| p.y).collect();
+        assert_eq!(start_ys.len(), 5, "R00 must spawn 5 floating moat guide coins!");
+        for _ in 0..60 {
+            g.step_frame(InputState::default(), false, false);
+        }
+        let end_ys: Vec<f32> = g.world.pickups.iter().map(|p| p.y).collect();
+        assert_eq!(end_ys, start_ys, "Sightline guide coins must float in place instead of falling!");
+
+        // 2. Touching a floating guide coin collects it immediately and grants gold
+        let coin = (g.world.pickups[0].x, g.world.pickups[0].y);
+        let gold_before = g.world.progress.gold;
+        g.world.player.px = coin.0;
+        g.world.player.py = coin.1 + 12.0;
+        g.world.player.on_ground = false;
+        g.world.player.vy = 0.0;
+        g.step_frame(InputState::default(), false, false);
+        assert_eq!(g.world.progress.gold, gold_before + 1, "Floating guide coins must be collectable!");
+        assert_eq!(g.world.pickups.len(), 4);
+
+        // 3. Double-tap RIGHT triggers Ice Skate Dash and launches off R00 KickerRight!
+        g.restart(0, true);
+        g.world.fx.fade_alpha = 0;
+        g.world.fx.fade_dir = 0;
+        g.world.player.px = 456.0;
+        g.world.player.py = 240.0;
+        g.world.player.on_ground = true;
+        g.world.player.vx = 0.0;
+        g.step_frame(InputState { buttons: btn::RIGHT }, false, false);
+        assert!(!g.world.player.skating, "Single tap must not skate!");
+        g.step_frame(InputState::default(), false, false);
+        g.step_frame(InputState { buttons: btn::RIGHT }, false, false);
+        assert!(
+            g.world.player.skating && g.world.player.vx >= 4.25,
+            "Double-tap RIGHT must enter Ice Skate! skating={}, vx={}",
+            g.world.player.skating, g.world.player.vx
+        );
+        let mut launched = false;
+        for _ in 0..10 {
+            g.step_frame(InputState { buttons: btn::RIGHT }, false, false);
+            if g.world.player.vy < -5.0 {
+                launched = true;
+                break;
+            }
+        }
+        assert!(launched, "Double-tap skating into R00 KickerRight must launch across the moat!");
+
+        // 4. Turning around while skating preserves the run state into the opposite direction!
+        g.world.cur_room = g.room_by_key("cryo_sanctuary").unwrap();
+        g.world.player.px = 260.0;
+        g.world.player.py = 240.0;
+        g.world.player.on_ground = true;
+        g.world.player.skating = true;
+        g.world.player.vx = 4.25;
+        g.world.player.vy = 0.0;
+        for _ in 0..20 {
+            g.step_frame(InputState { buttons: btn::LEFT }, false, false);
+        }
+        assert!(
+            g.world.player.skating && g.world.player.vx <= -4.15,
+            "Turning around must preserve run/skate momentum! skating={}, vx={:.2}",
+            g.world.player.skating, g.world.player.vx
+        );
+    }
+
+    #[test]
+    fn all_grounded_entities_have_solid_or_platform_support_and_no_spikes() {
+        let rooms = build_world();
+        for r in &rooms {
+            let tile_at = |x: f32, y: f32| {
+                let tx = (x / 16.0).floor() as isize;
+                let ty = (y / 16.0).floor() as isize;
+                if tx < 0 || ty < 0 || tx >= r.w as isize || ty >= r.h as isize {
+                    crate::rooms::RoomTile::Solid
+                } else {
+                    r.tiles[ty as usize * r.w + tx as usize]
+                }
+            };
+            let check = |label: &str, x: f32, y: f32| {
+                let here = tile_at(x, y - 4.0);
+                let below = tile_at(x, y);
+                assert!(
+                    matches!(below, crate::rooms::RoomTile::Solid | crate::rooms::RoomTile::Platform),
+                    "R{} ({}) {label} at ({x},{y}) is floating (below={below:?})!",
+                    r.id, r.name
+                );
+                assert!(
+                    !matches!(here, crate::rooms::RoomTile::Solid | crate::rooms::RoomTile::Spike),
+                    "R{} ({}) {label} at ({x},{y}) overlaps hazard/wall (here={here:?})!",
+                    r.id, r.name
+                );
+            };
+            for sp in &r.spawns {
+                if sp.kind != crate::rooms::EnemyKind::CenserWisp {
+                    check(&format!("{:?}", sp.kind), sp.x, sp.y);
+                }
+            }
+            for u in &r.urns {
+                check("Urn", u.x, u.y);
+            }
+            for t in &r.tablets {
+                check("Tablet", t.x, t.y);
+            }
+            for p in &r.pedestals {
+                check("Pedestal", p.x, p.y);
+            }
+            for lv in &r.levers {
+                check("Lever", lv.x, lv.y);
+            }
+            if let Some((sx, sy)) = r.shrine {
+                check("Shrine", sx, sy);
+            }
+            if let Some((ax, ay)) = r.ashton {
+                check("Ashton", ax, ay);
+            }
+        }
+    }
+
+    #[test]
+    fn act1_headless_playthrough_verifies_key_jumps_and_prism_chains() {
+        let mut g = CubeGame::new(48_000, 0);
+        g.restart(0, true);
+        g.world.fx.fade_alpha = 0;
+        g.world.fx.fade_dir = 0;
+
+        // 1. R00: Ride right downhill from spawn holding Right+Down -> soar off kicker over moat into R01!
+        let mut cleared_moat = false;
+        for _ in 0..240 {
+            g.step_frame(InputState { buttons: btn::RIGHT | btn::DOWN }, false, false);
+            if g.world.player.px > 660.0 && g.world.rooms[g.world.cur_room].key == "frost_causeway" {
+                cleared_moat = true;
+            }
+            if g.world.rooms[g.world.cur_room].key == "silent_narthex" {
+                break;
+            }
+        }
+        assert!(
+            cleared_moat || g.world.rooms[g.world.cur_room].key == "silent_narthex",
+            "R00 ski-drop -> kicker must carry Cube cleanly across the moat! room={} pos=({:.1},{:.1}) vx={:.2}",
+            g.world.rooms[g.world.cur_room].key, g.world.player.px, g.world.player.py, g.world.player.vx
+        );
+
+        // 2. R08: Dashing LEFT along the bottom floor into mounted '\' Prism (5, 37) shoots UP into '/' Prism (5, 27) -> RIGHT through the col-10 archway!
+        let r8 = g.room_by_key("cooling_flue").unwrap();
+        g.enter_room(r8, 128.0, 624.0, None);
+        g.world.fx.room_grace = 0;
+        g.world.enemies.clear();
+        g.world.player.on_ground = true;
+        g.world.player.vx = -6.4;
+        g.world.player.vy = 0.0;
+        g.world.player.slide_timer = 26;
+        g.world.player.prism_cd = 0;
+        let mut cleared_archway = false;
+        for _ in 0..55 {
+            g.step_frame(InputState::default(), false, false);
+            if g.world.player.px > 176.0 && g.world.player.py <= 500.0 {
+                cleared_archway = true;
+                break;
+            }
+        }
+        assert!(
+            cleared_archway,
+            "R08 floor-level '\\' Prism (5,37) -> upper '/' Prism (5,27) must launch RIGHT through the col-10 archway! pos=({:.1},{:.1}) v=({:.2},{:.2})",
+            g.world.player.px, g.world.player.py, g.world.player.vx, g.world.player.vy
+        );
+
+        // 3. R04: Standing on the raised choir dais (y=288) and dashing RIGHT into mounted '/' Prism (44, 17) chains UP to '/' Prism (44, 7) -> RIGHT onto QuicksilverGlaze gallery!
+        let r4 = g.room_by_key("bell_rope_nave").unwrap();
+        g.enter_room(r4, 680.0, 288.0, None);
+        g.world.fx.room_grace = 0;
+        g.world.player.vx = 6.4;
+        g.world.player.vy = 0.0;
+        g.world.player.slide_timer = 26;
+        g.world.player.prism_cd = 0;
+        let mut chained_r4 = false;
+        for _ in 0..45 {
+            g.step_frame(InputState::default(), false, false);
+            if g.world.player.vx > 5.0 && g.world.player.py < 160.0 {
+                chained_r4 = true;
+                break;
+            }
+        }
+        assert!(
+            chained_r4,
+            "R04 dual-Prism shaft (44,17)->(44,7) must chain cleanly to the upper ledge! pos=({:.1},{:.1}) v=({:.2},{:.2})",
+            g.world.player.px, g.world.player.py, g.world.player.vx, g.world.player.vy
+        );
+
+        // 4. R09: Claiming SpireKeystone triggers Mode::Won cleanly!
+        let r9 = g.room_by_key("high_spire_overlook").unwrap();
+        g.enter_room(r9, 560.0, 240.0, None);
+        g.world.player.on_ground = true;
+        g.world.player.vy = 0.0;
+        g.grant_item(ItemId::SpireKeystone);
+        assert_eq!(g.world.mode, Mode::Won, "SpireKeystone must trigger Act I victory!");
+    }
+
+    #[test]
+    fn all_rooms_have_flush_kickers_flush_door_thresholds_no_wall_notches_and_jumpable_climbs() {
+        use crate::rooms::RoomTile;
+        let rooms = build_world();
+
+        for r in &rooms {
+            let at = |c: isize, row: isize| -> RoomTile {
+                if c < 0 || row < 0 || c >= r.w as isize || row >= r.h as isize {
+                    RoomTile::Solid
+                } else {
+                    r.tiles[row as usize * r.w + c as usize]
+                }
+            };
+
+            // 1. Every Kicker must sit flush at the lip of spikes or a sheer drop (no 1-block flat floor gap ahead!)
+            for row in 0..r.h as isize {
+                for c in 0..r.w as isize {
+                    let t = at(c, row);
+                    if matches!(t, RoomTile::KickerRight | RoomTile::KickerLeft) {
+                        let ahead = if t == RoomTile::KickerRight { c + 1 } else { c - 1 };
+                        let ahead_tile = at(ahead, row);
+                        let ahead_below = at(ahead, row + 1);
+                        let flush_hazard = ahead_tile == RoomTile::Spike || ahead_below == RoomTile::Air;
+                        assert!(
+                            flush_hazard,
+                            "R{} ({}) {:?} at ({c},{row}) has a flat floor gap ahead (ahead={ahead_tile:?}, below={ahead_below:?})!",
+                            r.id, r.name, t
+                        );
+                    }
+                }
+            }
+
+            // 2. Every Left/Right door must have Solid or Platform threshold support directly at (edge_col, pos + 4)!
+            for d in &r.doors {
+                if matches!(d.side, DoorSide::Left | DoorSide::Right) {
+                    let edge_c = if d.side == DoorSide::Left { 0 } else { r.w as isize - 1 };
+                    let inner_c = if d.side == DoorSide::Left { 1 } else { r.w as isize - 2 };
+                    let floor_r = (d.pos + 4) as isize;
+                    for check_c in [edge_c, inner_c] {
+                        let sup = at(check_c, floor_r);
+                        assert!(
+                            matches!(sup, RoomTile::Solid | RoomTile::Platform),
+                            "R{} ({}) {:?} door pos={} has an empty block under threshold at ({check_c},{floor_r}): {sup:?}!",
+                            r.id, r.name, d.side, d.pos
+                        );
+                    }
+                }
+            }
+
+            // 3. No 1-tile or 2-tile dead notches between one-way Platforms and adjacent Solid walls!
+            for row in 0..r.h as isize {
+                let mut c = 0isize;
+                while c < r.w as isize {
+                    if at(c, row) == RoomTile::Platform {
+                        let c0 = c;
+                        while c < r.w as isize && at(c, row) == RoomTile::Platform {
+                            c += 1;
+                        }
+                        let c1 = c - 1;
+                        for gap in [1isize, 2isize] {
+                            let left_notch = (1..=gap).all(|k| at(c0 - k, row) == RoomTile::Air)
+                                && at(c0 - gap - 1, row) == RoomTile::Solid;
+                            let right_notch = (1..=gap).all(|k| at(c1 + k, row) == RoomTile::Air)
+                                && at(c1 + gap + 1, row) == RoomTile::Solid;
+                            assert!(
+                                !left_notch && !right_notch,
+                                "R{} ({}) platform row={row} cols={c0}..{c1} has an awkward {gap}-tile gap next to a wall!",
+                                r.id, r.name
+                            );
+                        }
+                    } else {
+                        c += 1;
+                    }
+                }
+            }
+        }
+
+        // 4. Verify pure normal jumps (no Aimed Launch required!) can climb every vertical step of R05 -> R04!
+        let mut g = CubeGame::new(48_000, 0);
+        g.restart(0, true);
+        g.world.fx.fade_alpha = 0;
+        g.world.fx.fade_dir = 0;
+        let r5 = g.room_by_key("soot_cistern").unwrap();
+        let r4 = g.room_by_key("bell_rope_nave").unwrap();
+        // Top R05 catwalk (row 5 => y = 80, col 55 => x = 888): normal jump reaches DoorSide::Up into R04!
+        g.enter_room(r5, 888.0, 80.0, None);
+        g.world.fx.room_grace = 0;
+        g.world.enemies.clear();
+        g.world.player.on_ground = true;
+        for _ in 0..24 {
+            g.step_frame(InputState { buttons: btn::JUMP }, false, false);
+            if g.world.cur_room == r4 {
+                break;
+            }
+        }
+        assert_eq!(g.world.cur_room, r4, "Normal jump from R05 top catwalk must reach R04 Up exit!");
+    }
+
+    #[test]
+    fn all_6_genesis_tracks_route_by_room_mood_and_render_without_pops_or_clipping() {
+        let mut g = CubeGame::new(48_000, 0);
+        assert_eq!(g.current_music_track(), MusicTrack::FrostCauseway);
+        g.restart(0, true);
+
+        let expected = [
+            ("frost_causeway", MusicTrack::FrostCauseway),
+            ("silent_narthex", MusicTrack::AshenBelfry),
+            ("belfry_shaft", MusicTrack::AshenBelfry),
+            ("cryo_sanctuary", MusicTrack::CryoSanctuary),
+            ("bell_rope_nave", MusicTrack::AshenBelfry),
+            ("soot_cistern", MusicTrack::SootUndercroft),
+            ("kiln_threshold", MusicTrack::CryoSanctuary),
+            ("cooling_flue", MusicTrack::SootUndercroft),
+            ("high_spire_overlook", MusicTrack::HighSpire),
+        ];
+        for (key, exp_track) in expected {
+            let idx = g.room_by_key(key).unwrap();
+            g.enter_room(idx, 120.0, 160.0, None);
+            assert_eq!(
+                g.current_music_track(),
+                exp_track,
+                "Room {key} routed to wrong MusicTrack"
+            );
+        }
+
+        // First Kiln plays KilnWarden while boss is alive, then cools to CryoSanctuary once cleared!
+        let r7 = g.room_by_key("first_kiln").unwrap();
+        g.enter_room(r7, 880.0, 304.0, None);
+        assert_eq!(g.current_music_track(), MusicTrack::KilnWarden);
+        g.world.fx.boss_drop_timer = 0;
+        g.world.enemies.clear();
+        g.world.rooms[r7].cleared = true;
+        assert_eq!(g.current_music_track(), MusicTrack::CryoSanctuary);
+
+        // Render every track + SFX cleanly with zero clipping or hard discontinuities.
+        let mut eng = ChiptuneEngine::new(48_000);
+        for (i, track) in MusicTrack::ALL.iter().copied().enumerate() {
+            let mut prev_l = 0i32;
+            let mut prev_r = 0i32;
+            let mut track_peak = 0i32;
+            let mut max_delta = 0i32;
+            eng.trigger_bounce(i as u8);
+            for f in 0..30 {
+                if f == 10 {
+                    eng.trigger(Sfx::Dash);
+                }
+                let buf = eng.step_frame_stereo_track(true, track);
+                assert_eq!(eng.current_track(), track);
+                for pair in buf.chunks_exact(2) {
+                    let l = pair[0] as i32;
+                    let r = pair[1] as i32;
+                    track_peak = track_peak.max(l.abs()).max(r.abs());
+                    max_delta = max_delta.max((l - prev_l).abs()).max((r - prev_r).abs());
+                    prev_l = l;
+                    prev_r = r;
+                }
+            }
+            assert!(track_peak > 1_000, "Track {track:?} SFX peak too quiet ({track_peak})");
+            assert!(track_peak < 32_767, "Track {track:?} clipped ({track_peak})");
+            assert!(max_delta < 14_000, "Track {track:?} popped ({max_delta})");
+        }
+
+        // Verify custom PCM WAV SFX loads and mixes audibly
+        let mut wav = Vec::new();
+        let data_len = 800u32 * 2;
+        wav.extend_from_slice(b"RIFF");
+        wav.extend_from_slice(&(36 + data_len).to_le_bytes());
+        wav.extend_from_slice(b"WAVEfmt ");
+        wav.extend_from_slice(&16u32.to_le_bytes());
+        wav.extend_from_slice(&1u16.to_le_bytes());
+        wav.extend_from_slice(&1u16.to_le_bytes());
+        wav.extend_from_slice(&48_000u32.to_le_bytes());
+        wav.extend_from_slice(&(48_000u32 * 2).to_le_bytes());
+        wav.extend_from_slice(&2u16.to_le_bytes());
+        wav.extend_from_slice(&16u16.to_le_bytes());
+        wav.extend_from_slice(b"data");
+        wav.extend_from_slice(&data_len.to_le_bytes());
+        for i in 0..800u32 {
+            let s = ((i as f32 * 0.1).sin() * 16000.0) as i16;
+            wav.extend_from_slice(&s.to_le_bytes());
+        }
+        assert!(eng.load_sfx_wav(Sfx::Shatter, &wav));
+        eng.trigger(Sfx::Shatter);
+        let out = eng.step_frame_stereo_track(false, MusicTrack::FrostCauseway);
+        assert!(out.iter().any(|&v| v.abs() > 1000), "Custom WAV SFX must mix audibly!");
     }
 }

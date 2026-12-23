@@ -5,14 +5,52 @@ use crate::audio::Sfx;
 use super::{CubeGame, AIM_HOLD_THRESHOLD, GRAVITY, JUMP_VEL, MAX_FALL, SKATE_SPD, WALK_SPD};
 
 impl CubeGame {
+    #[allow(clippy::too_many_arguments)]
     pub(super) fn step_horizontal_and_jump(
         &mut self,
         left_now: bool,
         right_now: bool,
+        left_edge: bool,
+        right_edge: bool,
         down_now: bool,
         jump_now: bool,
         slow_step: bool,
     ) {
+        // --- Double-Tap Left/Right -> Instant Ice Skate Dash (flows into Kickers & long-jumps!) ---
+        let tap_dir: i8 = if right_edge && !left_now {
+            1
+        } else if left_edge && !right_now {
+            -1
+        } else {
+            0
+        };
+        if tap_dir != 0 && !self.world.player.aiming && self.world.player.clinging_wall == 0 {
+            if self.world.player.last_tap_dir == tap_dir
+                && self.world.player.tap_window > 0
+                && self.world.player.slide_timer == 0
+                && (self.world.player.on_ground || self.world.player.coyote > 0)
+            {
+                let spd = self
+                    .world
+                    .player
+                    .vx
+                    .abs()
+                    .max(SKATE_SPD + self.world.progress.stats.skate_bonus);
+                self.world.player.skating = true;
+                self.world.player.facing_right = tap_dir > 0;
+                self.world.player.vx = tap_dir as f32 * spd;
+                self.world.player.last_tap_dir = 0;
+                self.world.player.tap_window = 0;
+                self.world.player.shade_glint = 6;
+                self.world.player.squash = -0.22;
+                self.spawn_dust(self.world.player.px, self.world.player.py, -(tap_dir as f32), 4);
+                self.audio.trigger(Sfx::Skate);
+            } else {
+                self.world.player.last_tap_dir = tap_dir;
+                self.world.player.tap_window = 15;
+            }
+        }
+
         // --- Horizontal Movement (Always Responsive + Smooth Slope/Dash Momentum!) ---
         let spike_drag = if self.world.player.spikes_out
             && self.world.player.on_ground
@@ -73,23 +111,29 @@ impl CubeGame {
         } else if right_now && !left_now {
             self.world.player.facing_right = true;
             if !self.world.player.on_ground && self.world.player.skating {
-                // Gentle mid-air feather control while preserving high ramp/launch momentum!
+                // Crisp mid-air steering while preserving high ramp/kicker/wavedash speed!
                 if self.world.player.vx < 0.0 {
-                    self.world.player.vx *= 0.96;
+                    let brake = if self.world.player.vx < -walk_spd { 0.38 } else { 0.58 };
+                    self.world.player.vx = (self.world.player.vx + brake).min(walk_spd);
                 } else if self.world.player.vx < walk_spd {
-                    self.world.player.vx = (self.world.player.vx + 0.18).min(walk_spd);
+                    self.world.player.vx = (self.world.player.vx + 0.36).min(walk_spd);
                 } else {
-                    self.world.player.vx = (self.world.player.vx + 0.04).min(self.world.player.vx.max(walk_spd));
+                    self.world.player.vx = (self.world.player.vx + 0.03).min(self.world.player.vx.max(walk_spd));
                 }
             } else {
                 // Crisp icy acceleration curve (reaches top speed in ~5 frames, snappy turnaround!)
-                let accel = if self.world.player.vx < 0.0 {
+                let accel = if self.world.player.vx < -walk_spd {
+                    1.05
+                } else if self.world.player.vx < 0.0 {
                     0.95
                 } else if self.world.player.on_ground {
                     0.62
                 } else {
-                    0.44
+                    0.46
                 };
+                if self.world.player.on_ground && self.world.player.vx < -3.5 {
+                    self.world.player.skid_timer = 6;
+                }
                 if self.world.player.vx < target_spd {
                     self.world.player.vx = (self.world.player.vx + accel).min(target_spd);
                 } else if self.world.player.on_ground {
@@ -107,20 +151,26 @@ impl CubeGame {
             self.world.player.facing_right = false;
             if !self.world.player.on_ground && self.world.player.skating {
                 if self.world.player.vx > 0.0 {
-                    self.world.player.vx *= 0.96;
+                    let brake = if self.world.player.vx > walk_spd { 0.38 } else { 0.58 };
+                    self.world.player.vx = (self.world.player.vx - brake).max(-walk_spd);
                 } else if self.world.player.vx > -walk_spd {
-                    self.world.player.vx = (self.world.player.vx - 0.18).max(-walk_spd);
+                    self.world.player.vx = (self.world.player.vx - 0.36).max(-walk_spd);
                 } else {
-                    self.world.player.vx = (self.world.player.vx - 0.04).max(self.world.player.vx.min(-walk_spd));
+                    self.world.player.vx = (self.world.player.vx - 0.03).max(self.world.player.vx.min(-walk_spd));
                 }
             } else {
-                let accel = if self.world.player.vx > 0.0 {
+                let accel = if self.world.player.vx > walk_spd {
+                    1.05
+                } else if self.world.player.vx > 0.0 {
                     0.95
                 } else if self.world.player.on_ground {
                     0.62
                 } else {
-                    0.44
+                    0.46
                 };
+                if self.world.player.on_ground && self.world.player.vx > 3.5 {
+                    self.world.player.skid_timer = 6;
+                }
                 if self.world.player.vx > -target_spd {
                     self.world.player.vx = (self.world.player.vx - accel).max(-target_spd);
                 } else if self.world.player.on_ground {
@@ -134,70 +184,92 @@ impl CubeGame {
                 self.spawn_dust(self.world.player.px + 6.0, self.world.player.py, 0.7, 1);
             }
         } else if self.world.player.on_ground {
-            if (self.world.player.skating || down_now) && down_now && self.world.player.vx.abs() > 0.3 {
+            if down_now && self.world.player.vx.abs() > 0.3 {
                 // Holding Down on ground/slopes lets you tuck & glide effortlessly!
                 self.world.player.vx *= 0.993;
+            } else if self.world.player.skating && self.world.player.vx.abs() > walk_spd + 0.4 {
+                // Gentle bleed when briefly releasing direction at speed so key transitions stay smooth!
+                self.world.player.vx *= 0.88;
             } else {
-                self.world.player.vx *= if self.world.player.skid_timer > 0 { 0.76 } else { 0.65 };
+                self.world.player.vx *= if self.world.player.skid_timer > 0 { 0.76 } else { 0.68 };
                 if self.world.player.vx.abs() < 0.25 {
                     self.world.player.vx = 0.0;
                 }
             }
         } else {
-            // Mid-air momentum decays very gently so ramp & launch jumps soar!
+            // Mid-air momentum decays gently on skate jumps (matching step_slide_gravity) and stops cleanly on walk hops!
             self.world.player.vx *= if self.world.player.skating {
                 0.988
             } else {
-                0.94
+                0.92
             };
         }
 
-        // --- Jump / Skate Momentum Long-Jump / Wall-Kick ---
-        if self.world.player.jump_buf > 0 && (self.world.player.coyote > 0 || self.world.player.clinging_wall != 0) {
+        // --- Jump / Skate Momentum Long-Jump / Wall-Kick (with Wall-Coyote & Ceiling Drop) ---
+        let active_wall = if self.world.player.clinging_wall != 0 {
+            self.world.player.clinging_wall
+        } else if self.world.player.wall_coyote > 0 {
+            self.world.player.last_wall
+        } else {
+            0
+        };
+        if self.world.player.jump_buf > 0 && (self.world.player.coyote > 0 || active_wall != 0) {
             self.world.progress.seen_flags |= 1 << 13;
+            // Pressing Jump during the Dash tap-vs-hold window fires a wavedash instead of eating the Dash!
+            if self.world.player.hold_charge > 0 && self.world.player.coyote > 0 {
+                self.world.player.hold_charge = 0;
+                self.fire_slide(false, left_now, right_now);
+            }
             self.world.player.aiming = false;
             self.world.player.hold_charge = 0;
-            if self.world.player.clinging_wall == -1 {
-                self.world.player.vx = walk_spd + 1.85;
-                self.world.player.facing_right = true;
-            } else if self.world.player.clinging_wall == 1 {
-                self.world.player.vx = -(walk_spd + 1.85);
-                self.world.player.facing_right = false;
-            }
-            self.world.player.clinging_wall = 0;
-            self.world.player.vy = JUMP_VEL;
-            self.world.player.on_ground = false;
-            self.world.player.coyote = 0;
             self.world.player.jump_buf = 0;
-            self.world.player.spin_timer = 0;
-            if self.world.player.slide_timer > 0 {
-                self.world.player.slide_timer = 0;
-                // Ice Wavedash: jumping out of a grounded slide preserves speed as an aerial skate!
-                if self.world.player.vx.abs() > 2.8 {
-                    self.world.player.skating = true;
+            if self.world.player.coyote == 0 && active_wall == 2 {
+                // Jumping off a ceiling cling drops cleanly instead of bonking straight upward!
+                self.world.player.clinging_wall = 0;
+                self.world.player.wall_coyote = 0;
+                self.world.player.vy = 0.8;
+                self.world.player.jump_launched = false;
+                self.audio.trigger(Sfx::UiCancel);
+            } else {
+                if self.world.player.coyote == 0 && active_wall == -1 {
+                    self.world.player.vx = walk_spd + 1.85;
+                    self.world.player.facing_right = true;
+                } else if self.world.player.coyote == 0 && active_wall == 1 {
+                    self.world.player.vx = -(walk_spd + 1.85);
+                    self.world.player.facing_right = false;
                 }
-                self.world.player.vx = self.world.player.vx.clamp(-5.4, 5.4);
+                self.world.player.clinging_wall = 0;
+                self.world.player.wall_coyote = 0;
+                self.world.player.vy = JUMP_VEL;
+                self.world.player.jump_launched = true;
+                self.world.player.on_ground = false;
+                self.world.player.coyote = 0;
+                self.world.player.spin_timer = 0;
+                if self.world.player.slide_timer > 0 {
+                    self.world.player.slide_timer = 0;
+                    // Ice Wavedash: jumping out of a grounded slide preserves speed up to SLIDE_SPD!
+                    if self.world.player.vx.abs() > 2.8 {
+                        self.world.player.skating = true;
+                    }
+                    self.world.player.vx =
+                        self.world.player.vx.clamp(-super::SLIDE_SPD, super::SLIDE_SPD);
+                }
+                self.world.player.squash = 0.34;
+                self.audio.trigger(Sfx::Jump);
+                self.spawn_dust(
+                    self.world.player.px,
+                    self.world.player.py,
+                    if self.world.player.skating {
+                        -self.world.player.vx.signum()
+                    } else {
+                        0.0
+                    },
+                    if self.world.player.skating { 5 } else { 3 },
+                );
             }
-            self.world.player.squash = 0.34;
-            self.audio.trigger(Sfx::Jump);
-            self.spawn_dust(
-                self.world.player.px,
-                self.world.player.py,
-                if self.world.player.skating {
-                    -self.world.player.vx.signum()
-                } else {
-                    0.0
-                },
-                if self.world.player.skating { 5 } else { 3 },
-            );
         }
-        if !jump_now
-            && self.world.player.vy < -2.6
-            && self.world.player.slide_timer == 0
-            && !self.world.player.skating
-            && self.world.player.wall_hit_cd == 0
-        {
-            self.world.player.vy *= 0.80;
+        if !jump_now && self.world.player.jump_launched && self.world.player.vy < -2.2 {
+            self.world.player.vy *= 0.68;
         }
         if self.world.player.clinging_wall != 0 {
             self.world.player.vy = 0.0;
@@ -211,7 +283,7 @@ impl CubeGame {
             let diving = down_now
                 && !self.world.player.on_ground
                 && self.world.player.vy > -1.2
-                && self.world.player.wall_hit_cd == 0;
+                && self.world.player.prism_cd == 0;
             let grav_mult = if self.world.player.slide_timer > 0 {
                 0.58
             } else if diving {
@@ -264,18 +336,24 @@ impl CubeGame {
             self.audio.trigger(Sfx::UiCancel);
         }
 
-        // --- QUICK-TAP ICE TACKLE (< 8f) vs. HOLD BULLET-TIME AIMED LAUNCH (>= 8f) ---
+        // --- QUICK-TAP ICE TACKLE (0f pre-unlock / < 8f once unlocked) vs. HOLD AIM (>= 8f) ---
+        if slide_edge && !self.world.player.aiming && !cancel_edge {
+            self.world.player.dash_buf = 6;
+        }
+        if cancel_edge {
+            self.world.player.dash_buf = 0;
+        }
         let can_start_slide = self.world.player.on_ground
             || self.world.player.clinging_wall != 0
             || self.world.player.air_launches_left > 0;
 
-        if slide_edge
+        if self.world.player.dash_buf > 0
             && self.world.player.slide_cd == 0
             && !self.world.player.aiming
             && self.world.player.hold_charge == 0
             && can_start_slide
         {
-            self.world.player.hold_charge = 1;
+            self.world.player.dash_buf = 0;
             let (ax, ay) = Self::resolve_aim_dir(
                 self.world.input.analog_x,
                 self.world.input.analog_y,
@@ -287,6 +365,12 @@ impl CubeGame {
             );
             self.world.player.aim_dx = ax;
             self.world.player.aim_dy = ay;
+            if self.has_power("aim_launch") {
+                self.world.player.hold_charge = 1;
+            } else {
+                // Before unlocking Aimed Launch, fire Ice Tackle immediately on press (0-frame latency)!
+                self.fire_slide(false, left_now, right_now);
+            }
         } else if self.world.player.hold_charge > 0 && !self.world.player.aiming {
             if slide_now {
                 let (ax, ay) = Self::resolve_aim_dir(
@@ -301,18 +385,18 @@ impl CubeGame {
                 self.world.player.aim_dx = ax;
                 self.world.player.aim_dy = ay;
                 self.world.player.hold_charge += 1;
+                if self.world.player.hold_charge >= 3 {
+                    self.world.player.shade_glint = self.world.player.shade_glint.max(2);
+                }
                 if self.world.player.hold_charge >= AIM_HOLD_THRESHOLD {
                     self.world.player.hold_charge = 0;
-                    if self.has_power("aim_launch") {
-                        self.world.player.aiming = true;
-                        self.world.player.aim_ticks = 0;
-                        self.world.player.squash = -0.25;
-                        self.world.player.shade_glint = 6;
-                        self.audio.trigger(Sfx::UiMove);
-                    } else {
-                        // Before remembering Aimed Launch, holding Dash simply fires a crisp Tap-Dash Tackle!
-                        self.fire_slide(false, left_now, right_now);
-                    }
+                    self.world.player.aiming = true;
+                    self.world.player.aim_ticks = 0;
+                    self.world.player.vx *= 0.35;
+                    self.world.player.vy = self.world.player.vy.min(1.0) * 0.35;
+                    self.world.player.squash = -0.25;
+                    self.world.player.shade_glint = 6;
+                    self.audio.trigger(Sfx::UiMove);
                 }
             } else {
                 self.world.player.hold_charge = 0;
@@ -357,16 +441,25 @@ impl CubeGame {
     }
 
 
-    pub(super) fn step_slick_mode(&mut self, down_now: bool) {
+    pub(super) fn step_slick_mode(&mut self, left_now: bool, right_now: bool, down_now: bool) {
         if self.world.player.clinging_wall != 0 || self.world.player.aiming {
             self.world.player.skating = false;
             return;
         }
+        let holding_dir = left_now || right_now;
         if self.world.player.on_ground && self.world.player.skating {
             let still_fast = self.world.player.vx.abs() > super::WALK_SPD + 0.35;
-            if !down_now && !still_fast {
+            // Preserve the player's run/skate state while actively pivoting left <-> right!
+            if !down_now && !still_fast && !holding_dir && self.world.player.slide_timer == 0 {
                 self.world.player.skating = false;
             }
+        } else if !self.world.player.on_ground
+            && self.world.player.skating
+            && self.world.player.slide_timer == 0
+            && self.world.player.vx.abs() < super::WALK_SPD * 0.65
+        {
+            // Once aerial speed drops back under walking pace, restore full crisp aerial control!
+            self.world.player.skating = false;
         }
     }
 }
