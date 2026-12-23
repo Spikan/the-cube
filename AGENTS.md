@@ -27,7 +27,7 @@ Guide for coding agents working in `the-cube`.
 - **Soft-lock rule:** Both ends of `cooling_flue` (`R7 ↔ R8` and `R3 ↔ R8`) stay gated on `Some(1)` until **Kiln Warden** falls and unlocks **Frost Spikes**.
 
 ## Core Physics & Visual Rules
-- **Controls (3-button + Down dive):** **Jump** (`Cross` / `A` / `Z` — South face button), **Slope Dive-Pump** (hold `Down` in air or on 45° slopes — slopes accelerate automatically, holding `Down` dives/glides), **Double-Tap Skate** (double-tap `Left`/`Right`), **Dash / Aimed Launch** (`Square` / `X` / `R1` / `R2` / `L-Click` — West face button; tap = horizontal Ice Tackle, hold = 360° Bullet-Time Aimed Launch — **`aim_launch` is unlocked from the start**), **Frost Spikes** (`Triangle` / `Y` / `L1` / `L2` / `C` — North face button), **Back / Cancel** (`Circle` / `B` — East face button). Gamepad prompts render as a 4-button blank diamond flashing the target side. Flowing out of a grounded Dash or jumping out of one (wavedash) preserves momentum.
+- **Controls (3-button + Down dive):** **Jump** (`Cross` / `A` / `Z` — South face button), **Slope Dive-Pump** (hold `Down` in air or on 45° slopes — slopes accelerate automatically, holding `Down` dives/glides), **Single-Curve Run** (accelerates smoothly up to skate speed without double-tap), **Dash / Aimed Launch** (`Square` / `X` / `R1` / `R2` / `L-Click` — West face button; tap = horizontal Ice Tackle, hold = 360° Bullet-Time Aimed Launch — **`aim_launch` is unlocked from the start**), **Frost Spikes** (`Triangle` / `Y` / `L1` / `L2` / `C` — North face button), **Back / Cancel** (`Circle` / `B` — East face button). Gamepad prompts render as a 4-button blank diamond flashing the target side. Flowing out of a grounded Dash or jumping out of one (wavedash) preserves momentum.
 - **Key Act I Tuning:**
   - Regular Dash cooldown is **`24` frames (`~0.40s`)**, reset instantly to `0` on **Bell bounces, Prism reflections, Ice Kickers, and enemy air-refreshes**, with a diegetic `20×2px` recharging bar beneath The Cube and a sunglasses glint when ready.
   - **Tarnished Bells** only trigger when `slide_timer > 0 || bell_pitch_step > 0` (plain jumps pass through; mid-air Bell-to-Bell chains stay effortless). Chaining 2+ Bells spawns `BELL COMBO xN`; 3+ triggers the **`"YOU REALLY BELLED"`** banner.
@@ -39,7 +39,7 @@ Guide for coding agents working in `the-cube`.
   - `CubeGame::find_solid_wall_x` (pre-step Y leading-edge guard + slope support-block exemption)
   - `CubeGame::find_ice_kicker` / `CubeGame::compute_ice_kicker` (timber-and-brass ski-jump ramps, tiles `6`/`7` — run **before** `resolve_x` and clear ramp lip!)
   - `CubeGame::compute_bell_bounce` (momentum-preserving upward/forward vaults — avoid radial pinball knockback!)
-- **Visual Readability:** Keep **Ice Kickers** warm timber/brass with gold chevrons, visually distinct from **cool cyan glassy 45° Prisms**. Doorways leading to a Cryo Font emit drifting cyan mist + a pulsing Font diamond emblem. Keep the web canvas `cursor: crosshair` on mouse and toggle `.cursor-hidden` only during gamepad/touch input.
+- **Visual Readability:** Keep **Ice Kickers** warm timber/brass with gold chevrons, visually distinct from **cool cyan glassy 45° Prisms**. Doorways leading to a Cryo Font emit drifting cyan mist + a pulsing Font diamond emblem. Keep the web canvas `cursor: none;` so only the engine's custom pixel crosshair renders (no doubled OS cursor).
 
 ## Build, Test & Deploy
 - **Engine tests (primary check):** `cargo test -p cube-engine --quiet` (44 tests)

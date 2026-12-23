@@ -110,23 +110,25 @@ impl CubeGame {
         w.player.hp = w.progress.stats.max_hp;
         w.player.soul_hp = w.progress.stats.base_armor.min(6);
         for (i, r) in w.rooms.iter_mut().enumerate() {
-            r.visited = (self.meta.visited_mask & (1u32 << i)) != 0 || i == 0;
+            r.visited = 1u32.checked_shl(i as u32).map(|m| (self.meta.visited_mask & m) != 0).unwrap_or(false) || i == 0;
             for b in &mut r.barriers {
-                if (w.progress.broken_crystals_mask & (1u32 << b.id)) != 0 {
+                if 1u32.checked_shl(b.id as u32).map(|m| (w.progress.broken_crystals_mask & m) != 0).unwrap_or(false) {
                     b.broken = true;
                 }
             }
             for p in &mut r.pedestals {
                 if let Some(sb) = p.shop_bit {
-                    if (w.progress.shop_bought & (1u8 << sb)) != 0 {
+                    if 1u8.checked_shl(sb as u32).map(|m| (w.progress.shop_bought & m) != 0).unwrap_or(false) {
                         p.taken = true;
                     }
-                } else if p.price == 0 && (self.meta.taken_rooms_mask & (1u32 << i)) != 0 {
+                } else if p.price == 0
+                    && 1u32.checked_shl(i as u32).map(|m| (self.meta.taken_rooms_mask & m) != 0).unwrap_or(false)
+                {
                     p.taken = true;
                 }
             }
             if let Some(bid) = r.boss_id {
-                if (w.progress.bosses_defeated & (1u8 << bid)) != 0 {
+                if 1u8.checked_shl(bid as u32).map(|m| (w.progress.bosses_defeated & m) != 0).unwrap_or(false) {
                     r.cleared = true;
                 }
             }
@@ -191,11 +193,15 @@ impl CubeGame {
         let mut taken = 0u32;
         for (i, r) in self.world.rooms.iter().enumerate() {
             if r.visited {
-                vis |= 1u32 << i;
+                if let Some(bit) = 1u32.checked_shl(i as u32) {
+                    vis |= bit;
+                }
             }
             let free_peds: Vec<_> = r.pedestals.iter().filter(|p| p.price == 0).collect();
             if !free_peds.is_empty() && free_peds.iter().all(|p| p.taken) {
-                taken |= 1u32 << i;
+                if let Some(bit) = 1u32.checked_shl(i as u32) {
+                    taken |= bit;
+                }
             }
         }
         self.meta.visited_mask = vis;

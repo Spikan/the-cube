@@ -208,6 +208,14 @@ impl CubeGame {
                     self.world.player.vx = -(walk_spd + 1.85);
                     self.world.player.facing_right = false;
                 }
+                if self.world.player.skating && self.world.player.on_ground && self.world.player.vx.abs() > 3.2 && self.world.tick % 3 == 0 {
+                    self.spawn_dust(
+                        self.world.player.px,
+                        self.world.player.py,
+                        -self.world.player.vx.signum() * 0.85,
+                        2,
+                    );
+                }
                 self.world.player.clinging_wall = 0;
                 self.world.player.wall_coyote = 0;
                 self.world.player.vy = JUMP_VEL;
@@ -215,16 +223,8 @@ impl CubeGame {
                 self.world.player.on_ground = false;
                 self.world.player.coyote = 0;
                 self.world.player.spin_timer = 0;
-                if self.world.player.skating && self.world.player.on_ground && self.world.player.vx.abs() > 3.2 && self.world.tick % 3 == 0 {
-            self.spawn_dust(
-                self.world.player.px,
-                self.world.player.py,
-                -self.world.player.vx.signum() * 0.85,
-                2,
-            );
-        }
 
-        if self.world.player.slide_timer > 0 {
+                if self.world.player.slide_timer > 0 {
                     self.world.player.slide_timer = 0;
                     // Ice Wavedash: jumping out of a grounded slide preserves speed up to SLIDE_SPD!
                     if self.world.player.vx.abs() > 2.8 {

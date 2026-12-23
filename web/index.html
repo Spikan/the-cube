@@ -276,7 +276,7 @@
     let canvasAimX = 0, canvasAimY = 0, mouseAimActive = false, mouseCanvasX = 240, mouseCanvasY = 135;
     let mouseSlideHeld = false, mousePrismHeld = false;
     let lastPlayerSX = () => 240, lastPlayerSY = () => 135;
-    let wasmMouseScroll = null, wasmMouseMove = null, wasmMouseClick = null, wasmSetMousePos = null, wasmIsInMenu = () => false;
+    let wasmMouseScroll = null, wasmMouseMove = null, wasmMouseClick = null, wasmSetMousePos = null, wasmIsInMenu = () => false, wasmSetMusicEnabled = null;
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
     canvas.addEventListener('pointerleave', () => {
       if (wasmSetMousePos) wasmSetMousePos(mouseCanvasX, mouseCanvasY, 0);
@@ -466,12 +466,17 @@
     togMusic.addEventListener('click', () => {
       musicEnabled = !musicEnabled;
       togMusic.classList.toggle('on', musicEnabled);
+      if (wasmSetMusicEnabled) wasmSetMusicEnabled(musicEnabled ? 1 : 0);
     });
 
     window.addEventListener('keydown', (e) => {
       if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space',' ','Tab'].includes(e.key)) e.preventDefault();
       if (!e.repeat) {
-        if (e.code === 'KeyM') { musicEnabled = !musicEnabled; togMusic.classList.toggle('on', musicEnabled); }
+        if (e.code === 'KeyM') {
+          musicEnabled = !musicEnabled;
+          togMusic.classList.toggle('on', musicEnabled);
+          if (wasmSetMusicEnabled) wasmSetMusicEnabled(musicEnabled ? 1 : 0);
+        }
         if (e.code === 'F6') { stereoWarm = !stereoWarm; }
         if (e.altKey && e.shiftKey && e.code === 'KeyR' && wasmRestart) { e.preventDefault(); wasmRestart(); }
       }
@@ -830,6 +835,7 @@
       if (ex.set_mouse_pos) wasmSetMousePos = (x, y, v) => ex.set_mouse_pos(x, y, v);
       if (ex.set_sample_rate) wasmSetSampleRate = (sr) => ex.set_sample_rate(sr);
       if (ex.is_in_menu) wasmIsInMenu = () => ex.is_in_menu() !== 0;
+      if (ex.set_music_enabled) wasmSetMusicEnabled = (on) => ex.set_music_enabled(on ? 1 : 0);
 
       const W = ex.screen_w();
       const H = ex.screen_h();
@@ -1011,9 +1017,13 @@
             }
           }
           if (ex.current_music_track_id && window.__cubeBgm) {
-            const engMusic = ex.is_music_enabled ? ex.is_music_enabled() !== 0 : true;
+            const engMusic = ex.is_music_enabled ? ex.is_music_enabled() !== 0 : musicEnabled;
+            if (engMusic !== musicEnabled) {
+              musicEnabled = engMusic;
+              togMusic.classList.toggle('on', musicEnabled);
+            }
             const mVol = ex.current_music_volume ? ex.current_music_volume() : 0.5;
-            window.__cubeBgm.sync(ex.current_music_track_id(), musicEnabled && engMusic, mVol);
+            window.__cubeBgm.sync(ex.current_music_track_id(), engMusic, mVol);
             syncIntroSeek();
           }
           persistMetaIfDirty();

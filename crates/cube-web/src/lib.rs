@@ -179,12 +179,13 @@ pub extern "C" fn step(
     buttons_mask: u16,
     slide_held: u8,
     spikes_held: u8,
-    music_enabled: u8,
+    _music_enabled: u8,
     stereo_warm: u8,
 ) {
     STATE.with(|s| {
         if let Some(ref mut st) = *s.borrow_mut() {
-            st.game.audio.music_enabled = music_enabled != 0;
+            // `audio.music_enabled` is owned by the engine (Settings menu / `set_music_enabled`).
+            // Do NOT overwrite it every frame from the web topbar boolean.
             st.game.audio.stereo_warm = stereo_warm != 0;
 
             let stereo = st.game.step_frame(
@@ -198,6 +199,15 @@ pub extern "C" fn step(
             fill_audio(&stereo, &mut st.audio_l, &mut st.audio_r);
             st.game.render();
             fill_rgba(&st.game.fb, &mut st.rgba);
+        }
+    });
+}
+
+#[no_mangle]
+pub extern "C" fn set_music_enabled(enabled: u8) {
+    STATE.with(|s| {
+        if let Some(ref mut st) = *s.borrow_mut() {
+            st.game.audio.music_enabled = enabled != 0;
         }
     });
 }

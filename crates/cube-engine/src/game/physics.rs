@@ -637,7 +637,7 @@ impl CubeGame {
                     let hit_plat = t == RoomTile::Platform && prev_y <= bot as f32 * 16.0 + 4.0;
                     if t == RoomTile::Solid || hit_plat {
                         py = bot as f32 * 16.0;
-                        if let Some((bvy, bst)) = Self::compute_floor_bounce(vy, 1.max(sim_slide_timer)) {
+                        if let Some((bvy, bst)) = Self::compute_floor_bounce(vy, sim_slide_timer) {
                             vy = bvy;
                             sim_slide_timer = sim_slide_timer.min(bst);
                             if !bounced {
@@ -667,7 +667,7 @@ impl CubeGame {
                         bounce_pt = Some((px, py - CUBE_H));
                         pts.push((px, py - 12.0, true));
                         break;
-                    } else if let Some((bvy, bst)) = Self::compute_ceiling_bounce(vy, 1.max(sim_slide_timer)) {
+                    } else if let Some((bvy, bst)) = Self::compute_ceiling_bounce(vy, sim_slide_timer) {
                         vy = bvy;
                         sim_slide_timer = sim_slide_timer.min(bst);
                         if !bounced {
@@ -681,7 +681,7 @@ impl CubeGame {
             }
 
             let cy = py - 12.0;
-            if !bounced {
+            if sim_slide_timer > 0 {
                 if let Some(b) = bumpers
                     .iter()
                     .find(|b| (px - b.x).hypot(cy - b.y) < b.r + 11.0)
@@ -695,6 +695,8 @@ impl CubeGame {
                     pts.push((b.x, b.y, true));
                     continue;
                 }
+            }
+            if !bounced {
                 if sim_enemy_cd == 0 {
                     let base_dmg = 2 + self.world.progress.stats.bonus_damage;
                     let mut hit = None;

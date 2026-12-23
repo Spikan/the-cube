@@ -3,7 +3,7 @@
 use crate::audio::Sfx;
 use crate::rooms::{EnemyKind, RoomTile, TILE};
 use crate::types::{DamagePop, Mode, Pickup, PickupKind, Projectile, SpikeFace};
-use super::{CubeGame, HALF_W};
+use super::{BannerExt, CubeGame, HALF_W};
 
 impl CubeGame {
     pub(super) fn trigger_bell_clapper_aoe(&mut self, bx: f32, by: f32) {
@@ -127,12 +127,12 @@ impl CubeGame {
                 });
             }
             if combo >= 3 {
-                self.world.fx.banner = Some((
+                self.world.fx.banner.push_or_replace(
                     "YOU REALLY BELLED".into(),
                     format!("BELL COMBO x{combo}! Ding dong, yeah?"),
                     0xFFD23F,
                     115,
-                ));
+                );
             }
             self.audio.trigger_bounce(pitch);
             self.trigger_bell_clapper_aoe(bx, by);

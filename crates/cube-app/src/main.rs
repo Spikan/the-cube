@@ -61,11 +61,26 @@ impl AudioOutput {
                 device.build_output_stream(
                     &stream_config,
                     move |out: &mut [f32], _| {
-                        let mut q = buf_cb.lock().unwrap();
+                        let Ok(mut q) = buf_cb.try_lock() else {
+                            for frame in out.chunks_mut(channels) {
+                                pl *= 0.992;
+                                pr *= 0.992;
+                                if channels >= 2 {
+                                    frame[0] = pl;
+                                    frame[1] = pr;
+                                    for ch in frame.iter_mut().skip(2) {
+                                        *ch = 0.5 * (pl + pr);
+                                    }
+                                } else if channels == 1 {
+                                    frame[0] = 0.5 * (pl + pr);
+                                }
+                            }
+                            return;
+                        };
                         for frame in out.chunks_mut(channels) {
                             let (l, r) = if q.len() >= 2 {
-                                let lv = q.pop_front().unwrap() as f32 / 32768.0;
-                                let rv = q.pop_front().unwrap() as f32 / 32768.0;
+                                let lv = q.pop_front().unwrap_or(0) as f32 / 32768.0;
+                                let rv = q.pop_front().unwrap_or(0) as f32 / 32768.0;
                                 pl = lv;
                                 pr = rv;
                                 (lv, rv)
@@ -95,11 +110,26 @@ impl AudioOutput {
                 device.build_output_stream(
                     &stream_config,
                     move |out: &mut [i16], _| {
-                        let mut q = buf_cb.lock().unwrap();
+                        let Ok(mut q) = buf_cb.try_lock() else {
+                            for frame in out.chunks_mut(channels) {
+                                pl = (pl * 992) / 1000;
+                                pr = (pr * 992) / 1000;
+                                if channels >= 2 {
+                                    frame[0] = pl as i16;
+                                    frame[1] = pr as i16;
+                                    for ch in frame.iter_mut().skip(2) {
+                                        *ch = ((pl + pr) / 2) as i16;
+                                    }
+                                } else if channels == 1 {
+                                    frame[0] = ((pl + pr) / 2) as i16;
+                                }
+                            }
+                            return;
+                        };
                         for frame in out.chunks_mut(channels) {
                             let (l, r) = if q.len() >= 2 {
-                                let lv = q.pop_front().unwrap() as i32;
-                                let rv = q.pop_front().unwrap() as i32;
+                                let lv = q.pop_front().unwrap_or(0) as i32;
+                                let rv = q.pop_front().unwrap_or(0) as i32;
                                 pl = lv;
                                 pr = rv;
                                 (lv, rv)
@@ -123,27 +153,55 @@ impl AudioOutput {
                     None,
                 )
             }
-            cpal::SampleFormat::U16 => device.build_output_stream(
-                &stream_config,
-                move |out: &mut [u16], _| {
-                    let mut q = buf_cb.lock().unwrap();
-                    for frame in out.chunks_mut(channels) {
-                        let l = q.pop_front().unwrap_or(0) as i32;
-                        let r = q.pop_front().unwrap_or(0) as i32;
-                        if channels >= 2 {
-                            frame[0] = (l + 32768) as u16;
-                            frame[1] = (r + 32768) as u16;
-                            for ch in frame.iter_mut().skip(2) {
-                                *ch = ((l + r) / 2 + 32768) as u16;
+            cpal::SampleFormat::U16 => {
+                let mut pl = 0i32;
+                let mut pr = 0i32;
+                device.build_output_stream(
+                    &stream_config,
+                    move |out: &mut [u16], _| {
+                        let Ok(mut q) = buf_cb.try_lock() else {
+                            for frame in out.chunks_mut(channels) {
+                                pl = (pl * 992) / 1000;
+                                pr = (pr * 992) / 1000;
+                                if channels >= 2 {
+                                    frame[0] = (pl + 32768) as u16;
+                                    frame[1] = (pr + 32768) as u16;
+                                    for ch in frame.iter_mut().skip(2) {
+                                        *ch = ((pl + pr) / 2 + 32768) as u16;
+                                    }
+                                } else if channels == 1 {
+                                    frame[0] = ((pl + pr) / 2 + 32768) as u16;
+                                }
                             }
-                        } else if channels == 1 {
-                            frame[0] = ((l + r) / 2 + 32768) as u16;
+                            return;
+                        };
+                        for frame in out.chunks_mut(channels) {
+                            let (l, r) = if q.len() >= 2 {
+                                let lv = q.pop_front().unwrap_or(0) as i32;
+                                let rv = q.pop_front().unwrap_or(0) as i32;
+                                pl = lv;
+                                pr = rv;
+                                (lv, rv)
+                            } else {
+                                pl = (pl * 992) / 1000;
+                                pr = (pr * 992) / 1000;
+                                (pl, pr)
+                            };
+                            if channels >= 2 {
+                                frame[0] = (l + 32768) as u16;
+                                frame[1] = (r + 32768) as u16;
+                                for ch in frame.iter_mut().skip(2) {
+                                    *ch = ((l + r) / 2 + 32768) as u16;
+                                }
+                            } else if channels == 1 {
+                                frame[0] = ((l + r) / 2 + 32768) as u16;
+                            }
                         }
-                    }
-                },
-                err_fn,
-                None,
-            ),
+                    },
+                    err_fn,
+                    None,
+                )
+            }
             other => {
                 eprintln!("Audio warning: unsupported sample format {other:?}, running muted.");
                 return Self {
@@ -620,7 +678,7 @@ fn create_window(fullscreen: bool) -> Window {
         );
 
         if game.take_meta_dirty() {
-            let _ = std::fs::write(&save_path, game.export_meta());
+            write_file_atomic(&save_path, &game.export_meta());
         }
 
         game.render();
@@ -636,6 +694,15 @@ fn create_window(fullscreen: bool) -> Window {
     }
     game.flush_save();
     if game.meta.has_save {
-        let _ = std::fs::write(&save_path, game.export_meta());
+        write_file_atomic(&save_path, &game.export_meta());
+    }
+}
+
+fn write_file_atomic(path: &std::path::Path, contents: &str) {
+    let tmp = path.with_extension("tmp");
+    if std::fs::write(&tmp, contents).is_ok() {
+        let _ = std::fs::rename(&tmp, path);
+    } else {
+        let _ = std::fs::write(path, contents);
     }
 }

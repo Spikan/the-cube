@@ -27,11 +27,13 @@ jobs:
           key: wasm32
 
       - name: Build cube-web WASM
-        run: cargo build --release -p cube-web --target wasm32-unknown-unknown
+        run: cargo build --release -p cube-web --target wasm32-unknown-unknown --locked
 
       - name: Stage web bundle
         run: |
           cp target/wasm32-unknown-unknown/release/cube_web.wasm web/cube_web.wasm
+          SHORT_SHA="${GITHUB_SHA::7}"
+          sed -i "s|./cube_web.wasm?v=[^']*'|./cube_web.wasm?v=${SHORT_SHA}'|" web/index.html
           rm -rf web/sfx web/music
           mkdir -p web/sfx web/music
           cp sfx/*.wav web/sfx/
