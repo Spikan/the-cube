@@ -404,12 +404,9 @@
       };
     })();
 
-    let swallowIntroSkipFrames = 0;
     const unlockOnce = () => {
-      const wasLocked = window.__cubeBgm && !window.__cubeBgm.isUnlocked();
       ensureAudio.unlock();
       if (window.__cubeBgm) window.__cubeBgm.unlock();
-      if (wasLocked) swallowIntroSkipFrames = 15;
     };
     window.addEventListener('pointerdown', unlockOnce, { passive: true });
     window.addEventListener('keydown', unlockOnce, { passive: true });
@@ -459,8 +456,7 @@
       };
       const getTime = () => el.currentTime || 0;
       const setTime = (t) => { try { if (el.src) el.currentTime = t; } catch (_) {} };
-      const isUnlocked = () => unlocked;
-      return { configure, sync, unlock, getTime, setTime, isUnlocked };
+      return { configure, sync, unlock, getTime, setTime };
     })();
 
     togTouch.addEventListener('click', () => {
@@ -975,14 +971,11 @@
         fpsLast = last;
         requestAnimationFrame(tick);
       }
-      if (isTouchDevice) {
-        // Mobile keeps the clean one-tap PLAY gate so iOS/Android autoplay unlocks on frame 0.
-        startGate.style.display = 'inline-block';
-        startGate.addEventListener('click', (e) => { e.stopPropagation(); beginSynced(); });
-      } else {
-        // Desktop starts the Mega Man 2 intro immediately with zero gate; audio snaps to frame on unlock!
-        beginSynced();
-      }
+      // All web builds (desktop + mobile) use the one-tap PLAY gate so browser autoplay unlocks
+      // cleanly on frame 0 and the intro cutscene + music always start in sync.
+      // (Native desktop `cube-app` auto-starts immediately with no button!)
+      startGate.style.display = 'inline-block';
+      startGate.addEventListener('click', (e) => { e.stopPropagation(); beginSynced(); });
       window.addEventListener('keydown', (e) => {
         if (!started && (e.code === 'Enter' || e.code === 'Space' || e.code === 'KeyZ')) {
           e.preventDefault();
@@ -1002,19 +995,7 @@
         acc += dt;
         while (acc >= FRAME_MS) {
           acc -= FRAME_MS;
-          let { mask, slide, spikes, aimX, aimY, device } = readInputs();
-          // Swallow the very first click/key that unlocks browser autoplay so it starts the intro
-          // music cleanly in-sync instead of accidentally skipping the intro cutscene!
-          if (swallowIntroSkipFrames > 0) {
-            swallowIntroSkipFrames--;
-            if (ex.is_in_intro && ex.is_in_intro() !== 0) {
-              mask = 0;
-              slide = false;
-              mouseSlideHeld = false;
-            } else {
-              swallowIntroSkipFrames = 0;
-            }
-          }
+          const { mask, slide, spikes, aimX, aimY, device } = readInputs();
           if (ex.set_input_device) ex.set_input_device(device);
           if (ex.set_aim) ex.set_aim(aimX, aimY);
           ex.step(mask, slide ? 1 : 0, spikes ? 1 : 0, musicEnabled ? 1 : 0, stereoWarm ? 1 : 0);
