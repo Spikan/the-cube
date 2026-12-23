@@ -429,7 +429,7 @@ fn user_data_dir(fallback: &std::path::Path) -> std::path::PathBuf {
 
 fn create_window(fullscreen: bool) -> Window {
     let mut win = Window::new(
-        "THE CUBE — Act I: The Ashen Belfry",
+        "THE CUBE — The Ashen Belfry",
         SCREEN_W,
         SCREEN_H,
         WindowOptions {
@@ -453,7 +453,7 @@ fn main() {
         .map(|d| d.as_nanos() as u64)
         .unwrap_or(0xA5B3_1987);
 
-    println!("THE CUBE — Act I: The Ashen Belfry [480×270] (seed {seed:016X})");
+    println!("THE CUBE — The Ashen Belfry [480×270] (seed {seed:016X})");
     println!("  Arrows/WASD/Stick    : Move (Hold Down on slopes/air to Dive-Pump & Glide!)");
     println!("  Z / Space / Cross    : Jump / Momentum Long-Jump / Wall-Kick");
     println!("  Tap X / Square / R2  : Instant Ice Tackle (1 dmg)");

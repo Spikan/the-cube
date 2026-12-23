@@ -1,14 +1,14 @@
-//! Act I world metadata for **THE ASHEN BELFRY** (12-room multi-screen layout).
-//! All room tiles & entity placements (enemies, bells, urns, levers, barriers, shrines, Ashton,
-//! torches) are loaded directly from **`levels/act1.ldtk`** — the single source of truth!
+//! World metadata for **THE CUBE**.
+//! All room tiles, doors & entity placements (enemies, bells, urns, levers, barriers, shrines,
+//! Ashton, torches) are loaded directly from **`levels/world.ldtk`** — the single source of truth!
 
 use crate::items::ItemId;
 use crate::ldtk::apply_ldtk_overrides;
 use crate::rooms::{Pedestal, PedestalKind, RoomKind, RoomTile, ROOM_H, ROOM_W};
 use crate::types::RuneTablet;
 
-/// Embedded single source of truth for Act I tiles & entities (shared by desktop, web & tests!).
-pub const ACT1_LDTK: &str = include_str!("../../../levels/act1.ldtk");
+/// Embedded single source of truth for world tiles, doors & entities (shared by desktop, web & tests!).
+pub const WORLD_LDTK: &str = include_str!("../../../levels/world.ldtk");
 
 /// Metadata descriptor for a playable Act, pairing its LDtk world file with its dialogue JSON.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -24,12 +24,12 @@ pub struct ActDef {
 
 pub const ACT_1: ActDef = ActDef {
     id: 1,
-    slug: "act1",
-    title: "Act I: The Ashen Belfry",
-    ldtk_path: "levels/act1.ldtk",
-    dialogue_path: "dialogue/act1.json",
-    embedded_ldtk: ACT1_LDTK,
-    embedded_dialogue: crate::game::dialogue::ACT1_DIALOGUE_JSON,
+    slug: "world",
+    title: "The Ashen Belfry",
+    ldtk_path: "levels/world.ldtk",
+    dialogue_path: "dialogue/world.json",
+    embedded_ldtk: WORLD_LDTK,
+    embedded_dialogue: crate::game::dialogue::WORLD_DIALOGUE_JSON,
 };
 
 pub const ACTS: &[ActDef] = &[ACT_1];
@@ -198,9 +198,9 @@ pub fn build_world() -> Vec<WorldRoom> {
     ];
 
     // Doors (all 28 DoorLinks), room tiles, coordinates, and entities are loaded directly from
-    // `levels/act1.ldtk` by `apply_ldtk_overrides` below — single source of truth!
+    // `levels/world.ldtk` by `apply_ldtk_overrides` below — single source of truth!
 
-    // Tablet placement anchors only — all inscription & Cube text lives in `dialogue/act1.json`.
+    // Tablet placement anchors only — all inscription & Cube text lives in `dialogue/world.json`.
     const TABLET_DEFS: &[(&str, f32, f32, u8)] = &[
         ("frost_causeway", 780.0, 240.0, 0),
         ("belfry_shaft", 112.0, 832.0, 1),
@@ -248,8 +248,8 @@ pub fn build_world() -> Vec<WorldRoom> {
         }
     }
 
-    apply_ldtk_overrides(&mut rooms, ACT1_LDTK)
-        .expect("embedded levels/act1.ldtk must be valid LDtk 1.5.3 JSON");
+    apply_ldtk_overrides(&mut rooms, WORLD_LDTK)
+        .expect("embedded levels/world.ldtk must be valid LDtk 1.5.3 JSON");
 
     rooms
 }

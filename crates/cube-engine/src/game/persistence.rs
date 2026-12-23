@@ -1,4 +1,4 @@
-//! Save persistence (`cube3;` / legacy `cube2`), LDtk hot-reload, and world initialization.
+//! Save persistence (`cube3;` key=value format), LDtk loading, and world initialization.
 
 use crate::items::Stats;
 use crate::ldtk::apply_ldtk_overrides;

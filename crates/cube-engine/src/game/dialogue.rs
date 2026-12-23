@@ -1,5 +1,5 @@
 //! Declarative Ashton & Cube *Prank'd* scripts, steles, shrines, merchant, and levers.
-//! Keyed by stable `WorldRoom::key` and backed by hot-reloadable `dialogue/act1.json`!
+//! Keyed by stable `WorldRoom::key` and backed by `dialogue/world.json`!
 
 use std::collections::BTreeMap;
 
@@ -9,8 +9,8 @@ use crate::rooms::PedestalKind;
 use crate::types::{DamagePop, Dialogue, Speaker};
 use super::{BannerExt, CubeGame};
 
-/// Embedded single source of truth for Act I dialogue (`dialogue/act1.json`).
-pub const ACT1_DIALOGUE_JSON: &str = include_str!("../../../../dialogue/act1.json");
+/// Embedded single source of truth for world dialogue (`dialogue/world.json`).
+pub const WORLD_DIALOGUE_JSON: &str = include_str!("../../../../dialogue/world.json");
 
 #[derive(Debug, Clone)]
 pub struct TabletOverride {
@@ -303,7 +303,7 @@ impl CubeGame {
         });
         self.audio.trigger(Sfx::UiMove);
     }
-    /// Hot-reload Act I dialogue scripts from `dialogue/act1.json`.
+    /// Load world dialogue scripts from `dialogue/world.json`.
     pub fn load_dialogue_json(&mut self, json: &str) -> Result<usize, String> {
         let bank = DialogueBank::from_json(json)?;
         let count = bank.entry_count();

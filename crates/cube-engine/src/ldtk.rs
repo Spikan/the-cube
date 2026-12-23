@@ -1,6 +1,6 @@
 //! Zero-dependency LDtk 1.5.3 JSON exporter & loader for THE CUBE.
-//! Open `levels/act1.ldtk` in the free LDtk editor (https://ldtk.io) to visually edit any of
-//! the 12 Act I rooms (paint Solid/Platform/Spike tiles and move Bells, Urns, Enemies, etc.).
+//! Open `levels/world.ldtk` in the free LDtk editor (https://ldtk.io) to visually edit any
+//! room (paint Solid/Platform/Spike tiles and move Bells, Urns, Enemies, Doors, etc.).
 
 use crate::items::ItemId;
 use crate::rooms::{EnemyKind, EnemySpawn, Pedestal, PedestalKind, RoomTile, Urn};
@@ -103,7 +103,7 @@ fn entity_def_json(
     )
 }
 
-/// Export all 12 Act I rooms into a schema-complete LDtk 1.5.3 project JSON file (`levels/act1.ldtk`).
+/// Export all rooms into a schema-complete LDtk 1.5.3 project JSON file (`levels/world.ldtk`).
 pub fn export_act1_ldtk(rooms: &[WorldRoom]) -> String {
     let mut out = String::with_capacity(128 * 1024);
     out.push_str("{\n");

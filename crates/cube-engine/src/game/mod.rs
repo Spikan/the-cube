@@ -61,7 +61,7 @@ impl CubeGame {
         let mut g = Self {
             world: Self::init_world(Mode::Title),
             dialogue_bank: dialogue::DialogueBank::from_json(crate::world::ACT_1.embedded_dialogue)
-                .expect("embedded dialogue/act1.json must be valid JSON"),
+                .expect("embedded dialogue/world.json must be valid JSON"),
             audio: ChiptuneEngine::new(sample_rate),
             sprites: SpriteBank::new(),
             meta: MetaSave::default(),
@@ -238,7 +238,7 @@ impl CubeGame {
             self.world.cam_y = (sy - WORLD_H * 0.56).clamp(0.0, max_cy);
         }
 
-        // Spawn floating sightline coins directly from `levels/act1.ldtk` (`Coin` entities).
+        // Spawn floating sightline coins directly from `levels/world.ldtk` (`Coin` entities).
         let coins = self.world.rooms[room_idx].coins.clone();
         for (cx, cy) in coins {
             self.world.pickups.push(crate::types::Pickup {

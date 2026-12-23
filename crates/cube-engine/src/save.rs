@@ -1,4 +1,4 @@
-//! Persistent save data for THE CUBE (`cube3;` key=value format, backwards-compatible with `cube2`).
+//! Persistent save data for THE CUBE (`cube3;` key=value format with unbounded `named_flags`).
 
 use crate::items::ItemId;
 
@@ -77,7 +77,7 @@ impl Default for MetaSave {
 }
 
 impl MetaSave {
-    /// Encode as the extensible `cube3;` key=value format (legacy `cube2` remains readable in `decode`).
+    /// Encode as the extensible `cube3;` key=value format.
     pub fn encode(&self) -> String {
         self.encode_v3()
     }
@@ -147,31 +147,6 @@ impl MetaSave {
                 }
             }
             return m;
-        }
-        let p: Vec<&str> = trimmed.split(',').collect();
-        if p.first() == Some(&"cube2") && (p.len() == 17 || p.len() == 18) {
-            return Self {
-                has_save: p[1] == "1",
-                shrine_room: p[2].parse().unwrap_or(0),
-                visited_mask: p[3].parse().unwrap_or(1),
-                taken_rooms_mask: p[4].parse().unwrap_or(0),
-                broken_crystals_mask: p[5].parse().unwrap_or(0),
-                gates_open: p[6].parse().unwrap_or(0),
-                shop_bought: p[7].parse().unwrap_or(0),
-                spikes_unlocked: p[8] == "1",
-                bosses_defeated: p[9].parse().unwrap_or(0),
-                items_mask: p[10].parse().unwrap_or(0),
-                gold: p[11].parse().unwrap_or(0),
-                deaths: p[12].parse().unwrap_or(0),
-                wins: p[13].parse().unwrap_or(0),
-                run_ticks: p[14].parse().unwrap_or(0),
-                biomes_discovered: p[15].parse().unwrap_or(0),
-                seen_flags: p[16].parse().unwrap_or(0),
-                ashton_seen: p.get(17).and_then(|v| v.parse().ok()).unwrap_or(0),
-                music_vol: 10,
-                sfx_vol: 10,
-                named_flags: std::collections::BTreeSet::new(),
-            };
         }
         Self::default()
     }

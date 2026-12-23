@@ -677,12 +677,11 @@ fn cancel_aborts_overwrite_save_and_ashton_seen_and_wins_persist() {
     assert_eq!(dec.gold, 77);
     assert_eq!(dec.wins, 2);
 
-    // Legacy 17-field cube2 saves still decode safely
+    // Invalid / obsolete save strings safely fall back to default
     let legacy = "cube2,1,4,31,0,0,1,0,1,0,0,50,2,1,3600,3,5";
     let leg = MetaSave::decode(legacy);
-    assert!(leg.has_save);
-    assert_eq!(leg.gold, 50);
-    assert_eq!(leg.ashton_seen, 0);
+    assert!(!leg.has_save);
+    assert_eq!(leg.gold, 0);
 }
 
 #[test]
@@ -2054,8 +2053,8 @@ fn projectile_reflection_is_gated_on_mirror_shades_while_base_dash_extinguishes(
 fn dialogue_json_loads_hot_reloads_and_enforces_third_person_cube_voice() {
     let mut g = CubeGame::new(48_000, 0);
     let count = g
-        .load_dialogue_json(game::dialogue::ACT1_DIALOGUE_JSON)
-        .expect("dialogue/act1.json must parse cleanly");
+        .load_dialogue_json(game::dialogue::WORLD_DIALOGUE_JSON)
+        .expect("dialogue/world.json must parse cleanly");
     assert!(count >= 15, "Expected events + tablets + ashton_scenes (got {count})");
 
     for (key, lines) in &g.dialogue_bank.events {

@@ -1,4 +1,4 @@
-# AGENTS.md — THE CUBE (Act I: The Ashen Belfry)
+# AGENTS.md — THE CUBE (The Ashen Belfry)
 
 Guide for coding agents working in `the-cube`.
 
@@ -12,19 +12,19 @@ Guide for coding agents working in `the-cube`.
 - **Target Platform:** **Steam (desktop keyboard/mouse + DualSense/Xbox)**. Mobile touch controls in `web/index.html` are intentionally left as-is for now.
 
 ## Architecture & Source of Truth
-- **`levels/act1.ldtk` is authoritative** for room layout, dimensions (`pxWid`/`pxHei`), world map placement (`worldX`/`worldY`), `biome` & `room_kind` metadata (`fieldInstances`), IntGrid tiles, and entity placements — including floating sightline **`Coin`** arcs and **`PitRespawn`** anchors. Grow future zones in this single world file (optionally renaming to `levels/world.ldtk` later).
+- **`levels/world.ldtk` is authoritative** for room layout, dimensions (`pxWid`/`pxHei`), world map placement (`worldX`/`worldY`), `biome` & `room_kind` metadata (`fieldInstances`), IntGrid tiles, `DoorLink` entities, and entity placements — including floating sightline **`Coin`** arcs and **`PitRespawn`** anchors. Grow future zones in this single world file.
   - All 12 rooms must have **0 overlaps**, and every `DoorLink` must be **strictly orthogonal with an exact `32px` (2-tile) gap** (enforced in `crates/cube-engine/src/tests.rs`).
-  - Desktop builds load external assets once at startup (`levels/act1.ldtk`, `assets/sprites/*.png`, `sfx/*.wav`, `dialogue/act1.json`) and support **`F11` / `Alt+Enter`** borderless Fullscreen toggle.
+  - Desktop builds load external assets once at startup (`levels/world.ldtk`, `assets/sprites/*.png`, `sfx/*.wav`, `dialogue/world.json`) and support **`F11` / `Alt+Enter`** borderless Fullscreen toggle, plus dev flags (`--skip-intro`, `--room <key>`, `--x <px>`).
   - Debug builds (`#[cfg(debug_assertions)]`) include **F7 / Shift+F7** room cycling, **F8** Frost Spikes toggle, and **F10** hitbox/velocity/barrier overlay.
 - **Module Layout:**
-  - `crates/cube-engine/src/lib.rs` is a thin re-export root; all 46 unit/integration tests live in `crates/cube-engine/src/tests.rs`.
+  - `crates/cube-engine/src/lib.rs` is a thin re-export root; all 47 unit/integration tests live in `crates/cube-engine/src/tests.rs`.
   - Simulation splits into `game/{mod,persistence,menus,physics,combat,dialogue,player}.rs`.
   - Rendering splits into `render/{mod,hud,map,menus}.rs`, with `png_sheet.rs` providing `blit_bottom_center_transformed` (rotation + squash/stretch) for sprite overrides.
   - Audio splits into `audio.rs` (`MusicTrack`, `Sfx`, `BGM_MASTER_GAIN`, `ChiptuneEngine`), `wav.rs` (PCM `.wav` mixer), and `ym2612.rs` (4-op Genesis FM synth). Desktop MP3 streaming lives in `crates/cube-app/src/music.rs`.
-- **Room Identifiers:** Prefer stable `WorldRoom::key` + `CubeGame::room_by_key(&str)` over brittle `usize` room indices (`cur == 3`, `rooms[8]`). `EDGES` in `world.rs` is keyed by `WorldRoom::key` strings.
-- **Door System:** Rooms use `doors: Vec<DoorLink>` (supporting multiple exits per wall with independent `gate_flag`s and explicit `(target_room, spawn_x, spawn_y)`).
-- **Dialogue:** **`dialogue/act1.json` is the single source of truth** for tablet inscriptions, Cube lines, and Ashton scenes (loaded into `DialogueBank` at startup). `world.rs` holds only tablet `(room_key, x, y, flag_bit)` placement anchors.
-- **Saves:** `cube-engine` has **zero external dependencies** and **zero `unsafe` code**. `MetaSave` defaults to extensible `cube3;` key=value saves with key-based `named_flags: BTreeSet<String>` (`vis:<key>`, `taken:<key>`, `bar:<id>`, `gate:<id>`, `boss:<id>`, `shop:<bit>`), `music_vol` / `sfx_vol` (`0..=10`, default `10` = 100%), and remains backwards-compatible with legacy `cube2` CSV. `cube-web` enforces a symmetric `MAX_META_BYTES = 16384` on both import and export.
+- **Room Identifiers:** Prefer stable `WorldRoom::key` + `CubeGame::room_by_key(&str)` over brittle `usize` room indices (`cur == 3`, `rooms[8]`).
+- **Door System:** Rooms load `doors: Vec<DoorLink>` straight from `levels/world.ldtk` (supporting multiple exits per wall with independent `gate_flag`s and explicit `(target_room, spawn_x, spawn_y)`).
+- **Dialogue:** **`dialogue/world.json` is the single source of truth** for tablet inscriptions, Cube lines, Ashton scenes, `scripted_events`, and `radio_barks` (loaded into `DialogueBank` at startup). `world.rs` holds only tablet `(room_key, x, y, flag_bit)` placement anchors.
+- **Saves:** `cube-engine` has **zero external dependencies** and **zero `unsafe` code**. `MetaSave` uses extensible `cube3;` key=value saves with key-based `named_flags: BTreeSet<String>` (`vis:<key>`, `taken:<key>`, `bar:<id>`, `gate:<id>`, `boss:<id>`, `shop:<bit>`) and `music_vol` / `sfx_vol` (`0..=10`, default `10` = 100%). Legacy `cube2` CSV decoding has been removed. `cube-web` enforces a symmetric `MAX_META_BYTES = 16384` on both import and export.
 - **Soft-lock rule:** Both ends of `cooling_flue` (`R7 ↔ R8` and `R3 ↔ R8`) stay gated on `Some(1)` until **Kiln Warden** falls and unlocks **Frost Spikes**.
 
 ## Core Physics & Visual Rules
