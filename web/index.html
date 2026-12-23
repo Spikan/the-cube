@@ -807,7 +807,7 @@
       if (document.visibilityState === 'visible') requestWakeLock();
     });
 
-      const WASM_URL = './cube_web.wasm?v=20261223ac';
+      const WASM_URL = './cube_web.wasm?v=20261223ad';
       let res = await fetch(WASM_URL);
       let instance;
       if (WebAssembly.instantiateStreaming) {
@@ -1022,8 +1022,7 @@
         ctx.putImageData(img, 0, 0);
         requestAnimationFrame(tick);
       }
-      // Render frame 0 behind the PLAY gate; RAF starts inside beginSynced()!
-      ex.render();
+      // Frame 0 is already rendered inside `ex.init()`; paint it behind the PLAY gate!
       const ptr = ex.fb_ptr();
       const len = ex.fb_len();
       if (ptr && len) {
