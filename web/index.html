@@ -148,18 +148,6 @@
     #btn-slide { width: 62px; height: 62px; right: 2px; bottom: 52px; border-color: #ffd23f; color: #fff7b8; font-size: 11px; }
     #btn-slide.cancel { border-color: #ff6b7a; background: rgba(90, 20, 32, 0.72); color: #ffd4d8; }
     #btn-prism { width: 56px; height: 56px; right: 61px; bottom: 102px; border-color: #57e37a; color: #b8ffca; font-size: 11px; }
-    .dpad-dot {
-      position: absolute;
-      width: 14px;
-      height: 14px;
-      margin: -7px 0 0 -7px;
-      border-radius: 999px;
-      background: rgba(255, 226, 106, 0.35);
-      border: 1.5px solid rgba(255, 242, 166, 0.72);
-      pointer-events: none;
-      display: none;
-    }
-    .dpad-dot.show { display: block; }
     #rotate-hint {
       position: fixed;
       left: 50%;
@@ -279,15 +267,14 @@
         }
         if (e.button === 2) { mousePrismHeld = true; }
         else { mouseSlideHeld = true; }
-      } else {
-        // Mobile touch directly on canvas: swipe anywhere to aim in bullet-time & release to dash!
-        canvas.setPointerCapture(e.pointerId);
-        canvasAimPtr = e.pointerId;
-        canvasAimActive = true;
-        swipeStartX = e.clientX;
-        swipeStartY = e.clientY;
-        canvasAimX = 0;
-        canvasAimY = 0;
+      } else if (wasmIsInMenu() && wasmMouseClick) {
+        // On touch devices, tapping directly on the canvas clicks menus cleanly.
+        const r = canvas.getBoundingClientRect();
+        const tx = ((e.clientX - r.left) / r.width) * canvas.width;
+        const ty = ((e.clientY - r.top) / r.height) * canvas.height;
+        activeInputDevice = 3;
+        canvas.classList.add('cursor-hidden');
+        wasmMouseClick(tx, ty, 0);
       }
     });
     canvas.addEventListener('pointermove', (e) => {
@@ -519,10 +506,26 @@
 
     function bindTouchBtn(id, onSet) {
       const el = document.getElementById(id);
+      let activePtr = null;
       const set = (v) => { el.classList.toggle('active', v); onSet(v); };
-      el.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); ensureAudio.unlock(); haptic(10); el.setPointerCapture(e.pointerId); set(true); });
-      el.addEventListener('pointerup', (e) => { e.stopPropagation(); set(false); });
-      el.addEventListener('pointercancel', (e) => { e.stopPropagation(); set(false); });
+      el.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        ensureAudio.unlock();
+        haptic(10);
+        activePtr = e.pointerId;
+        try { el.setPointerCapture(e.pointerId); } catch (_) {}
+        set(true);
+      });
+      const release = (e) => {
+        if (e.pointerId === activePtr || (activePtr !== null && (e.type === 'lostpointercapture' || e.type === 'pointercancel'))) {
+          activePtr = null;
+          set(false);
+        }
+      };
+      window.addEventListener('pointerup', release);
+      window.addEventListener('pointercancel', release);
+      el.addEventListener('lostpointercapture', release);
     }
     bindTouchBtn('btn-jump', (v) => { if (v) touchMask |= BTN.A; else touchMask &= ~BTN.A; });
     bindTouchBtn('btn-prism', (v) => { touchPrism = v; });
@@ -733,7 +736,7 @@
       if (document.visibilityState === 'visible') requestWakeLock();
     });
 
-      const WASM_URL = './cube_web.wasm?v=20261223m';
+      const WASM_URL = './cube_web.wasm?v=20261223n';
       let res = await fetch(WASM_URL);
       let instance;
       if (WebAssembly.instantiateStreaming) {
