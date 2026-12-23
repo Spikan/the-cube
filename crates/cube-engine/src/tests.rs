@@ -2123,3 +2123,49 @@ fn r10_prism_cloister_dual_prism_needle_is_aligned_and_clear() {
     assert_eq!(tile(9, 12), RoomTile::Solid, "expected sanctuary floor at (9, 12)");
     assert_eq!(r10.pedestals.len(), 1, "R10 should hold the Frost Armor reward pedestal");
 }
+
+#[test]
+fn spike_hitbox_is_forgiving_and_dash_buffer_fires_on_cooldown() {
+    use crate::rooms::RoomTile;
+    let mut g = CubeGame::new(48_000, 0);
+    g.restart(0, true);
+    g.world.fx.fade_dir = 0;
+    g.world.fx.fade_alpha = 0;
+    g.world.player.hurt_timer = 0;
+    let r0 = g.world.cur_room;
+    let w = g.world.rooms[r0].w;
+    // Place a test spike tile at (15, 14) on top of the solid floor row 15.
+    g.world.rooms[r0].tiles[14 * w + 15] = RoomTile::Spike;
+
+    // 1. Grazing the empty top 5px of the spike tile (above drawn tips at +7px) deals 0 damage.
+    let hp_before = g.world.player.hp;
+    g.world.player.px = 15.0 * 16.0 + 8.0;
+    g.world.player.py = 14.0 * 16.0 + 5.0;
+    g.world.player.vy = 1.0;
+    g.resolve_y(14.0 * 16.0 + 4.0, false);
+    assert_eq!(g.world.player.hp, hp_before, "grazing empty air above spike tips must not hurt!");
+
+    // 2. Dropping onto the actual visual spike tips (+8px) deals 1 damage.
+    g.world.player.py = 14.0 * 16.0 + 8.0;
+    g.world.player.vy = 1.0;
+    g.resolve_y(14.0 * 16.0 + 6.0, false);
+    assert_eq!(g.world.player.hp, hp_before - 1, "touching visual spike tips must hurt!");
+
+    // 3. Pressing Dash while `slide_cd = 6` buffers and fires automatically when cooldown expires.
+    g.world.player.px = 200.0;
+    g.world.player.py = 240.0;
+    g.world.player.on_ground = true;
+    g.world.player.slide_cd = 6;
+    g.world.player.slide_timer = 0;
+    g.step_frame(InputState { buttons: btn::SLIDE }, false, false);
+    assert_eq!(g.world.player.slide_timer, 0, "must wait for cooldown to finish");
+    let mut fired = false;
+    for _ in 0..8 {
+        g.step_frame(InputState::default(), false, false);
+        if g.world.player.slide_timer > 0 {
+            fired = true;
+            break;
+        }
+    }
+    assert!(fired, "buffered Dash must fire automatically when slide_cd hits 0!");
+}

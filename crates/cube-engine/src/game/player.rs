@@ -317,7 +317,7 @@ impl CubeGame {
 
         // --- QUICK-TAP ICE TACKLE (0f pre-unlock / < 8f once unlocked) vs. HOLD AIM (>= 8f) ---
         if slide_edge && !self.world.player.aiming && !cancel_edge {
-            self.world.player.dash_buf = 6;
+            self.world.player.dash_buf = 8;
         }
         if cancel_edge {
             self.world.player.dash_buf = 0;

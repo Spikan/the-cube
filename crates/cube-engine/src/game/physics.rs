@@ -768,7 +768,7 @@ impl CubeGame {
         (pts, bounce_pt)
     }
 
-    pub(super) fn resolve_y(&mut self, prev_y: f32, drop_through: bool) {
+    pub(crate) fn resolve_y(&mut self, prev_y: f32, drop_through: bool) {
         let left = ((self.world.player.px - HALF_W + 2.0) / 16.0).floor() as i32;
         let right = ((self.world.player.px + HALF_W - 2.0) / 16.0).floor() as i32;
         if self.world.player.vy >= 0.0 {
@@ -818,8 +818,9 @@ impl CubeGame {
                 } else if t == RoomTile::Spike {
                     let spike_pogo = self.world.player.spikes_out
                         && self.world.player.spike_face == SpikeFace::Down;
-                    self.world.player.py = bot as f32 * 16.0;
                     if self.world.player.slide_timer > 0 || spike_pogo {
+                        // Generous full-tile pogo bounce so downward spike-pogo feels effortless!
+                        self.world.player.py = bot as f32 * 16.0;
                         self.world.player.vy = -6.2;
                         self.world.player.jump_launched = false;
                         self.world.player.air_launches_left = self.max_air_launches();
@@ -827,9 +828,21 @@ impl CubeGame {
                         self.spawn_burst(self.world.player.px, self.world.player.py - 2.0, 0x9DEFFF, 6);
                     } else if self.world.player.hurt_timer > 0 {
                         // Never tunnel through spikes into the solid floor beneath during i-frames!
+                        self.world.player.py = bot as f32 * 16.0;
                         self.world.player.vy = 0.0;
                         self.world.player.on_ground = true;
                     } else {
+                        // Modern forgiving spike damage hitbox: spikes are drawn at `y + 7..16`, so
+                        // ignore the top 7px of empty air and inset horizontal edges by 3px!
+                        let spike_tip_y = bot as f32 * 16.0 + 7.0;
+                        let tx_l = tx as f32 * 16.0 + 3.0;
+                        let tx_r = (tx + 1) as f32 * 16.0 - 3.0;
+                        let px_l = self.world.player.px - (HALF_W - 4.0);
+                        let px_r = self.world.player.px + (HALF_W - 4.0);
+                        if self.world.player.py < spike_tip_y || px_r <= tx_l || px_l >= tx_r {
+                            continue;
+                        }
+                        self.world.player.py = spike_tip_y;
                         self.world.player.vy = 0.0;
                         self.hurt_player_dmg(1);
                     }
