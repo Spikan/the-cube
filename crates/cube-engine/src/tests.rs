@@ -2225,3 +2225,31 @@ fn controls_rebind_menu_captures_resets_and_cancels_cleanly() {
     g.step_frame(InputState { buttons: btn::JUMP }, false, false);
     assert!(g.world.menu.pending_reset_controls);
 }
+
+#[test]
+fn cube3_named_flags_round_trip_beyond_4kb_and_ignore_room_index_shifts() {
+    let mut m = MetaSave::default();
+    m.has_save = true;
+    m.mark_room_visited("prism_cloister");
+    m.mark_room_taken("bell_rope_nave");
+    m.mark_barrier_broken(42);
+    m.mark_gate_open(11);
+    m.mark_boss_defeated(9);
+    m.mark_shop_bought(10);
+    // Push encoded size comfortably past the old 4 KB cap
+    for i in 0..320 {
+        m.mark_room_visited(&format!("act2_room_{i:03}"));
+    }
+    let enc = m.encode();
+    assert!(enc.len() > 4096, "Expected save > 4KB, got {}", enc.len());
+    let dec = MetaSave::decode(&enc);
+    // Works regardless of legacy_idx
+    assert!(dec.is_room_visited("prism_cloister", 999));
+    assert!(dec.is_room_taken("bell_rope_nave", 999));
+    assert!(dec.is_barrier_broken(42));
+    assert!(dec.is_gate_open(11));
+    assert!(dec.is_boss_defeated(9));
+    assert!(dec.is_shop_bought(10));
+    assert!(dec.is_room_visited("act2_room_319", 999));
+    assert!(!dec.is_room_visited("never_visited", 999));
+}

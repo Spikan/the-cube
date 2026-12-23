@@ -1,4 +1,4 @@
-//! Persistent save data for THE CUBE — Act 1: The Ashen Belfry (`cube2` format).
+//! Persistent save data for THE CUBE (`cube3;` key=value format, backwards-compatible with `cube2`).
 
 use crate::items::ItemId;
 
@@ -41,9 +41,9 @@ pub struct MetaSave {
     pub biomes_discovered: u8,
     pub seen_flags: u64,
     pub ashton_seen: u8,
-    /// Music volume step `0..=10` (`5` = 50%).
+    /// Music volume step `0..=10` (default `10` = 100%).
     pub music_vol: u8,
-    /// SFX volume step `0..=10` (`8` = 80%).
+    /// SFX volume step `0..=10` (default `10` = 100%).
     pub sfx_vol: u8,
     /// Extensible named flags for multi-act content beyond 8/32-bit masks (persisted in `cube3`).
     pub named_flags: std::collections::BTreeSet<String>,
@@ -193,7 +193,9 @@ impl MetaSave {
 
     pub fn mark_item(&mut self, item: ItemId) {
         if let Some(idx) = ItemId::ALL.iter().position(|&x| x == item) {
-            self.items_mask |= 1u32 << idx;
+            if let Some(bit) = 1u32.checked_shl(idx as u32) {
+                self.items_mask |= bit;
+            }
         }
     }
 
@@ -201,7 +203,94 @@ impl MetaSave {
         ItemId::ALL
             .iter()
             .enumerate()
-            .filter_map(|(i, &it)| if (self.items_mask & (1u32 << i)) != 0 { Some(it) } else { None })
+            .filter_map(|(i, &it)| {
+                let bit = 1u32.checked_shl(i as u32)?;
+                if (self.items_mask & bit) != 0 {
+                    Some(it)
+                } else {
+                    None
+                }
+            })
             .collect()
+    }
+
+    // --- Key-based multi-act named flag helpers (no 8/32-bit index limits!) ---
+
+    pub fn is_room_visited(&self, key: &str, legacy_idx: usize) -> bool {
+        if self.named_flags.contains(&format!("vis:{key}")) {
+            return true;
+        }
+        1u32.checked_shl(legacy_idx as u32)
+            .map(|m| (self.visited_mask & m) != 0)
+            .unwrap_or(false)
+    }
+
+    pub fn mark_room_visited(&mut self, key: &str) {
+        self.named_flags.insert(format!("vis:{key}"));
+    }
+
+    pub fn is_room_taken(&self, key: &str, legacy_idx: usize) -> bool {
+        if self.named_flags.contains(&format!("taken:{key}")) {
+            return true;
+        }
+        1u32.checked_shl(legacy_idx as u32)
+            .map(|m| (self.taken_rooms_mask & m) != 0)
+            .unwrap_or(false)
+    }
+
+    pub fn mark_room_taken(&mut self, key: &str) {
+        self.named_flags.insert(format!("taken:{key}"));
+    }
+
+    pub fn is_barrier_broken(&self, id: u8) -> bool {
+        if self.named_flags.contains(&format!("bar:{id}")) {
+            return true;
+        }
+        1u32.checked_shl(id as u32)
+            .map(|m| (self.broken_crystals_mask & m) != 0)
+            .unwrap_or(false)
+    }
+
+    pub fn mark_barrier_broken(&mut self, id: u8) {
+        self.named_flags.insert(format!("bar:{id}"));
+    }
+
+    pub fn is_shop_bought(&self, bit: u8) -> bool {
+        if self.named_flags.contains(&format!("shop:{bit}")) {
+            return true;
+        }
+        1u8.checked_shl(bit as u32)
+            .map(|m| (self.shop_bought & m) != 0)
+            .unwrap_or(false)
+    }
+
+    pub fn mark_shop_bought(&mut self, bit: u8) {
+        self.named_flags.insert(format!("shop:{bit}"));
+    }
+
+    pub fn is_boss_defeated(&self, id: u8) -> bool {
+        if self.named_flags.contains(&format!("boss:{id}")) {
+            return true;
+        }
+        1u8.checked_shl(id as u32)
+            .map(|m| (self.bosses_defeated & m) != 0)
+            .unwrap_or(false)
+    }
+
+    pub fn mark_boss_defeated(&mut self, id: u8) {
+        self.named_flags.insert(format!("boss:{id}"));
+    }
+
+    pub fn is_gate_open(&self, flag_id: u8) -> bool {
+        if self.named_flags.contains(&format!("gate:{flag_id}")) {
+            return true;
+        }
+        1u8.checked_shl(flag_id as u32)
+            .map(|m| (self.gates_open & m) != 0)
+            .unwrap_or(false)
+    }
+
+    pub fn mark_gate_open(&mut self, flag_id: u8) {
+        self.named_flags.insert(format!("gate:{flag_id}"));
     }
 }

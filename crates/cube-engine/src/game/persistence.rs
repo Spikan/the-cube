@@ -110,25 +110,23 @@ impl CubeGame {
         w.player.hp = w.progress.stats.max_hp;
         w.player.soul_hp = w.progress.stats.base_armor.min(6);
         for (i, r) in w.rooms.iter_mut().enumerate() {
-            r.visited = 1u32.checked_shl(i as u32).map(|m| (self.meta.visited_mask & m) != 0).unwrap_or(false) || i == 0;
+            r.visited = self.meta.is_room_visited(r.key, i) || i == 0;
             for b in &mut r.barriers {
-                if 1u32.checked_shl(b.id as u32).map(|m| (w.progress.broken_crystals_mask & m) != 0).unwrap_or(false) {
+                if self.meta.is_barrier_broken(b.id) {
                     b.broken = true;
                 }
             }
             for p in &mut r.pedestals {
                 if let Some(sb) = p.shop_bit {
-                    if 1u8.checked_shl(sb as u32).map(|m| (w.progress.shop_bought & m) != 0).unwrap_or(false) {
+                    if self.meta.is_shop_bought(sb) {
                         p.taken = true;
                     }
-                } else if p.price == 0
-                    && 1u32.checked_shl(i as u32).map(|m| (self.meta.taken_rooms_mask & m) != 0).unwrap_or(false)
-                {
+                } else if p.price == 0 && self.meta.is_room_taken(r.key, i) {
                     p.taken = true;
                 }
             }
             if let Some(bid) = r.boss_id {
-                if 1u8.checked_shl(bid as u32).map(|m| (w.progress.bosses_defeated & m) != 0).unwrap_or(false) {
+                if self.meta.is_boss_defeated(bid) {
                     r.cleared = true;
                 }
             }
@@ -193,15 +191,39 @@ impl CubeGame {
         let mut taken = 0u32;
         for (i, r) in self.world.rooms.iter().enumerate() {
             if r.visited {
+                self.meta.mark_room_visited(r.key);
                 if let Some(bit) = 1u32.checked_shl(i as u32) {
                     vis |= bit;
                 }
             }
             let free_peds: Vec<_> = r.pedestals.iter().filter(|p| p.price == 0).collect();
             if !free_peds.is_empty() && free_peds.iter().all(|p| p.taken) {
+                self.meta.mark_room_taken(r.key);
                 if let Some(bit) = 1u32.checked_shl(i as u32) {
                     taken |= bit;
                 }
+            }
+            for b in &r.barriers {
+                if b.broken {
+                    self.meta.mark_barrier_broken(b.id);
+                }
+            }
+            for p in &r.pedestals {
+                if let Some(sb) = p.shop_bit {
+                    if p.taken {
+                        self.meta.mark_shop_bought(sb);
+                    }
+                }
+            }
+            if let Some(bid) = r.boss_id {
+                if 1u8.checked_shl(bid as u32).map(|m| (self.world.progress.bosses_defeated & m) != 0).unwrap_or(false) {
+                    self.meta.mark_boss_defeated(bid);
+                }
+            }
+        }
+        for bit in 0..8u8 {
+            if (self.world.progress.gates_open & (1u8 << bit)) != 0 {
+                self.meta.mark_gate_open(bit);
             }
         }
         self.meta.visited_mask = vis;

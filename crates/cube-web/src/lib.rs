@@ -228,19 +228,25 @@ pub extern "C" fn should_quit() -> u32 {
     })
 }
 
+const MAX_META_BYTES: usize = 16 * 1024;
+
 #[no_mangle]
 pub extern "C" fn meta_dirty() -> u32 {
     STATE.with(|s| {
-        if let Some(ref mut st) = *s.borrow_mut() {
-            if st.game.take_meta_dirty() {
-                1
-            } else {
-                0
-            }
-        } else {
-            0
-        }
+        s.borrow()
+            .as_ref()
+            .map(|st| if st.game.meta_dirty { 1 } else { 0 })
+            .unwrap_or(0)
     })
+}
+
+#[no_mangle]
+pub extern "C" fn meta_dirty_clear() {
+    STATE.with(|s| {
+        if let Some(ref mut st) = *s.borrow_mut() {
+            st.game.meta_dirty = false;
+        }
+    });
 }
 
 #[no_mangle]
@@ -248,6 +254,9 @@ pub extern "C" fn meta_export_prepare() -> u32 {
     STATE.with(|s| {
         if let Some(ref mut st) = *s.borrow_mut() {
             let enc = st.game.export_meta();
+            if enc.len() > MAX_META_BYTES {
+                return 0;
+            }
             st.meta_buf.clear();
             st.meta_buf.extend_from_slice(enc.as_bytes());
             st.meta_buf.len() as u32
@@ -262,7 +271,7 @@ pub extern "C" fn flush_save() -> u32 {
     STATE.with(|s| {
         if let Some(ref mut st) = *s.borrow_mut() {
             st.game.flush_save();
-            if st.game.take_meta_dirty() { 1 } else { 0 }
+            if st.game.meta_dirty { 1 } else { 0 }
         } else {
             0
         }
@@ -281,7 +290,6 @@ pub extern "C" fn meta_buf_ptr() -> *const u8 {
 
 #[no_mangle]
 pub extern "C" fn meta_import_prepare(len: u32) -> *mut u8 {
-    const MAX_META_BYTES: usize = 4096;
     if len == 0 || (len as usize) > MAX_META_BYTES {
         return std::ptr::null_mut();
     }

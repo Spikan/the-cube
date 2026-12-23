@@ -873,27 +873,24 @@
         }
       } catch {}
 
-      function persistMetaIfDirty() {
-        if (!ex.meta_dirty()) return;
+      function writeMetaToStorage() {
         try {
           const n = ex.meta_export_prepare();
           if (n > 0) {
             const ptr = ex.meta_buf_ptr();
             const text = new TextDecoder().decode(new Uint8Array(ex.memory.buffer, ptr, n));
             localStorage.setItem(META_KEY, text);
+            if (ex.meta_dirty_clear) ex.meta_dirty_clear();
           }
         } catch {}
       }
+      function persistMetaIfDirty() {
+        if (!ex.meta_dirty()) return;
+        writeMetaToStorage();
+      }
       function flushAndPersistSave() {
         if (ex.flush_save && ex.flush_save()) {
-          try {
-            const n = ex.meta_export_prepare();
-            if (n > 0) {
-              const ptr = ex.meta_buf_ptr();
-              const text = new TextDecoder().decode(new Uint8Array(ex.memory.buffer, ptr, n));
-              localStorage.setItem(META_KEY, text);
-            }
-          } catch {}
+          writeMetaToStorage();
         }
       }
       window.addEventListener('pagehide', flushAndPersistSave);
