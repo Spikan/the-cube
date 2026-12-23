@@ -198,27 +198,9 @@ impl CubeGame {
             self.world.cam_y = (sy - WORLD_H * 0.56).clamp(0.0, max_cy);
         }
 
-        // Spawn Yellow Circle sightline arcs over key slope jumps, bells & Prism shafts!
-        let coin_arc: &[(f32, f32)] = match self.world.rooms[room_idx].key {
-            "frost_causeway" => &[
-                // Sightline trail straight into the 2-Bell chain: (564, 178) -> (648, 134) -> ledge (720+)
-                (504.0, 206.0), (534.0, 192.0), (606.0, 146.0), (684.0, 144.0), (712.0, 184.0),
-            ],
-            "silent_narthex" => &[
-                (408.0, 276.0), (496.0, 228.0), (572.0, 232.0),
-            ],
-            "bell_rope_nave" => &[
-                (180.0, 290.0), (202.0, 264.0),
-                // Sightline lead-in & vertical trail through the framed dual-Prism vault (col 44)
-                (652.0, 280.0), (676.0, 280.0),
-                (712.0, 244.0), (712.0, 208.0), (712.0, 172.0), (712.0, 136.0),
-            ],
-            "soot_cistern" => &[
-                (492.0, 356.0), (456.0, 332.0), (420.0, 326.0), (384.0, 342.0),
-            ],
-            _ => &[],
-        };
-        for &(cx, cy) in coin_arc {
+        // Spawn floating sightline coins directly from `levels/act1.ldtk` (`Coin` entities).
+        let coins = self.world.rooms[room_idx].coins.clone();
+        for (cx, cy) in coins {
             self.world.pickups.push(crate::types::Pickup {
                 kind: crate::types::PickupKind::Coin,
                 x: cx,
@@ -250,9 +232,15 @@ impl CubeGame {
         if is_boss_live {
             room.cleared = false;
             self.world.fx.boss_drop_timer = 46;
-            // Frame the boss standing visibly in front of the kiln arch on room entry!
+            // Frame the boss standing visibly in front of the kiln arch using its LDtk spawn position!
+            let boss_x = room
+                .spawns
+                .iter()
+                .find(|s| s.kind == EnemyKind::KilnWarden)
+                .map(|s| s.x)
+                .unwrap_or(room.w as f32 * TILE as f32 * 0.5);
             let max_cx = (room.w as f32 * TILE as f32 - WORLD_W).max(0.0);
-            self.world.cam_x = (496.0 - WORLD_W * 0.5).clamp(0.0, max_cx);
+            self.world.cam_x = (boss_x - WORLD_W * 0.5).clamp(0.0, max_cx);
         } else {
             self.world.fx.boss_drop_timer = 0;
         }
@@ -776,13 +764,13 @@ impl CubeGame {
         self.world.player.on_ground = true;
         self.world.player.air_launches_left = self.max_air_launches();
         self.world.player.hurt_timer = 60;
-        if room_key == "frost_causeway" {
-            self.world.player.px = 416.0;
-            self.world.player.py = 240.0;
+        if let Some((rx, ry)) = self.world.rooms[self.world.cur_room].pit_respawn {
+            self.world.player.px = rx;
+            self.world.player.py = ry;
             self.world.fx.fade_alpha = 180;
             self.world.fx.fade_dir = -1;
-            self.spawn_dust(416.0, 240.0, 0.0, 6);
-            if (self.world.progress.seen_flags & (1 << 15)) == 0 {
+            self.spawn_dust(rx, ry, 0.0, 6);
+            if room_key == "frost_causeway" && (self.world.progress.seen_flags & (1 << 15)) == 0 {
                 self.world.progress.seen_flags |= 1 << 15;
                 self.start_dialogue(
                     Speaker::Cube,

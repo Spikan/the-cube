@@ -115,75 +115,78 @@ impl CubeGame {
     }
 
 
-    pub(super) fn resolve_x(&mut self, prev_y: f32) {
-        // Use pre-step Y for the leading vertical face so rising into a ceiling or
-        // landing on a floor tile is handled by `resolve_y`, never turned into a
-        // phantom vertical wall snag that kills horizontal momentum!
-        let y_top = if self.world.player.vy < 0.0 {
-            prev_y
-        } else {
-            self.world.player.py
-        };
-        let y_bot = if self.world.player.vy > 0.0 {
-            prev_y
-        } else {
-            self.world.player.py
-        };
+    /// Shared solid-wall X sweep used by BOTH live `resolve_x` and `simulate_aim_preview`.
+    /// Returns `Some((clamped_px, push_dir))` when colliding with a vertical solid wall,
+    /// using pre-step Y on the leading vertical face and exempting slope support blocks.
+    pub(super) fn find_solid_wall_x(
+        &self,
+        px: f32,
+        py: f32,
+        prev_y: f32,
+        vx: f32,
+        vy: f32,
+    ) -> Option<(f32, f32)> {
+        let y_top = if vy < 0.0 { prev_y } else { py };
+        let y_bot = if vy > 0.0 { prev_y } else { py };
         let bot = ((y_bot - 2.0) / 16.0).floor() as i32;
         let top = (((y_top - CUBE_H + 2.0) / 16.0).floor() as i32).min(bot);
-        if self.world.player.vx > 0.0 {
-            let right = ((self.world.player.px + HALF_W) / 16.0).floor() as i32;
+        if vx > 0.0 {
+            let right = ((px + HALF_W) / 16.0).floor() as i32;
             for ty in top..=bot {
                 if self.tile_at(right, ty) == RoomTile::Solid {
-                    // Don't snag the front edge on the solid block supporting a skiable slope!
                     if ty == bot
                         && (matches!(self.tile_at(right - 1, ty), RoomTile::SlopeUpRight)
                             || matches!(self.tile_at(right, ty - 1), RoomTile::SlopeUpRight)
                             || matches!(
-                                self.tile_at((self.world.player.px / 16.0).floor() as i32, ty),
+                                self.tile_at((px / 16.0).floor() as i32, ty),
                                 RoomTile::SlopeUpRight
                             ))
                     {
                         continue;
                     }
-                    self.world.player.px = right as f32 * 16.0 - HALF_W;
-                    if self.world.player.spikes_out && !self.world.player.on_ground {
-                        self.stick_to_wall(1);
-                    } else if self.world.player.slide_timer > 0 && self.world.player.wall_hit_cd == 0 {
-                        self.ricochet_x(-1.0);
-                    } else {
-                        self.world.player.vx = 0.0;
-                        self.world.player.skating = false;
-                    }
-                    break;
+                    return Some((right as f32 * 16.0 - HALF_W, -1.0));
                 }
             }
-        } else if self.world.player.vx < 0.0 {
-            let left = ((self.world.player.px - HALF_W) / 16.0).floor() as i32;
+        } else if vx < 0.0 {
+            let left = ((px - HALF_W) / 16.0).floor() as i32;
             for ty in top..=bot {
                 if self.tile_at(left, ty) == RoomTile::Solid {
                     if ty == bot
                         && (matches!(self.tile_at(left + 1, ty), RoomTile::SlopeUpLeft)
                             || matches!(self.tile_at(left, ty - 1), RoomTile::SlopeUpLeft)
                             || matches!(
-                                self.tile_at((self.world.player.px / 16.0).floor() as i32, ty),
+                                self.tile_at((px / 16.0).floor() as i32, ty),
                                 RoomTile::SlopeUpLeft
                             ))
                     {
                         continue;
                     }
-                    self.world.player.px = (left + 1) as f32 * 16.0 + HALF_W;
-                    if self.world.player.spikes_out && !self.world.player.on_ground {
-                        self.stick_to_wall(-1);
-                    } else if self.world.player.slide_timer > 0 && self.world.player.wall_hit_cd == 0 {
-                        self.ricochet_x(1.0);
-                    } else {
-                        self.world.player.vx = 0.0;
-                        self.world.player.skating = false;
-                    }
-                    break;
+                    return Some(((left + 1) as f32 * 16.0 + HALF_W, 1.0));
                 }
             }
+        }
+        None
+    }
+
+    pub(super) fn resolve_x(&mut self, prev_y: f32) {
+        let Some((clamped_x, push_dir)) = self.find_solid_wall_x(
+            self.world.player.px,
+            self.world.player.py,
+            prev_y,
+            self.world.player.vx,
+            self.world.player.vy,
+        ) else {
+            return;
+        };
+        self.world.player.px = clamped_x;
+        let wall_side = if push_dir < 0.0 { 1 } else { -1 };
+        if self.world.player.spikes_out && !self.world.player.on_ground {
+            self.stick_to_wall(wall_side);
+        } else if self.world.player.slide_timer > 0 && self.world.player.wall_hit_cd == 0 {
+            self.ricochet_x(push_dir);
+        } else {
+            self.world.player.vx = 0.0;
+            self.world.player.skating = false;
         }
     }
 
@@ -262,27 +265,40 @@ impl CubeGame {
         (x, y)
     }
 
+    /// Shared 2-point swept 45-degree Ice Prism detector used by BOTH live physics and `simulate_aim_preview`.
+    pub(super) fn find_prism_hit(
+        &self,
+        px: f32,
+        py: f32,
+        vx: f32,
+        vy: f32,
+    ) -> Option<(i32, i32, RoomTile)> {
+        let cy = py - 12.0;
+        let mx = px - vx * 0.5;
+        let my = cy - vy * 0.5;
+        for (sx_p, sy_p) in [(mx, my), (px, cy)] {
+            let tx = (sx_p / 16.0).floor() as i32;
+            let ty = (sy_p / 16.0).floor() as i32;
+            let t = self.tile_at(tx, ty);
+            if matches!(t, RoomTile::PrismSlash | RoomTile::PrismBackslash) {
+                return Some((tx, ty, t));
+            }
+        }
+        None
+    }
+
     /// Check if a sliding Cube hits a 45-degree Ice Prism tile (2-point sweep prevents
     /// high-speed tunneling at `PRISM_SPD = 9.0`!) and redirect cleanly at 90 degrees!
     pub(super) fn check_prism_reflect(&mut self) -> bool {
         if self.world.player.slide_timer == 0 || self.world.player.prism_cd > 0 {
             return false;
         }
-        let cx = self.world.player.px;
-        let cy = self.world.player.py - 12.0;
-        let mx = cx - self.world.player.vx * 0.5;
-        let my = cy - self.world.player.vy * 0.5;
-        let mut hit = None;
-        for (sx_p, sy_p) in [(mx, my), (cx, cy)] {
-            let tx = (sx_p / 16.0).floor() as i32;
-            let ty = (sy_p / 16.0).floor() as i32;
-            let t = self.tile_at(tx, ty);
-            if matches!(t, RoomTile::PrismSlash | RoomTile::PrismBackslash) {
-                hit = Some((tx, ty, t));
-                break;
-            }
-        }
-        let Some((tx, ty, t)) = hit else {
+        let Some((tx, ty, t)) = self.find_prism_hit(
+            self.world.player.px,
+            self.world.player.py,
+            self.world.player.vx,
+            self.world.player.vy,
+        ) else {
             return false;
         };
         let slash = t == RoomTile::PrismSlash;
@@ -528,22 +544,12 @@ impl CubeGame {
             sim_prism_cd = sim_prism_cd.saturating_sub(1);
             sim_enemy_cd = sim_enemy_cd.saturating_sub(1);
 
-            // Match live physics order: check 45-degree Ice Prisms & Ice Kickers BEFORE wall/floor collision!
-            let cy_pre = py - 12.0;
-            let mx_pre = px - vx * 0.5;
-            let my_pre = cy_pre - vy * 0.5;
-            let mut prism_hit = None;
-            if sim_prism_cd == 0 && prism_bounces < 2 && sim_slide_timer > 0 {
-                for (sx_p, sy_p) in [(mx_pre, my_pre), (px, cy_pre)] {
-                    let p_tx = (sx_p / 16.0).floor() as i32;
-                    let p_ty = (sy_p / 16.0).floor() as i32;
-                    let pt = self.tile_at(p_tx, p_ty);
-                    if matches!(pt, RoomTile::PrismSlash | RoomTile::PrismBackslash) {
-                        prism_hit = Some((p_tx, p_ty, pt));
-                        break;
-                    }
-                }
-            }
+            // Match live physics order using shared `find_prism_hit` & `find_ice_kicker` helpers!
+            let prism_hit = if sim_prism_cd == 0 && prism_bounces < 2 && sim_slide_timer > 0 {
+                self.find_prism_hit(px, py, vx, vy)
+            } else {
+                None
+            };
             if let Some((p_tx, p_ty, pt)) = prism_hit {
                 let (nvx, nvy) = Self::reflect_prism(pt == RoomTile::PrismSlash, vx, vy);
                 let (sx, sy) = self.clamp_prism_clearance(
@@ -604,41 +610,18 @@ impl CubeGame {
                     }
                 }
             }
-            let y_top = if vy < 0.0 { prev_y } else { py };
-            let y_bot = if vy > 0.0 { prev_y } else { py };
-            let bot_r = ((y_bot - 2.0) / 16.0).floor() as i32;
-            let top_r = (((y_top - CUBE_H + 2.0) / 16.0).floor() as i32).min(bot_r);
-            if vx > 0.0 {
-                let right = ((px + HALF_W) / 16.0).floor() as i32;
-                if (top_r..=bot_r).any(|ty| self.tile_at(right, ty) == RoomTile::Solid) {
-                    px = right as f32 * 16.0 - HALF_W;
-                    if self.world.player.spikes_out {
-                        bounce_pt = Some((px + HALF_W, py - 12.0));
-                        pts.push((px, py - 12.0, true));
-                        break;
-                    } else if !bounced {
-                        vx = Self::compute_wall_ricochet(-1.0, vx);
-                        bounced = true;
-                        bounce_pt = Some((px + HALF_W, py - 12.0));
-                    } else {
-                        break;
-                    }
-                }
-            } else if vx < 0.0 {
-                let left = ((px - HALF_W) / 16.0).floor() as i32;
-                if (top_r..=bot_r).any(|ty| self.tile_at(left, ty) == RoomTile::Solid) {
-                    px = (left + 1) as f32 * 16.0 + HALF_W;
-                    if self.world.player.spikes_out {
-                        bounce_pt = Some((px - HALF_W, py - 12.0));
-                        pts.push((px, py - 12.0, true));
-                        break;
-                    } else if !bounced {
-                        vx = Self::compute_wall_ricochet(1.0, vx);
-                        bounced = true;
-                        bounce_pt = Some((px - HALF_W, py - 12.0));
-                    } else {
-                        break;
-                    }
+            if let Some((clamped_x, push_dir)) = self.find_solid_wall_x(px, py, prev_y, vx, vy) {
+                px = clamped_x;
+                if self.world.player.spikes_out {
+                    bounce_pt = Some((px - push_dir * HALF_W, py - 12.0));
+                    pts.push((px, py - 12.0, true));
+                    break;
+                } else if !bounced {
+                    vx = Self::compute_wall_ricochet(push_dir, vx);
+                    bounced = true;
+                    bounce_pt = Some((px - push_dir * HALF_W, py - 12.0));
+                } else {
+                    break;
                 }
             }
 

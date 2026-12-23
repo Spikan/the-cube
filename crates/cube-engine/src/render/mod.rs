@@ -349,25 +349,29 @@ impl CubeGame {
                 };
                 draw_text_centered(fb, 88 + ox, 108 + oy, msg, 0x9DEFFF, 1);
             } else if (self.world.progress.seen_flags & (1 << 13)) == 0 || self.world.player.px > 330.0 {
-                if self.world.player.px < 560.0 {
-                    if dev.is_gamepad() {
-                        hud::draw_glyph_row_centered(
-                            fb,
-                            464 + ox,
-                            162 + oy,
-                            &[
-                                hud::GlyphPart::Text("Hold"),
-                                hud::GlyphPart::Gap(4),
-                                hud::GlyphPart::Btn(hud::FaceBtn::West, 0x7CF3FF),
-                                hud::GlyphPart::Gap(4),
-                                hud::GlyphPart::Text("Aim at Bell"),
-                            ],
-                            0xFFD23F,
-                            self.world.tick,
-                        );
-                    } else {
-                        let msg = format!("Hold [{}] Aim at Bell", dev.dash());
-                        draw_text_centered(fb, 464 + ox, 162 + oy, &msg, 0xFFD23F, 1);
+                if let Some(first_bell) = room.bumpers.first() {
+                    if self.world.player.px < first_bell.x - 4.0 {
+                        let px_lbl = (first_bell.x - 100.0).round() as i32 + ox;
+                        let py_lbl = (first_bell.y - 16.0).round() as i32 + oy;
+                        if dev.is_gamepad() {
+                            hud::draw_glyph_row_centered(
+                                fb,
+                                px_lbl,
+                                py_lbl,
+                                &[
+                                    hud::GlyphPart::Text("Hold"),
+                                    hud::GlyphPart::Gap(4),
+                                    hud::GlyphPart::Btn(hud::FaceBtn::West, 0x7CF3FF),
+                                    hud::GlyphPart::Gap(4),
+                                    hud::GlyphPart::Text("Aim at Bell"),
+                                ],
+                                0xFFD23F,
+                                self.world.tick,
+                            );
+                        } else {
+                            let msg = format!("Hold [{}] Aim at Bell", dev.dash());
+                            draw_text_centered(fb, px_lbl, py_lbl, &msg, 0xFFD23F, 1);
+                        }
                     }
                 }
             }

@@ -632,6 +632,8 @@ mod tests {
             assert_eq!(g.world.rooms[i].pedestals.len(), r.pedestals.len(), "R{i} pedestals mismatch");
             assert_eq!(g.world.rooms[i].doors.len(), r.doors.len(), "R{i} doors mismatch");
             assert_eq!(g.world.rooms[i].tablets.len(), r.tablets.len(), "R{i} tablets mismatch");
+            assert_eq!(g.world.rooms[i].coins.len(), r.coins.len(), "R{i} coins mismatch");
+            assert_eq!(g.world.rooms[i].pit_respawn, r.pit_respawn, "R{i} pit_respawn mismatch");
             for (d_got, d_exp) in g.world.rooms[i].doors.iter().zip(r.doors.iter()) {
                 assert_eq!(d_got.side, d_exp.side);
                 assert_eq!(d_got.pos, d_exp.pos);
