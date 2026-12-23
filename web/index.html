@@ -492,19 +492,20 @@
       canvas.classList.add('cursor-hidden');
       updateStick(e.clientX, e.clientY);
     });
-    stickZone.addEventListener('pointermove', (e) => {
+    window.addEventListener('pointermove', (e) => {
       if (e.pointerId === stickPtrId) updateStick(e.clientX, e.clientY);
     });
     const clearStick = (e) => {
-      if (e.pointerId === stickPtrId) {
+      if (e.pointerId === stickPtrId || (stickPtrId !== null && (e.type === 'lostpointercapture' || e.type === 'pointercancel'))) {
         stickPtrId = null;
         stickBase.classList.remove('show');
         stickNub.style.transform = '';
         touchMask &= ~(BTN.UP | BTN.DOWN | BTN.LEFT | BTN.RIGHT);
       }
     };
-    stickZone.addEventListener('pointerup', clearStick);
-    stickZone.addEventListener('pointercancel', clearStick);
+    window.addEventListener('pointerup', clearStick);
+    window.addEventListener('pointercancel', clearStick);
+    stickZone.addEventListener('lostpointercapture', clearStick);
 
     function bindTouchBtn(id, onSet) {
       const el = document.getElementById(id);
@@ -569,14 +570,13 @@
       activeInputDevice = 3;
       canvas.classList.add('cursor-hidden');
     });
-    btnSlide.addEventListener('pointermove', (e) => {
+    window.addEventListener('pointermove', (e) => {
       if (e.pointerId === dashPtrId && touchSlide) {
         updateDashDrag(e.clientX, e.clientY);
       }
     });
     const endDashPtr = (e) => {
-      if (e.pointerId === dashPtrId || dashPtrId !== null && e.type === 'pointercancel') {
-        e.stopPropagation();
+      if (e.pointerId === dashPtrId || (dashPtrId !== null && (e.type === 'lostpointercapture' || e.type === 'pointercancel'))) {
         dashPtrId = null;
         if (dashCancel) {
           cancelPulse = 2;
@@ -593,8 +593,36 @@
         btnSlide.style.transform = '';
       }
     };
-    btnSlide.addEventListener('pointerup', endDashPtr);
-    btnSlide.addEventListener('pointercancel', endDashPtr);
+    window.addEventListener('pointerup', endDashPtr);
+    window.addEventListener('pointercancel', endDashPtr);
+    btnSlide.addEventListener('lostpointercapture', endDashPtr);
+
+    // Bulletproof global reset so no touch button or stick can ever get stuck held down.
+    function resetAllTouch() {
+      stickPtrId = null;
+      dashPtrId = null;
+      canvasAimPtr = null;
+      canvasAimActive = false;
+      touchSlide = false;
+      touchPrism = false;
+      dashCancel = false;
+      dashAimActive = false;
+      dashAimGrace = 0;
+      dashTapPulse = 0;
+      cancelPulse = 0;
+      touchMask = 0;
+      stickBase.classList.remove('show');
+      stickNub.style.transform = '';
+      btnSlide.classList.remove('active', 'cancel');
+      btnSlide.textContent = 'DASH';
+      btnSlide.style.transform = '';
+      document.getElementById('btn-jump').classList.remove('active');
+      document.getElementById('btn-prism').classList.remove('active');
+    }
+    window.addEventListener('blur', resetAllTouch);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState !== 'visible') resetAllTouch();
+    });
 
     let activeInputDevice = isTouchDevice ? 3 : 0; // 0=KB/M, 1=Xbox, 2=PlayStation, 3=Touch
     function isPlayStationPad(gp) {
@@ -689,7 +717,7 @@
       if (document.visibilityState === 'visible') requestWakeLock();
     });
 
-      const WASM_URL = './cube_web.wasm?v=20261223k';
+      const WASM_URL = './cube_web.wasm?v=20261223l';
       let res = await fetch(WASM_URL);
       let instance;
       if (WebAssembly.instantiateStreaming) {
