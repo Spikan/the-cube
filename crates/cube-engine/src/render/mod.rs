@@ -873,7 +873,14 @@ impl CubeGame {
         }
 
         draw_foreground_silhouettes(fb, b_info, self.world.cam_x, self.world.tick);
-        apply_vignette_lut(fb, &self.vignette_lut, 0x05030B);
+        let vig_col = if self.world.player.hp == 1 && self.world.mode == Mode::Playing {
+            let p = ((self.world.tick as f32 * 0.11).sin() * 0.5 + 0.5) * 42.0;
+            let r = (0x05 + p.round() as u32).min(0xFF);
+            (r << 16) | 0x030B
+        } else {
+            0x05030B
+        };
+        apply_vignette_lut(fb, &self.vignette_lut, vig_col);
         #[cfg(debug_assertions)]
         if self.debug_overlay {
             let p = &self.world.player;

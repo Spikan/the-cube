@@ -152,12 +152,24 @@ impl CubeGame {
         let r = &self.world.rooms[self.world.cur_room];
         let max_cx = (r.w as f32 * TILE as f32 - WORLD_W).max(0.0);
         let max_cy = (r.h as f32 * TILE as f32 - WORLD_H).max(0.0);
-        let lead_x = (self.world.player.vx * 11.0).clamp(-56.0, 56.0);
-        let lead_y = (self.world.player.vy * 4.0).clamp(-20.0, 26.0);
+        let (lead_x, lead_y) = if self.world.player.aiming {
+            // Look ahead along the Bullet-Time Aim vector so distant Bells & Prisms stay framed!
+            (
+                (self.world.player.aim_dx * 44.0).clamp(-56.0, 56.0),
+                (self.world.player.aim_dy * 26.0).clamp(-32.0, 32.0),
+            )
+        } else {
+            let facing_bias = if self.world.player.facing_right { 12.0 } else { -12.0 };
+            (
+                (self.world.player.vx * 11.0 + facing_bias).clamp(-56.0, 56.0),
+                (self.world.player.vy * 4.0).clamp(-20.0, 26.0),
+            )
+        };
         let target_x = (self.world.player.px + lead_x - WORLD_W * 0.5).clamp(0.0, max_cx);
         let target_y = (self.world.player.py + lead_y - WORLD_H * 0.56).clamp(0.0, max_cy);
-        self.world.cam_x += (target_x - self.world.cam_x) * 0.16;
-        self.world.cam_y += (target_y - self.world.cam_y) * 0.16;
+        let lerp = if self.world.player.aiming { 0.14 } else { 0.16 };
+        self.world.cam_x += (target_x - self.world.cam_x) * lerp;
+        self.world.cam_y += (target_y - self.world.cam_y) * lerp;
         self.world.cam_x = self.world.cam_x.clamp(0.0, max_cx);
         self.world.cam_y = self.world.cam_y.clamp(0.0, max_cy);
     }
