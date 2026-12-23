@@ -479,6 +479,7 @@ impl CubeGame {
         let shake_on = self.screen_shake_enabled();
         let timer_on = self.show_timer_enabled();
         let scan_on = self.scanlines_enabled();
+        let fps_on = self.show_fps_enabled();
 
         let labels = [
             "Music Volume",
@@ -486,15 +487,16 @@ impl CubeGame {
             "Screen Shake",
             "HUD Timer",
             "CRT Scanlines",
+            "Show FPS",
             "Back",
         ];
         for (i, &lbl) in labels.iter().enumerate() {
             let sel = i as u8 == self.world.menu.settings_cursor;
-            let y = 78 + i as i32 * 22;
+            let y = 74 + i as i32 * 19;
             if sel {
-                crate::gfx::draw_bevel_panel(fb, 116, y - 5, 248, 17, 0x172A46, 0x07040C, 0x7CF3FF, 0x2A4F7A);
+                crate::gfx::draw_bevel_panel(fb, 116, y - 4, 248, 16, 0x172A46, 0x07040C, 0x7CF3FF, 0x2A4F7A);
             }
-            if i == 5 {
+            if i == 6 {
                 draw_text_centered(fb, 240, y, lbl, if sel { 0xFFFFFF } else { 0xB8C6DB }, 1);
                 continue;
             }
@@ -521,7 +523,8 @@ impl CubeGame {
                 let on = match i {
                     2 => shake_on,
                     3 => timer_on,
-                    _ => scan_on,
+                    4 => scan_on,
+                    _ => fps_on,
                 };
                 let (bg, border, txt, tcol) = if on {
                     (0x164454, 0x7CF3FF, "ON", 0xE6FCFF)

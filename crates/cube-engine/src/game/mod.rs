@@ -46,6 +46,7 @@ pub struct CubeGame {
     pub meta: MetaSave,
     pub meta_dirty: bool,
     pub should_quit: bool,
+    pub fps_display: u16,
     pub fb: Vec<u32>,
     pub(crate) prev_room_fb: Vec<u32>,
     pub(crate) cur_room_fb: Vec<u32>,
@@ -66,6 +67,7 @@ impl CubeGame {
             meta: MetaSave::default(),
             meta_dirty: false,
             should_quit: false,
+            fps_display: 60,
             fb: vec![0; SCREEN_W * SCREEN_H],
             prev_room_fb: vec![0; SCREEN_W * SCREEN_H],
             cur_room_fb: vec![0; SCREEN_W * SCREEN_H],
@@ -89,6 +91,10 @@ impl CubeGame {
 
     pub fn scanlines_enabled(&self) -> bool {
         self.meta.named_flags.contains("opt:scanlines")
+    }
+
+    pub fn show_fps_enabled(&self) -> bool {
+        self.meta.named_flags.contains("opt:show_fps")
     }
 
     pub(super) fn toggle_named_opt(&mut self, key: &str) {
@@ -488,10 +494,8 @@ impl CubeGame {
             slide_edge,
             pause_edge,
             map_edge,
-            cancel_edge,
             escape_edge,
             m_confirm,
-            m_cancel,
             menu_ok,
             menu_back,
         }) {

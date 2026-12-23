@@ -804,7 +804,7 @@
       if (document.visibilityState === 'visible') requestWakeLock();
     });
 
-      const WASM_URL = './cube_web.wasm?v=20261223t';
+      const WASM_URL = './cube_web.wasm?v=20261223u';
       let res = await fetch(WASM_URL);
       let instance;
       if (WebAssembly.instantiateStreaming) {
@@ -916,9 +916,16 @@
 
       let last = performance.now();
       let acc = 0;
+      let fpsFrames = 0, fpsLast = last;
       const FRAME_MS = 1000 / 60;
 
       function tick(now) {
+        fpsFrames++;
+        if (now - fpsLast >= 1000) {
+          if (ex.set_fps_display) ex.set_fps_display(fpsFrames);
+          fpsFrames = 0;
+          fpsLast = now;
+        }
         const dt = Math.min(now - last, 50);
         last = now;
         acc += dt;

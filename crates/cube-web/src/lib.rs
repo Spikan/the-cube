@@ -346,6 +346,15 @@ pub extern "C" fn current_music_track_id() -> u8 {
 }
 
 #[no_mangle]
+pub extern "C" fn set_fps_display(fps: u16) {
+    STATE.with(|s| {
+        if let Some(st) = s.borrow_mut().as_mut() {
+            st.game.fps_display = fps;
+        }
+    });
+}
+
+#[no_mangle]
 pub extern "C" fn is_spikes_unlocked() -> u8 {
     STATE.with(|s| {
         s.borrow()

@@ -203,6 +203,16 @@ impl CubeGame {
                 1,
             );
         }
+        if self.show_fps_enabled() {
+            draw_text_shadow(
+                fb,
+                10,
+                32,
+                &format!("{} FPS", self.fps_display),
+                0x8CFFB0,
+                1,
+            );
+        }
 
         let air_ready = self.world.player.on_ground || self.world.player.clinging_wall != 0 || self.world.player.air_launches_left > 0;
         fill_circle(fb, 52, 26, 3, INK);

@@ -416,8 +416,17 @@ fn create_window(fullscreen: bool) -> Window {
     let mut prev_m_left = false;
     let mut prev_m_right = false;
     let mut mouse_aim_active = false;
+    let mut fps_timer = Instant::now();
+    let mut fps_frames = 0u16;
 
     while win.is_open() && !game.should_quit {
+        fps_frames = fps_frames.saturating_add(1);
+        let elapsed = fps_timer.elapsed();
+        if elapsed >= Duration::from_secs(1) {
+            game.fps_display = fps_frames;
+            fps_frames = 0;
+            fps_timer = Instant::now();
+        }
         let alt_down = win.is_key_down(Key::LeftAlt) || win.is_key_down(Key::RightAlt);
         if win.is_key_pressed(Key::F11, KeyRepeat::No)
             || (alt_down && win.is_key_pressed(Key::Enter, KeyRepeat::No))
