@@ -422,6 +422,14 @@
       let curId = -1;
       let unlocked = false;
       let wantPlay = false;
+      // Dedicated loop start points (in seconds) so `title_intro.mp3` loops back to the Title
+      // theme at 0:22.0 instead of replaying the 22s intro cutscene!
+      const LOOP_START_BY_FILE = { './music/title_intro.mp3': 22.0 };
+      el.addEventListener('ended', () => {
+        const start = MUSIC_FILES[curId] ? (LOOP_START_BY_FILE[MUSIC_FILES[curId]] || 0) : 0;
+        try { el.currentTime = start; } catch (_) {}
+        if (wantPlay && unlocked) playEl();
+      });
       const configure = (files, masterGain) => {
         if (Array.isArray(files) && files.length > 0) MUSIC_FILES = files;
         if (typeof masterGain === 'number' && masterGain > 0) {
@@ -447,7 +455,9 @@
         }
         if (id !== curId && id >= 0 && id < MUSIC_FILES.length) {
           curId = id;
-          el.src = MUSIC_FILES[id];
+          const src = MUSIC_FILES[id];
+          el.loop = !(LOOP_START_BY_FILE[src] > 0);
+          el.src = src;
           if (unlocked) playEl();
         } else if (unlocked && el.paused && el.src) {
           playEl();
