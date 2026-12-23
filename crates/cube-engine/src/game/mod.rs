@@ -255,10 +255,15 @@ impl CubeGame {
 
         let room = &mut self.world.rooms[room_idx];
         room.visited = true;
-        let b_bit = 1u8 << ((room.biome.saturating_sub(1)) % 5);
+        // Unify Biome 3 (Soot Cisterns) & Biome 4 (Kiln Furnace) into one cohesive 5-room lower
+        // zone title card ("SUNKEN UNDERCROFT") while keeping their distinct visual palettes!
+        let (card_biome, b_bit) = match room.biome {
+            3 | 4 => (3u32, 1u8 << 2),
+            b => (b, 1u8 << ((b.saturating_sub(1)) % 5)),
+        };
         if self.world.mode == Mode::Playing && (self.world.progress.biomes_discovered & b_bit) == 0 {
             self.world.progress.biomes_discovered |= b_bit;
-            self.world.fx.biome_card = Some((room.biome, 165));
+            self.world.fx.biome_card = Some((card_biome, 165));
             self.world.fx.room_toast = 0;
         } else {
             self.world.fx.room_toast = if room.id == 0 { 0 } else { 90 };
