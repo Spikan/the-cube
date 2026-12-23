@@ -219,6 +219,7 @@
   <div id="loading">
     <div style="font-size:22px;letter-spacing:4px;color:#a8f4ff;">THE CUBE</div>
     <div style="font-size:12px;color:#e8c89b;">Act I: The Ashen Belfry</div>
+    <button id="btn-start-gate" style="display:none;margin-top:10px;padding:10px 26px;border-radius:8px;border:2px solid #7cf3ff;background:rgba(23,42,70,0.92);color:#ecfcff;font-family:inherit;font-size:14px;letter-spacing:2px;cursor:pointer;box-shadow:0 0 18px rgba(124,243,255,0.35);">PLAY</button>
   </div>
 
   <div class="stage">
@@ -804,7 +805,7 @@
       if (document.visibilityState === 'visible') requestWakeLock();
     });
 
-      const WASM_URL = './cube_web.wasm?v=20261223z';
+      const WASM_URL = './cube_web.wasm?v=20261223aa';
       let res = await fetch(WASM_URL);
       let instance;
       if (WebAssembly.instantiateStreaming) {
@@ -912,12 +913,36 @@
         if (confirm('Restart current run from scratch?')) wasmRestart();
       });
 
-      loading.style.display = 'none';
-
+      // Wait for one explicit tap/key before starting frame 0 so mobile audio & intro stay 100% synced!
+      const startGate = document.getElementById('btn-start-gate');
+      let started = false;
       let last = performance.now();
       let acc = 0;
       let fpsFrames = 0, fpsLast = last;
       const FRAME_MS = 1000 / 60;
+
+      function beginSynced() {
+        if (started) return;
+        started = true;
+        ensureAudio.unlock();
+        if (window.__cubeBgm && ex.current_music_track_id) {
+          const engMusic = ex.is_music_enabled ? ex.is_music_enabled() !== 0 : true;
+          const mVol = ex.current_music_volume ? ex.current_music_volume() : 1.0;
+          window.__cubeBgm.sync(ex.current_music_track_id(), musicEnabled && engMusic, mVol);
+        }
+        loading.style.display = 'none';
+        last = performance.now();
+        fpsLast = last;
+        requestAnimationFrame(tick);
+      }
+      startGate.style.display = 'inline-block';
+      startGate.addEventListener('click', (e) => { e.stopPropagation(); beginSynced(); });
+      window.addEventListener('keydown', (e) => {
+        if (!started && (e.code === 'Enter' || e.code === 'Space' || e.code === 'KeyZ')) {
+          e.preventDefault();
+          beginSynced();
+        }
+      });
 
       function tick(now) {
         fpsFrames++;
@@ -969,7 +994,15 @@
         ctx.putImageData(img, 0, 0);
         requestAnimationFrame(tick);
       }
-      requestAnimationFrame(tick);
+      }
+      // Render frame 0 behind the PLAY gate; RAF starts inside beginSynced()!
+      ex.render();
+      const ptr = ex.fb_ptr();
+      const len = ex.fb_len();
+      if (ptr && len) {
+        const img = new ImageData(new Uint8ClampedArray(ex.memory.buffer, ptr, len), ex.screen_w(), ex.screen_h());
+        ctx.putImageData(img, 0, 0);
+      }
     }
 
     start().catch((e) => {
