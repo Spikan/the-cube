@@ -199,7 +199,7 @@ impl CubeGame {
             let wave = (self.world.tick as f32 * 0.24 + phase).sin() * 0.65
                 + (self.world.tick as f32 * 0.61 + phase * 1.9).sin() * 0.35;
             let flick = (wave * 2.5).round() as i32;
-            let warm_outer = if room.biome == 0 || room.biome >= 4 {
+            let warm_outer = if b_info.id == 0 || b_info.id >= 4 {
                 0xFF9C42
             } else {
                 b_info.mote_color
@@ -239,7 +239,7 @@ impl CubeGame {
 
         // Biome-specific ambient weather particles.
         let t = self.world.tick;
-        match room.biome {
+        match b_info.id {
             0 => {
                 // Frost Threshold: diagonal moonlit snowfall.
                 for m in 0..28u32 {
