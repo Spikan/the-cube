@@ -495,7 +495,8 @@ mod tests {
         assert!(g.world.player.py <= 240.5, "Player must respawn cleanly onto the drawbridge lip!");
         assert!(g.world.player.px < 460.0, "Player must respawn before the drawbridge kicker!");
         let dlg = g.world.dialogue.as_ref().expect("First moat fall must trigger Cube's mechanic hint!");
-        assert!(dlg.pages[0].contains("ramp"), "Hint must mention hitting the ramp with speed!");
+        assert!(dlg.pages[0].contains("gap"), "Hint must acknowledge the wide gap!");
+        assert!(dlg.pages[1].contains("Bell"), "Hint must tell the player to aim at the Bell!");
     }
 
     #[test]
@@ -911,8 +912,10 @@ mod tests {
     fn ice_kicker_launches_skating_cube_without_disturbing_slow_walk() {
         let mut g = CubeGame::new(48_000, 0);
         g.world.mode = Mode::Playing;
-        // Room 0 drawbridge has KickerRight at col 30, row 14 (x=480..496, y=224..240)
+        // Test fixture: place KickerRight at R00 (30, 14) on the lip for kicker speed/walk validation
         g.world.cur_room = 0;
+        let w0 = g.world.rooms[0].w;
+        g.world.rooms[0].tiles[14 * w0 + 30] = crate::rooms::RoomTile::KickerRight;
         g.world.player.px = 488.0;
         g.world.player.py = 240.0;
         g.world.player.on_ground = true;
@@ -1033,6 +1036,8 @@ mod tests {
 
         // 3. simulate_aim_preview shares compute_ice_kicker with live movement
         g.world.cur_room = 0;
+        let w0 = g.world.rooms[0].w;
+        g.world.rooms[0].tiles[14 * w0 + 30] = crate::rooms::RoomTile::KickerRight;
         g.world.player.px = 456.0;
         g.world.player.py = 240.0;
         g.world.player.on_ground = true;
@@ -1174,6 +1179,9 @@ mod tests {
     fn qa_kicker_aim_preview_matches_live_trajectory_within_1px() {
         let mut g = CubeGame::new(48_000, 0);
         g.restart(0, true);
+        let w0 = g.world.rooms[0].w;
+        g.world.rooms[0].tiles[14 * w0 + 30] = crate::rooms::RoomTile::KickerRight;
+        g.world.rooms[0].bumpers.clear();
         g.world.fx.fade_alpha = 0;
         g.world.fx.fade_dir = 0;
         g.world.player.px = 436.0;
@@ -1506,8 +1514,10 @@ mod tests {
         assert_eq!(g.world.progress.gold, gold_before + 1, "Floating guide coins must be collectable!");
         assert_eq!(g.world.pickups.len(), 4);
 
-        // 3. Double-tap RIGHT triggers Ice Skate Dash and launches off R00 KickerRight!
+        // 3. Double-tap RIGHT triggers Ice Skate Dash and launches off a KickerRight!
         g.restart(0, true);
+        let w0 = g.world.rooms[0].w;
+        g.world.rooms[0].tiles[14 * w0 + 30] = crate::rooms::RoomTile::KickerRight;
         g.world.fx.fade_alpha = 0;
         g.world.fx.fade_dir = 0;
         g.world.player.px = 456.0;
@@ -1611,20 +1621,30 @@ mod tests {
         g.world.fx.fade_alpha = 0;
         g.world.fx.fade_dir = 0;
 
-        // 1. R00: Ride right downhill from spawn holding Right+Down -> soar off kicker over moat into R01!
+        // 1. R00: Aimed Launch toward hero Bell (616, 152) carries Cube across the wide 256px moat!
+        g.world.player.px = 468.0;
+        g.world.player.py = 240.0;
+        g.world.player.on_ground = true;
+        let (bx, by) = (g.world.rooms[0].bumpers[0].x, g.world.rooms[0].bumpers[0].y);
+        let dx = bx - g.world.player.px;
+        let dy = by - (g.world.player.py - 12.0);
+        let len = (dx * dx + dy * dy).sqrt();
+        g.set_analog_aim(dx / len, dy / len);
+        for _ in 0..9 {
+            g.step_frame(InputState::default(), true, false);
+        }
+        g.step_frame(InputState::default(), false, false);
         let mut cleared_moat = false;
-        for _ in 0..240 {
-            g.step_frame(InputState { buttons: btn::RIGHT | btn::DOWN }, false, false);
-            if g.world.player.px > 660.0 && g.world.rooms[g.world.cur_room].key == "frost_causeway" {
+        for _ in 0..110 {
+            g.step_frame(InputState { buttons: btn::RIGHT }, false, false);
+            if g.world.player.px >= 672.0 && g.world.rooms[g.world.cur_room].key == "frost_causeway" {
                 cleared_moat = true;
-            }
-            if g.world.rooms[g.world.cur_room].key == "silent_narthex" {
                 break;
             }
         }
         assert!(
             cleared_moat || g.world.rooms[g.world.cur_room].key == "silent_narthex",
-            "R00 ski-drop -> kicker must carry Cube cleanly across the moat! room={} pos=({:.1},{:.1}) vx={:.2}",
+            "R00 Aim-to-Bell launch must carry Cube cleanly across the moat! room={} pos=({:.1},{:.1}) vx={:.2}",
             g.world.rooms[g.world.cur_room].key, g.world.player.px, g.world.player.py, g.world.player.vx
         );
 
@@ -1868,5 +1888,110 @@ mod tests {
         eng.trigger(Sfx::Shatter);
         let out = eng.step_frame_stereo_track(false, MusicTrack::FrostCauseway);
         assert!(out.iter().any(|&v| v.abs() > 1000), "Custom WAV SFX must mix audibly!");
+    }
+
+    #[test]
+    fn r00_aim_to_bell_tutorial_gap_requires_aimed_launch_or_bell_bounce() {
+        // 1. Plain normal jump from the R00 moat edge MUST fall short of the landing ledge (x=672).
+        let mut g = CubeGame::new(48_000, 0);
+        g.restart(0, true);
+        g.world.fx.fade_alpha = 0;
+        g.world.fx.fade_dir = 0;
+        g.world.player.px = 472.0;
+        g.world.player.py = 240.0;
+        g.world.player.on_ground = true;
+        let mut max_x_jump = 0.0f32;
+        for _ in 0..70 {
+            let _ = g.step_frame(InputState { buttons: btn::RIGHT | btn::JUMP }, false, false);
+            if g.world.player.py < 260.0 {
+                max_x_jump = max_x_jump.max(g.world.player.px);
+            }
+            if g.world.player.py > 265.0 {
+                break;
+            }
+        }
+        assert!(
+            max_x_jump < 668.0,
+            "Plain jump must NOT clear the R00 Aim-to-Bell moat! max_x={max_x_jump:.1}"
+        );
+
+        // 2. Plain horizontal quick-tap Dash MUST also fall short of the landing ledge (x=672).
+        let mut g2 = CubeGame::new(48_000, 0);
+        g2.restart(0, true);
+        g2.world.fx.fade_alpha = 0;
+        g2.world.fx.fade_dir = 0;
+        g2.world.player.px = 472.0;
+        g2.world.player.py = 240.0;
+        g2.world.player.on_ground = true;
+        g2.world.player.facing_right = true;
+        let _ = g2.step_frame(InputState { buttons: btn::RIGHT }, true, false);
+        let _ = g2.step_frame(InputState { buttons: btn::RIGHT }, false, false);
+        let mut max_x_dash = 0.0f32;
+        for _ in 0..70 {
+            let _ = g2.step_frame(InputState { buttons: btn::RIGHT }, false, false);
+            if g2.world.player.py < 260.0 {
+                max_x_dash = max_x_dash.max(g2.world.player.px);
+            }
+            if g2.world.player.py > 265.0 {
+                break;
+            }
+        }
+        assert!(
+            max_x_dash < 668.0,
+            "Plain flat Dash must NOT clear the R00 Aim-to-Bell moat! max_x={max_x_dash:.1}"
+        );
+
+        // 3. Holding Aimed Launch straight toward the hero Bell (576, 214) MUST hit it and land on x >= 672!
+        let mut g3 = CubeGame::new(48_000, 0);
+        g3.restart(0, true);
+        g3.world.fx.fade_alpha = 0;
+        g3.world.fx.fade_dir = 0;
+        g3.world.player.px = 468.0;
+        g3.world.player.py = 240.0;
+        g3.world.player.on_ground = true;
+        let (bx, by) = (g3.world.rooms[0].bumpers[0].x, g3.world.rooms[0].bumpers[0].y);
+        let dx = bx - g3.world.player.px;
+        let dy = by - (g3.world.player.py - 12.0);
+        let len = (dx * dx + dy * dy).sqrt();
+        g3.set_analog_aim(dx / len, dy / len);
+        for _ in 0..9 {
+            let _ = g3.step_frame(InputState::default(), true, false);
+        }
+        assert!(g3.world.player.aiming);
+        let (pts, bounce) = g3.simulate_aim_preview();
+        assert!(
+            bounce.is_some(),
+            "Aiming at R00 hero Bell ({bx:.1},{by:.1}) from ({:.1},{:.1}) aim=({:.2},{:.2}) pts_len={} last={:?} must preview a bell bounce!",
+            g3.world.player.px,
+            g3.world.player.py,
+            g3.world.player.aim_dx,
+            g3.world.player.aim_dy,
+            pts.len(),
+            pts.last()
+        );
+        let _ = g3.step_frame(InputState::default(), false, false);
+        let mut landed_far = false;
+        let mut hit_bell = false;
+        let mut max_x = 0.0f32;
+        for _ in 0..110 {
+            let _ = g3.step_frame(InputState { buttons: btn::RIGHT }, false, false);
+            if g3.world.player.py < 260.0 {
+                max_x = max_x.max(g3.world.player.px);
+            }
+            if g3.world.player.bell_pitch_step > 0 {
+                hit_bell = true;
+            }
+            if g3.world.player.on_ground && g3.world.player.px >= 672.0 {
+                landed_far = true;
+                break;
+            }
+        }
+        assert!(hit_bell, "Aimed Launch at R00 hero Bell must ring the Bell!");
+        assert!(
+            landed_far,
+            "Bell bounce from R00 hero Bell must land cleanly on the far ledge (x>=672)! max_x={max_x:.1} final=({:.1},{:.1})",
+            g3.world.player.px,
+            g3.world.player.py
+        );
     }
 }

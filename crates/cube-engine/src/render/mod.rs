@@ -348,23 +348,31 @@ impl CubeGame {
                     crate::types::InputDevice::Touch => "Hold Down on slopes",
                 };
                 draw_text_centered(fb, 88 + ox, 108 + oy, msg, 0x9DEFFF, 1);
-            } else if (self.world.progress.seen_flags & (1 << 13)) == 0 {
-                if dev.is_gamepad() {
-                    hud::draw_glyph_row_centered(
-                        fb,
-                        408 + ox,
-                        187 + oy,
-                        &[
-                            hud::GlyphPart::Btn(hud::FaceBtn::South, 0x7CF3FF),
-                            hud::GlyphPart::Gap(4),
-                            hud::GlyphPart::Text("Jump"),
-                        ],
-                        0x9DEFFF,
-                        self.world.tick,
-                    );
-                } else {
-                    let msg = format!("[{}] Jump", dev.jump_wide());
-                    draw_text_centered(fb, 408 + ox, 188 + oy, &msg, 0x9DEFFF, 1);
+            } else if (self.world.progress.seen_flags & (1 << 13)) == 0 || self.world.player.px > 330.0 {
+                if self.world.player.px < 560.0 {
+                    if dev.is_gamepad() {
+                        hud::draw_glyph_row_centered(
+                            fb,
+                            464 + ox,
+                            162 + oy,
+                            &[
+                                hud::GlyphPart::Text("Hold"),
+                                hud::GlyphPart::Gap(4),
+                                hud::GlyphPart::Btn(hud::FaceBtn::West, 0x7CF3FF),
+                                hud::GlyphPart::Gap(4),
+                                hud::GlyphPart::Text("Aim at Bell"),
+                            ],
+                            0xFFD23F,
+                            self.world.tick,
+                        );
+                    } else {
+                        let msg = format!("Hold [{}] Aim at Bell", dev.dash());
+                        draw_text_centered(fb, 464 + ox, 162 + oy, &msg, 0xFFD23F, 1);
+                    }
+                    if (self.world.tick / 14) % 2 == 0 {
+                        draw_line(fb, 504 + ox, 222 + oy, 554 + ox, 216 + oy, 1, 0xFFD23F);
+                        fill_circle(fb, 556 + ox, 216 + oy, 2, 0xFFD23F);
+                    }
                 }
             }
         } else if room.id == 1
