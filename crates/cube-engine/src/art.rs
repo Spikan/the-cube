@@ -200,9 +200,9 @@ pub fn draw_biome_backdrop(
             } else {
                 // Alternate 3 unmistakable gothic silhouettes across Belfry rooms
                 let variant = match room_id {
-                    4 | 10 | 11 => 1, // Rose-window Sanctuary / Chapel / Overlook
-                    5 | 8 | 9 | 23 => 2, // Tattered Banner Gallery / Shafts / Lift
-                    _ => 0, // Classic Triple-Lancet Narthex
+                    3 | 10 => 1, // Rose-window Sanctuary (`cryo_sanctuary`) & Prism Cloister
+                    2 | 4 => 2,  // Twin Tall Lancets & Chain Truss (`belfry_shaft` / `bell_rope_nave`)
+                    _ => 0,      // Classic Triple-Lancet Narthex (`silent_narthex`)
                 };
                 match variant {
                     1 => {
@@ -331,10 +331,10 @@ pub fn draw_biome_backdrop(
             }
             // Glowing slag/ember bed at bottom of grate
             fill_rect_alpha(fb, kx - 48, 224 + sy_off, 96, 8, 0xFF9E44, 105 + pulse);
-            // Flanking heavy hanging furnace chains
+            // Flanking heavy hanging furnace chains anchored from ceiling down to iron brackets
             for &cx_off in &[-82, 82] {
                 let cx = kx + cx_off;
-                for link in (30..168).step_by(8) {
+                for link in (0..226).step_by(8) {
                     fill_rect(fb, cx - 1, link + sy_off, 3, 5, if (link / 8) % 2 == 0 { 0x4E3336 } else { 0x241317 });
                 }
             }

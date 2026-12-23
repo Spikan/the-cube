@@ -513,7 +513,7 @@ impl CubeGame {
                 }
             } else {
                 let msg = if self.has_power("aim_launch") {
-                    format!("Tap [{}] Tackle   Hold [{}] Aim", dev.dash(), dev.dash())
+                    format!("Tap [{}] Tackle", dev.dash())
                 } else {
                     format!("Tap [{}] Tackle", dev.dash())
                 };

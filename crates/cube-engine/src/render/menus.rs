@@ -112,7 +112,7 @@ impl CubeGame {
                 let glint = if local < 14 || (local / 22) % 2 == 0 { 10 } else { 0 };
                 if local < 26 {
                     let r = 10 + local * 3;
-                    draw_ring(fb, 240, 196, r, 2, 0x9DEFFF, (235 - local * 9).max(0) as u32);
+                    draw_ring(fb, 240, 196, r, 1, 0x9DEFFF, (195 - local * 7).max(0) as u32);
                 }
                 draw_the_cube(
                     fb, 240, 198, true, true, false, false, false, false,
@@ -433,7 +433,7 @@ impl CubeGame {
         draw_gothic_header(fb, 112, 59 + logo_bob, "CUBE", 0x5CEBFF, 4, 6);
         draw_gothic_header(fb, 112, 57 + logo_bob, "CUBE", 0xFFFFFF, 4, 6);
         draw_filigree_divider(fb, 112, 98, 84, 0x7CF3FF);
-        draw_text_centered(fb, 112, 108, "Act I: The Ashen Belfry", 0xE8C89B, 1);
+        draw_text_centered(fb, 112, 108, "The Ashen Belfry", 0xE8C89B, 1);
 
         let labels: &[&str] = if self.meta.has_save {
             &["Continue", "New Game", "Settings", "Controls", "Exit"]
