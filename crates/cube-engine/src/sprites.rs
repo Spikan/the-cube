@@ -395,13 +395,26 @@ pub fn draw_cryo_font(fb: &mut [u32], cx: i32, by: i32, tick: u32) {
 }
 
 pub fn draw_tarnished_bell(fb: &mut [u32], cx: i32, cy: i32, r: i32, flash: u8, tick: u32) {
-    let sway = if flash > 0 { (((tick as i32) * 3) % 5) - 2 } else { 0 };
+    // Gentle pendulum breeze when idle, damped ringing recoil when struck.
+    let idle_sway = (tick as f32 * 0.035 + cx as f32 * 0.07).sin() * 1.8;
+    let ring_sway = if flash > 0 {
+        (flash as f32 * 1.15).sin() * (flash as f32 * 0.42)
+    } else {
+        0.0
+    };
+    let sway = (idle_sway + ring_sway).round() as i32;
+    let clapper_sway = ((idle_sway + ring_sway) * 1.35).round() as i32;
     let bx = cx + sway;
-    for ly in (cy - 34..cy - r).step_by(5) {
-        fill_rect(fb, cx - 1, ly, 2, 4, 0x4A465C);
+    let top_y = cy - 34;
+    let bot_y = cy - r;
+    let chain_h = (bot_y - top_y).max(1);
+    for ly in (top_y..bot_y).step_by(5) {
+        let t = (ly - top_y) as f32 / chain_h as f32;
+        let lx = cx + (sway as f32 * t).round() as i32;
+        fill_rect(fb, lx - 1, ly, 2, 4, 0x4A465C);
     }
     let glow_c = if flash > 0 { 0xFFF2A6 } else { 0x7CF3FF };
-    radial_glow(fb, bx, cy, r + 13, glow_c, if flash > 0 { 110 } else { 42 });
+    radial_glow(fb, bx, cy, r + 14, glow_c, if flash > 0 { 118 } else { 46 });
     let body = if flash > 0 { 0xFFF2B2 } else { 0x9C7D46 };
     let shade = if flash > 0 { 0xFFD266 } else { 0x5E4826 };
     fill_circle(fb, bx, cy - 2, r - 1, INK);
@@ -409,10 +422,12 @@ pub fn draw_tarnished_bell(fb: &mut [u32], cx: i32, cy: i32, r: i32, flash: u8, 
     fill_rect(fb, bx - r - 1, cy + 2, (r + 1) * 2, 6, INK);
     fill_rect(fb, bx - r, cy + 2, r * 2, 4, body);
     fill_rect(fb, bx + 2, cy - 4, r - 3, 9, shade);
-    fill_circle(fb, bx, cy + 8, 3, INK);
-    fill_circle(fb, bx, cy + 8, 2, if flash > 0 { 0xFFFFFF } else { 0x7CF3FF });
+    // Warm top rim highlight so the bell reads cleanly against dark stone.
+    fill_rect(fb, bx - r / 2, cy - r + 2, (r / 2).max(3), 2, if flash > 0 { 0xFFFFFF } else { 0xD8B468 });
+    fill_circle(fb, cx + clapper_sway, cy + 8, 3, INK);
+    fill_circle(fb, cx + clapper_sway, cy + 8, 2, if flash > 0 { 0xFFFFFF } else { 0x7CF3FF });
     if flash > 0 {
-        draw_ring(fb, bx, cy + 2, r + 5, 1, 0xFFF2A6, 195);
+        draw_ring(fb, bx, cy + 2, r + 5 + (12 - flash as i32) / 3, 1, 0xFFF2A6, (flash as u32 * 16).min(210));
     }
 }
 

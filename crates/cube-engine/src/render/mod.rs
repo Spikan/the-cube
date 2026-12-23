@@ -195,28 +195,121 @@ impl CubeGame {
         );
 
         for &(tx, ty) in &room.torches {
-            let flick = ((self.world.tick as f32 * 0.35 + tx as f32).sin() * 2.0) as i32;
+            let phase = tx as f32 * 0.13 + ty as f32 * 0.07;
+            let wave = (self.world.tick as f32 * 0.24 + phase).sin() * 0.65
+                + (self.world.tick as f32 * 0.61 + phase * 1.9).sin() * 0.35;
+            let flick = (wave * 2.5).round() as i32;
+            let warm_outer = if room.biome == 0 || room.biome >= 4 {
+                0xFF9C42
+            } else {
+                b_info.mote_color
+            };
+            // Layered soft outer pool + bright inner core for natural candle flicker.
             radial_glow(
                 fb,
                 tx + ox,
                 ty - 4 + oy,
-                42 + flick * 2,
-                b_info.mote_color,
-                56 + (flick.max(0) as u32 * 8),
+                60 + flick * 3,
+                warm_outer,
+                34 + (flick.max(0) as u32 * 6),
+            );
+            radial_glow(
+                fb,
+                tx + ox,
+                ty - 4 + oy,
+                28 + flick * 2,
+                0xFFD478,
+                58 + (flick.max(0) as u32 * 9),
             );
             fill_rect(fb, tx - 3 + ox, ty + 1 + oy, 6, 3, INK);
             fill_rect(fb, tx - 2 + ox, ty + 3 + oy, 4, 8, 0x3D2A24);
-            fill_ellipse_alpha(fb, tx + ox, ty - 3 + oy, 4, 5 + flick.max(0), b_info.mote_color, 250);
-            fill_circle(fb, tx + ox, ty - 2 + oy, 2, 0xFFF7B8);
-            put_px(fb, tx + ox, ty - 2 + oy, 0xFFFFFF);
+            let fx = tx + ox + ((wave * 0.8).round() as i32);
+            fill_ellipse_alpha(fb, fx, ty - 3 + oy, 4, 5 + flick.max(0), b_info.mote_color, 250);
+            fill_circle(fb, fx, ty - 2 + oy, 2, 0xFFF7B8);
+            put_px(fb, fx, ty - 2 + oy, 0xFFFFFF);
+            // Occasional rising spark drifting upward from each torch sconce.
+            let sp_t = (self.world.tick + (tx.unsigned_abs() * 7)) % 42;
+            if sp_t < 24 {
+                let sp_y = ty - 8 - (sp_t as i32 * 3) / 4;
+                let sp_x = tx + ((self.world.tick as f32 * 0.14 + phase).sin() * 4.0).round() as i32;
+                let sp_col = if sp_t < 10 { 0xFFF4B8 } else { warm_outer };
+                put_px(fb, sp_x + ox, sp_y + oy, sp_col);
+            }
         }
 
-        for m in 0..14u32 {
-            let mx = ((m * 41 + room.biome * 19) % (SCREEN_W as u32 - 32)) as i32 + 16;
-            let my = SCREEN_H as i32 - 18 - (((self.world.tick + m * 23) % 234) as i32);
-            let drift = ((self.world.tick as f32 * 0.04 + m as f32).sin() * 5.0) as i32;
-            fill_circle_alpha(fb, mx + drift, my, 1, b_info.mote_color, 115);
-            put_px(fb, mx + drift, my, 0xFFF7E0);
+        // Biome-specific ambient weather particles.
+        let t = self.world.tick;
+        match room.biome {
+            0 => {
+                // Frost Threshold: diagonal moonlit snowfall.
+                for m in 0..28u32 {
+                    let speed = 1 + (m % 2);
+                    let my = ((t * speed + m * 29) % (SCREEN_H as u32 + 12)) as i32 - 6;
+                    let drift = ((t as f32 * 0.045 + m as f32 * 1.3).sin() * 6.0) as i32;
+                    let mx = (((m * 53 + 17) as i32 - (t as i32 * speed as i32) / 2 + drift)
+                        .rem_euclid(SCREEN_W as i32 + 16))
+                        - 8;
+                    let col = if m % 3 == 0 { 0xEAF8FF } else { 0x9DEFFF };
+                    if m % 5 == 0 {
+                        fill_circle_alpha(fb, mx, my, 1, col, 130);
+                        put_px(fb, mx, my, 0xFFFFFF);
+                    } else {
+                        put_px(fb, mx, my, col);
+                    }
+                }
+            }
+            3 => {
+                // The First Kiln: rising glowing embers & sparks (denser in boss arena).
+                let count = if room.kind == RoomKind::Boss { 30u32 } else { 22u32 };
+                for m in 0..count {
+                    let speed = 1 + (m % 2);
+                    let my = SCREEN_H as i32 + 6 - (((t * speed + m * 31) % (SCREEN_H as u32 + 12)) as i32);
+                    let sway = ((t as f32 * 0.08 + m as f32 * 1.7).sin() * 7.0) as i32;
+                    let mx = ((m * 47 + 23) as i32 + sway).rem_euclid(SCREEN_W as i32 - 16) + 8;
+                    let col = if m % 3 == 0 { 0xFFE58A } else { 0xFF7B38 };
+                    fill_circle_alpha(fb, mx, my, 1, col, 120);
+                    put_px(fb, mx, my, if m % 2 == 0 { 0xFFF7D0 } else { 0xFFB35C });
+                }
+            }
+            4 => {
+                // High Spire Overlook: brisk wind-driven frost crystals.
+                for m in 0..26u32 {
+                    let speed = 2 + (m % 2);
+                    let my = ((t * speed + m * 23) % (SCREEN_H as u32 + 10)) as i32 - 5;
+                    let mx = (((m * 61 + 11) as i32 - (t as i32 * speed as i32))
+                        .rem_euclid(SCREEN_W as i32 + 20))
+                        - 10;
+                    let col = if m % 2 == 0 { 0xD8F8FF } else { 0x86D4FF };
+                    put_px(fb, mx, my, col);
+                    if m % 3 == 0 {
+                        put_px(fb, mx + 1, my - 1, 0x86D4FF);
+                    }
+                }
+            }
+            2 => {
+                // Sunken Undercroft: slow descending soot & drifting cool damp motes.
+                for m in 0..18u32 {
+                    let my = ((t / 2 + m * 37) % (SCREEN_H as u32)) as i32;
+                    let drift = ((t as f32 * 0.03 + m as f32 * 2.1).sin() * 10.0) as i32;
+                    let mx = ((m * 43 + 19) as i32 + drift).rem_euclid(SCREEN_W as i32 - 24) + 12;
+                    fill_circle_alpha(fb, mx, my, 1, b_info.mote_color, 85);
+                    if m % 4 == 0 {
+                        put_px(fb, mx, my, 0x9BB6C9);
+                    }
+                }
+            }
+            _ => {
+                // Ashen Belfry: gently swirling ash flakes descending through twilight air.
+                for m in 0..22u32 {
+                    let my = ((t / 2 + m * 29 + (m % 3) * 11) % (SCREEN_H as u32 + 8)) as i32 - 4;
+                    let sway = ((t as f32 * 0.045 + m as f32 * 1.4).sin() * 9.0) as i32;
+                    let mx = ((m * 41 + room.biome * 19) as i32 + sway).rem_euclid(SCREEN_W as i32 - 24) + 12;
+                    fill_circle_alpha(fb, mx, my, 1, b_info.mote_color, 105);
+                    if m % 3 == 0 {
+                        put_px(fb, mx, my, 0xE6DDE8);
+                    }
+                }
+            }
         }
 
         let boss_lock = self.room_boss_locked();
