@@ -980,12 +980,15 @@
         fpsLast = last;
         requestAnimationFrame(tick);
       }
-      // All web builds (desktop + mobile) use the one-tap PLAY gate so browser autoplay unlocks
-      // cleanly on frame 0 and the intro cutscene + music always start in sync.
-      // (Native desktop `cube-app` auto-starts immediately with no button!)
-      startGate.style.display = 'inline-block';
-      startGate.addEventListener('pointerdown', (e) => e.stopPropagation());
-      startGate.addEventListener('click', (e) => { e.stopPropagation(); beginSynced(); });
+      if (isTouchDevice) {
+        // Mobile keeps the clean one-tap PLAY gate so iOS/Android autoplay unlocks on frame 0.
+        startGate.style.display = 'inline-block';
+        startGate.addEventListener('pointerdown', (e) => e.stopPropagation());
+        startGate.addEventListener('click', (e) => { e.stopPropagation(); beginSynced(); });
+      } else {
+        // Desktop auto-starts immediately with zero PLAY button.
+        beginSynced();
+      }
       window.addEventListener('keydown', (e) => {
         if (!started && (e.code === 'Enter' || e.code === 'Space' || e.code === 'KeyZ')) {
           e.preventDefault();
