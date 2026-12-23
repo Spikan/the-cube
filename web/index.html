@@ -807,7 +807,7 @@
       if (document.visibilityState === 'visible') requestWakeLock();
     });
 
-      const WASM_URL = './cube_web.wasm?v=20261223ad';
+      const WASM_URL = './cube_web.wasm?v=20261223ae';
       let res = await fetch(WASM_URL);
       let instance;
       if (WebAssembly.instantiateStreaming) {
@@ -1022,11 +1022,11 @@
         ctx.putImageData(img, 0, 0);
         requestAnimationFrame(tick);
       }
-      // Frame 0 is already rendered inside `ex.init()`; paint it behind the PLAY gate!
-      const ptr = ex.fb_ptr();
-      const len = ex.fb_len();
-      if (ptr && len) {
-        const img = new ImageData(new Uint8ClampedArray(ex.memory.buffer, ptr, len), ex.screen_w(), ex.screen_h());
+      // Frame 0 is already rendered inside `ex.init()`; reuse `img` (safe even if WASM memory grows).
+      const f0Ptr = ex.fb_ptr();
+      const f0Len = ex.fb_len();
+      if (f0Ptr && f0Len) {
+        img.data.set(new Uint8ClampedArray(ex.memory.buffer, f0Ptr, f0Len));
         ctx.putImageData(img, 0, 0);
       }
     }
