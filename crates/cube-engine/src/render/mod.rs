@@ -747,6 +747,23 @@ impl CubeGame {
                 let r = if i % 2 == 0 { 2 } else { 1 };
                 fill_circle_alpha(fb, px as i32 + ox, py as i32 + oy, r, col, if post { 245 } else { 220 });
             }
+            // Gold lock-on halo around any Tarnished Bell hit along the simulated arc (including bank shots!)
+            for b in &room.bumpers {
+                if pts
+                    .iter()
+                    .any(|&(px, py, _)| (px - b.x).abs() < 0.5 && (py - b.y).abs() < 0.5)
+                {
+                    draw_ring(
+                        fb,
+                        b.x as i32 + ox,
+                        b.y as i32 + oy,
+                        b.r as i32 + 4 + pulse.max(0),
+                        1,
+                        0xFFD23F,
+                        235,
+                    );
+                }
+            }
             if let Some((bx, by)) = bounce_pt {
                 let marker_c = if self.world.player.spikes_out { 0xB8F8FF } else { 0xFFD23F };
                 draw_ring(fb, bx as i32 + ox, by as i32 + oy, 7, 1, marker_c, 240);

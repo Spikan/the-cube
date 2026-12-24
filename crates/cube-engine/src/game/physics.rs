@@ -445,8 +445,8 @@ impl CubeGame {
 
     /// Shared floor bounce calculation for live physics and aim preview.
     pub(super) fn compute_floor_bounce(vy: f32, slide_timer: u8) -> Option<(f32, u8)> {
-        if slide_timer > 0 && vy > 4.2 {
-            Some((-vy * 0.65, slide_timer.min(8)))
+        if slide_timer > 0 && vy > 3.2 {
+            Some(((-vy * 0.74).min(-3.2), slide_timer.max(12).min(20)))
         } else {
             None
         }
@@ -454,8 +454,8 @@ impl CubeGame {
 
     /// Shared ceiling bounce calculation for live physics and aim preview.
     pub(super) fn compute_ceiling_bounce(vy: f32, slide_timer: u8) -> Option<(f32, u8)> {
-        if slide_timer > 0 && vy < -3.5 {
-            Some((-vy * 0.72, slide_timer.min(10)))
+        if slide_timer > 0 && vy < -1.8 {
+            Some(((-vy * 0.78).max(2.6), slide_timer.max(12).min(20)))
         } else {
             None
         }
@@ -623,7 +623,9 @@ impl CubeGame {
                 sim_prism_cd = 6;
                 prism_bounces += 1;
                 bounced = true;
-                bounce_pt = Some((px, py - 12.0));
+                if bounce_pt.is_none() {
+                    bounce_pt = Some((px, py - 12.0));
+                }
                 pts.push((px, py - 12.0, true));
                 continue;
             }
@@ -638,7 +640,9 @@ impl CubeGame {
                     sim_slide_timer = 16;
                     sim_prism_cd = 8;
                     bounced = true;
-                    bounce_pt = Some((px, py - 6.0));
+                    if bounce_pt.is_none() {
+                        bounce_pt = Some((px, py - 6.0));
+                    }
                     pts.push((px, py - 12.0, true));
                     continue;
                 }
@@ -659,8 +663,12 @@ impl CubeGame {
                             bar.x + bar.w * 0.5 + HALF_W + 1.0
                         };
                         vx = Self::compute_wall_ricochet(push, vx);
+                        sim_facing_right = push > 0.0;
+                        sim_slide_timer = (sim_slide_timer + 6).min(SLIDE_FRAMES);
                         bounced = true;
-                        bounce_pt = Some((bar.x, py - 12.0));
+                        if bounce_pt.is_none() {
+                            bounce_pt = Some((bar.x, py - 12.0));
+                        }
                     } else {
                         break;
                     }
@@ -669,13 +677,19 @@ impl CubeGame {
             if let Some((clamped_x, push_dir)) = self.find_solid_wall_x(px, py, prev_y, vx, vy) {
                 px = clamped_x;
                 if self.world.player.spikes_out {
-                    bounce_pt = Some((px - push_dir * HALF_W, py - 12.0));
+                    if bounce_pt.is_none() {
+                        bounce_pt = Some((px - push_dir * HALF_W, py - 12.0));
+                    }
                     pts.push((px, py - 12.0, true));
                     break;
-                } else if !bounced {
+                } else if !bounced && sim_slide_timer > 0 {
                     vx = Self::compute_wall_ricochet(push_dir, vx);
+                    sim_facing_right = push_dir > 0.0;
+                    sim_slide_timer = (sim_slide_timer + 6).min(SLIDE_FRAMES);
                     bounced = true;
-                    bounce_pt = Some((px - push_dir * HALF_W, py - 12.0));
+                    if bounce_pt.is_none() {
+                        bounce_pt = Some((px - push_dir * HALF_W, py - 12.0));
+                    }
                 } else {
                     break;
                 }
@@ -693,9 +707,9 @@ impl CubeGame {
                         py = bot as f32 * 16.0;
                         if let Some((bvy, bst)) = Self::compute_floor_bounce(vy, sim_slide_timer) {
                             vy = bvy;
-                            sim_slide_timer = sim_slide_timer.min(bst);
-                            if !bounced {
-                                bounced = true;
+                            sim_slide_timer = bst;
+                            bounced = true;
+                            if bounce_pt.is_none() {
                                 bounce_pt = Some((px, py));
                             }
                         } else {
@@ -709,8 +723,8 @@ impl CubeGame {
                         if sim_slide_timer > 0 || spike_pogo {
                             py = bot as f32 * 16.0;
                             vy = -6.2;
-                            if !bounced {
-                                bounced = true;
+                            bounced = true;
+                            if bounce_pt.is_none() {
                                 bounce_pt = Some((px, py));
                             }
                             break;
@@ -728,14 +742,16 @@ impl CubeGame {
                 if (l_tx..=r_tx).any(|tx| self.tile_at(tx, top) == RoomTile::Solid) {
                     py = (top + 1) as f32 * 16.0 + CUBE_H;
                     if self.world.player.spikes_out {
-                        bounce_pt = Some((px, py - CUBE_H));
+                        if bounce_pt.is_none() {
+                            bounce_pt = Some((px, py - CUBE_H));
+                        }
                         pts.push((px, py - 12.0, true));
                         break;
                     } else if let Some((bvy, bst)) = Self::compute_ceiling_bounce(vy, sim_slide_timer) {
                         vy = bvy;
-                        sim_slide_timer = sim_slide_timer.min(bst);
-                        if !bounced {
-                            bounced = true;
+                        sim_slide_timer = bst;
+                        bounced = true;
+                        if bounce_pt.is_none() {
                             bounce_pt = Some((px, py - CUBE_H));
                         }
                     } else {
@@ -761,7 +777,9 @@ impl CubeGame {
                 }
                 sim_slide_timer = 10;
                 bounced = true;
-                bounce_pt = Some((b.x, b.y));
+                if bounce_pt.is_none() {
+                    bounce_pt = Some((b.x, b.y));
+                }
                 pts.push((b.x, b.y, true));
                 continue;
             }
@@ -956,6 +974,21 @@ impl CubeGame {
                         ) {
                             self.world.player.vy = bvy;
                             self.world.player.slide_timer = bst;
+                            self.world.player.squash = -0.32;
+                            self.world.player.shade_glint = 10;
+                            self.world.fx.shake = self.world.fx.shake.max(2);
+                            self.world.fx.shockwaves.push((
+                                self.world.player.px,
+                                self.world.player.py - CUBE_H + 2.0,
+                                11,
+                                0x9DEFFF,
+                            ));
+                            self.spawn_burst(
+                                self.world.player.px,
+                                self.world.player.py - CUBE_H + 2.0,
+                                0x9DEFFF,
+                                6,
+                            );
                             self.audio.trigger(Sfx::Land);
                         } else {
                             self.world.player.vy = 0.0;

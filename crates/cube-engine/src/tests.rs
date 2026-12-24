@@ -2511,11 +2511,11 @@ fn math_check_r02_zigzag_r04_kicker_and_r11_bay3_prism() {
 }
 
 #[test]
-fn r10_east_curtain_blocks_straight_launch_and_rewards_floor_bounce() {
-    // From a jump apex beside the entry door (656, 176), a direct horizontal Aim-Launch
-    // hits the hanging curtain (cols 34..35), whereas a 48 deg down-left floor bounce skips
-    // cleanly under y=160 and rings Bell (536, 176) on the rise!
-    let run_shot = |aim_x: f32, aim_y: f32| -> (u8, bool) {
+fn r10_skipping_stone_blocks_straight_launch_and_rewards_floor_bounce() {
+    // From a jump apex above the entry deck (612, 180), direct shots toward Bell 1 (460, 160)
+    // hit the hanging curtain (cols 31..32, bottom y=176), whereas aiming down-left onto the
+    // Skipping-Stone Island (cols 33..35, top y=224) floor-bounces cleanly under y=176 into Bell 1!
+    let run_shot = |aim_x: f32, aim_y: f32| -> (u8, bool, bool) {
         let mut g = CubeGame::new(48_000, 0);
         g.restart(0, true);
         g.world.fx.fade_alpha = 0;
@@ -2524,18 +2524,28 @@ fn r10_east_curtain_blocks_straight_launch_and_rewards_floor_bounce() {
         g.world.dialogue = None;
         g.world.fx.room_grace = 0;
         let r10 = g.room_by_key("prism_cloister").unwrap();
-        g.enter_room(r10, 656.0, 176.0, None);
+        g.enter_room(r10, 612.0, 180.0, None);
         g.world.player.on_ground = false;
         g.world.player.vx = 0.0;
         g.world.player.vy = 0.0;
         g.set_analog_aim(aim_x, aim_y);
         let mut hits = 0u8;
         let mut bounced = false;
-        for f in 0..80 {
+        let mut preview_locks_bell = false;
+        for f in 0..75 {
             let slide_held = f < 5;
+            if g.world.player.aiming {
+                let (pts, _) = g.simulate_aim_preview();
+                if pts
+                    .iter()
+                    .any(|&(px, py, _)| (px - 460.0).abs() < 0.5 && (py - 174.0).abs() < 0.5)
+                {
+                    preview_locks_bell = true;
+                }
+            }
             let prev_vy = g.world.player.vy;
             let _ = g.step_frame(InputState::default(), slide_held, false);
-            if prev_vy > 4.0 && g.world.player.vy < 0.0 && g.world.player.bell_pitch_step == 0 {
+            if prev_vy > 3.0 && g.world.player.vy < 0.0 && g.world.player.bell_pitch_step == 0 {
                 bounced = true;
             }
             hits = hits.max(g.world.player.bell_pitch_step);
@@ -2543,56 +2553,34 @@ fn r10_east_curtain_blocks_straight_launch_and_rewards_floor_bounce() {
                 break;
             }
         }
-        (hits, bounced)
+        (hits, bounced, preview_locks_bell)
     };
 
-    let (direct_hits, _) = run_shot(-1.0, 0.0);
-    let (bounce_hits, did_bounce) = run_shot(-0.67, 0.74); // ~48 deg down-left
+    let (direct_hits, _, _) = run_shot(-1.0, -0.13);
+    // ~28 deg down-left onto the Skipping-Stone Island!
+    let (bounce_hits, did_bounce, preview_locked) = run_shot(-0.88, 0.47);
     assert_eq!(
         direct_hits, 0,
-        "Straight Aim-Launch from (656,176) must be blocked by R10's east curtain!"
+        "Straight Aim-Launch from (612,180) must be blocked by R10's hanging curtain!"
     );
     assert!(
-        did_bounce && bounce_hits >= 1,
-        "48 deg down-left floor bounce from (656,176) must skip under R10's curtain and ring Bell (536,176)! did_bounce={did_bounce} hits={bounce_hits}"
+        did_bounce && bounce_hits >= 1 && preview_locked,
+        "Skipping-Stone floor bounce must skip under R10's curtain, lock Bell 1 in preview, and ring Bell 1! bounce={did_bounce} hits={bounce_hits} preview={preview_locked}"
     );
 }
 
 #[test]
-fn r01_and_r04_banked_bounce_baffles_match_live_physics() {
-    // R01: steep ~48 deg down-right floor bounce from (500, 286) skips cleanly under
-    // the hanging archway (cols 36..37, bottom y=304) and clears past x=612!
-    let mut g1 = CubeGame::new(48_000, 0);
-    g1.restart(0, true);
-    g1.world.fx.fade_alpha = 0;
-    g1.world.fx.fade_dir = 0;
-    g1.world.progress.seen_flags = u64::MAX;
-    g1.world.dialogue = None;
-    g1.world.fx.room_grace = 0;
-    let r01 = g1.room_by_key("silent_narthex").unwrap();
-    g1.enter_room(r01, 500.0, 286.0, None);
-    g1.world.player.on_ground = false;
-    g1.world.player.vx = 0.0;
-    g1.world.player.vy = 0.0;
-    g1.set_analog_aim(0.67, 0.74);
-    let mut r1_bounced = false;
-    let mut r1_max_x = 0.0f32;
-    for f in 0..45 {
-        let prev_vy = g1.world.player.vy;
-        let _ = g1.step_frame(InputState::default(), f < 5, false);
-        if prev_vy > 4.0 && g1.world.player.vy < 0.0 {
-            r1_bounced = true;
-        }
-        r1_max_x = r1_max_x.max(g1.world.player.px);
-    }
-    assert!(
-        r1_bounced && r1_max_x >= 612.0,
-        "R01 floor-bounce skip must clear archway under y=304! bounced={r1_bounced} max_x={r1_max_x}"
-    );
-
-    // R04: hanging nave curtain (cols 31..32, rows 2..12 -> bottom y=208) blocks high
-    // straight shots from (432, 180) while low aimed launches under y=208 ring Bell 2 (544, 240).
-    let run_r4 = |sx: f32, sy: f32, ax: f32, ay: f32| -> (u8, f32) {
+fn r01_r04_and_r05_stone_bounce_setups_compel_wall_and_ceiling_banks() {
+    // 1) R01 Gatehouse Switchback: standing under overhang on launch platform (580, 288),
+    // straight up-left toward Bell 2 (548, 200) bonks the row-14 overhang, while banking
+    // up-right (-65 deg) off the col-39 gatehouse stone wall locks & rings Bell 2!
+    let run_room_shot = |room_key: &str,
+                         sx: f32,
+                         sy: f32,
+                         og: bool,
+                         deg: f32,
+                         target_bell: (f32, f32)|
+     -> (bool, bool) {
         let mut g = CubeGame::new(48_000, 0);
         g.restart(0, true);
         g.world.fx.fade_alpha = 0;
@@ -2600,30 +2588,61 @@ fn r01_and_r04_banked_bounce_baffles_match_live_physics() {
         g.world.progress.seen_flags = u64::MAX;
         g.world.dialogue = None;
         g.world.fx.room_grace = 0;
-        let r04 = g.room_by_key("bell_rope_nave").unwrap();
-        g.enter_room(r04, sx, sy, None);
-        g.world.player.on_ground = false;
+        let ri = g.room_by_key(room_key).unwrap();
+        g.enter_room(ri, sx, sy, None);
+        // Disable start-bell self-trigger if launching from an earlier bell's position!
+        for b in &mut g.world.rooms[ri].bumpers {
+            if (b.x - sx).hypot((sy - 12.0) - b.y) < b.r + 12.0 {
+                b.hit_flash = 12;
+            }
+        }
+        g.world.player.on_ground = og;
         g.world.player.vx = 0.0;
         g.world.player.vy = 0.0;
-        g.set_analog_aim(ax, ay);
-        let mut max_x = sx;
-        let mut hits = 0u8;
+        let rad = deg.to_radians();
+        g.world.player.aim_dx = rad.cos();
+        g.world.player.aim_dy = rad.sin();
+        let (pts, _) = g.simulate_aim_preview();
+        let preview_hit = pts.iter().any(|&(px, py, _)| {
+            (px - target_bell.0).abs() < 0.5 && (py - target_bell.1).abs() < 0.5
+        });
+        g.set_analog_aim(rad.cos(), rad.sin());
+        let mut live_hit = false;
         for f in 0..60 {
             let _ = g.step_frame(InputState::default(), f < 5, false);
-            max_x = max_x.max(g.world.player.px);
-            hits = hits.max(g.world.player.bell_pitch_step);
-            if hits > 0 {
+            if g.world.rooms[ri].bumpers.iter().any(|b| {
+                (b.x - target_bell.0).abs() < 1.0
+                    && (b.y - target_bell.1).abs() < 1.0
+                    && b.hit_flash > 0
+            }) {
+                live_hit = true;
                 break;
             }
         }
-        (hits, max_x)
+        (live_hit, preview_hit)
     };
-    let (hi_hits, hi_max_x) = run_r4(432.0, 176.0, 1.0, -0.1);
-    assert_eq!(hi_hits, 0, "R04 high straight shot must be blocked by nave curtain (cols 31..32)!");
-    assert!(hi_max_x < 500.0, "R04 high straight shot must bounce off curtain at x<500! max_x={hi_max_x}");
-    let (lo_hits, lo_max_x) = run_r4(436.0, 260.0, 0.96, -0.28);
-    assert!(
-        lo_hits >= 1 || lo_max_x >= 530.0,
-        "R04 low shot under y=192 must cleanly clear curtain to Bell 2 (544, 240)! hits={lo_hits} max_x={lo_max_x}"
-    );
+
+    let (r1_straight, _) = run_room_shot("silent_narthex", 612.0, 304.0, true, -112.0, (580.0, 216.0));
+    let (r1_bank, r1_prev) = run_room_shot("silent_narthex", 612.0, 304.0, true, -66.0, (580.0, 216.0));
+    assert!(!r1_straight, "R01 direct shot must be blocked by overhang!");
+    assert!(r1_bank && r1_prev, "R01 backboard wall bank must lock preview & ring Bell 3! live={r1_bank} prev={r1_prev}");
+
+    // 2) R04 Symmetric Ceiling-Bank Arch: direct shot hits center divider (cols 28..29),
+    // while ceiling bank (-58 deg L->R and -122 deg R->L) rebounds off y=176 ceiling into opposite Bell!
+    let (r4_dir_lr, _) = run_room_shot("bell_rope_nave", 408.0, 234.0, false, 0.0, (520.0, 234.0));
+    let (r4_cb_lr, r4_prev_lr) = run_room_shot("bell_rope_nave", 408.0, 234.0, false, -58.0, (520.0, 234.0));
+    let (r4_cb_rl, r4_prev_rl) = run_room_shot("bell_rope_nave", 520.0, 234.0, false, -122.0, (408.0, 234.0));
+    assert!(!r4_dir_lr, "R04 direct horizontal shot must be blocked by center divider pillar!");
+    assert!(r4_cb_lr && r4_prev_lr, "R04 L->R ceiling bank must lock preview & ring Bell 2! live={r4_cb_lr} prev={r4_prev_lr}");
+    assert!(r4_cb_rl && r4_prev_rl, "R04 R->L ceiling bank must lock preview & ring Bell 1! live={r4_cb_rl} prev={r4_prev_rl}");
+
+    // 3) R05 East 2-Beat Switchback Chimney: Step 1 left-wall bank -> Bell A (924,232),
+    // Step 2 right-wall bank -> Bell B (884,152)!
+    let (r5_s1_str, _) = run_room_shot("soot_cistern", 900.0, 320.0, true, -68.0, (924.0, 232.0));
+    let (r5_s1_bank, r5_s1_prev) = run_room_shot("soot_cistern", 900.0, 320.0, true, -115.0, (924.0, 232.0));
+    let (r5_s2_str, _) = run_room_shot("soot_cistern", 924.0, 232.0, false, -118.0, (884.0, 152.0));
+    let (r5_s2_bank, r5_s2_prev) = run_room_shot("soot_cistern", 924.0, 232.0, false, -66.0, (884.0, 152.0));
+    assert!(!r5_s1_str && !r5_s2_str, "R05 switchback shelves must block straight shots!");
+    assert!(r5_s1_bank && r5_s1_prev, "R05 Step 1 left-wall bank must lock & ring Bell A! live={r5_s1_bank} prev={r5_s1_prev}");
+    assert!(r5_s2_bank && r5_s2_prev, "R05 Step 2 right-wall bank must lock & ring Bell B! live={r5_s2_bank} prev={r5_s2_prev}");
 }
