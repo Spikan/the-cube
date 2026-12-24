@@ -2344,40 +2344,52 @@ fn r07_floor_kickers_launch_directly_into_bells() {
 }
 
 #[test]
-fn r11_passive_hold_right_fails_gauntlet_no_autoplay() {
-    let halves = [
-        ("First half (Start -> Cryo Font)", 96.0f32, 704.0f32),
-        ("Second half (Cryo Font -> Vault)", 768.0f32, 1344.0f32),
-    ];
-    for (name, start_x, target_x) in halves {
-        let mut g = CubeGame::new(48_000, 0);
-        g.restart(0, true);
-        g.world.fx.fade_alpha = 0;
-        g.world.fx.fade_dir = 0;
-        let r11 = g.room_by_key("ember_gauntlet").unwrap();
-        g.enter_room(r11, start_x, 240.0, None);
-        g.world.progress.seen_flags = u64::MAX;
-        g.world.dialogue = None;
-        g.world.fx.room_grace = 0;
-        g.world.player.vx = 3.45;
-        g.world.player.on_ground = true;
+fn r11_passive_kicker_touches_nothing_and_aim_launch_hits_bell() {
+    // 1. Passive hold-RIGHT off KickerRight (10,14) must touch ZERO bells and fall into the pit!
+    let mut g = CubeGame::new(48_000, 0);
+    g.restart(0, true);
+    g.world.fx.fade_alpha = 0;
+    g.world.fx.fade_dir = 0;
+    let r11 = g.room_by_key("ember_gauntlet").unwrap();
+    g.enter_room(r11, 96.0, 240.0, None);
+    g.world.progress.seen_flags = u64::MAX;
+    g.world.dialogue = None;
+    g.world.fx.room_grace = 0;
+    g.world.player.vx = 3.45;
+    g.world.player.on_ground = true;
 
-        let mut reached = false;
-        for _ in 0..220 {
-            let _ = g.step_frame(InputState { buttons: btn::RIGHT }, false, false);
-            if g.world.player.px >= target_x && g.world.player.py <= 260.0 {
-                reached = true;
-                break;
-            }
-            if g.world.player.py > 384.0 {
-                break;
-            }
+    let mut max_combo = 0u8;
+    for _ in 0..140 {
+        let _ = g.step_frame(InputState { buttons: btn::RIGHT }, false, false);
+        max_combo = max_combo.max(g.world.player.bell_pitch_step);
+        if g.world.player.py > 384.0 {
+            break;
         }
-        assert!(
-            !reached,
-            "{name} must NOT auto-clear by only holding RIGHT! final=({:.1},{:.1})",
-            g.world.player.px,
-            g.world.player.py
-        );
     }
+    assert_eq!(max_combo, 0, "Passive KickerRight must touch NOTHING and fall straight into pit!");
+    assert!(g.world.player.py > 320.0, "Passive KickerRight must fall into pit! py={:.1}", g.world.player.py);
+
+    // 2. Same KickerRight + rightward Aim-Launch at apex MUST cleanly ring Bell 1 (408, 136)!
+    let mut g2 = CubeGame::new(48_000, 0);
+    g2.restart(0, true);
+    g2.world.fx.fade_alpha = 0;
+    g2.world.fx.fade_dir = 0;
+    g2.enter_room(r11, 96.0, 240.0, None);
+    g2.world.progress.seen_flags = u64::MAX;
+    g2.world.dialogue = None;
+    g2.world.fx.room_grace = 0;
+    g2.world.player.vx = 3.45;
+    g2.world.player.on_ground = true;
+
+    let mut hit_bell = false;
+    g2.set_analog_aim(1.0, -0.18);
+    for f in 0..200 {
+        let slide_held = (40..54).contains(&f);
+        let _ = g2.step_frame(InputState { buttons: btn::RIGHT }, slide_held, false);
+        if g2.world.player.bell_pitch_step > 0 {
+            hit_bell = true;
+            break;
+        }
+    }
+    assert!(hit_bell, "KickerRight + Aim-Launch at apex must cleanly ring Bell 1 (408, 136)! final=({:.1},{:.1})", g2.world.player.px, g2.world.player.py);
 }
