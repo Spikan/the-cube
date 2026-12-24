@@ -2344,7 +2344,7 @@ fn r07_floor_kickers_launch_directly_into_bells() {
 }
 
 #[test]
-fn r11_all_four_bays_chain_kickers_into_bells_and_islands() {
+fn r11_passive_hold_right_fails_gauntlet_no_autoplay() {
     let halves = [
         ("First half (Start -> Cryo Font)", 96.0f32, 704.0f32),
         ("Second half (Cryo Font -> Vault)", 768.0f32, 1344.0f32),
@@ -2362,15 +2362,9 @@ fn r11_all_four_bays_chain_kickers_into_bells_and_islands() {
         g.world.player.vx = 3.45;
         g.world.player.on_ground = true;
 
-        let mut max_combo = 0u8;
         let mut reached = false;
-        let mut trace = Vec::new();
-        for f in 0..220 {
+        for _ in 0..220 {
             let _ = g.step_frame(InputState { buttons: btn::RIGHT }, false, false);
-            max_combo = max_combo.max(g.world.player.bell_pitch_step);
-            if f % 10 == 0 {
-                trace.push(format!("({:.0},{:.0})", g.world.player.px, g.world.player.py));
-            }
             if g.world.player.px >= target_x && g.world.player.py <= 260.0 {
                 reached = true;
                 break;
@@ -2379,10 +2373,9 @@ fn r11_all_four_bays_chain_kickers_into_bells_and_islands() {
                 break;
             }
         }
-        eprintln!("{name}: combo={max_combo} reached={reached} final=({:.1},{:.1}) trace={}", g.world.player.px, g.world.player.py, trace.join(" "));
         assert!(
-            max_combo >= 2 && reached,
-            "{name} failed! combo={max_combo} reached={reached} final=({:.1},{:.1})",
+            !reached,
+            "{name} must NOT auto-clear by only holding RIGHT! final=({:.1},{:.1})",
             g.world.player.px,
             g.world.player.py
         );
