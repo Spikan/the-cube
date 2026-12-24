@@ -54,3 +54,7 @@ Run `.\build_web.bat` on Windows to stage `web/cube_web.wasm`, `web/sfx/*.wav`, 
 - `levels/world.ldtk` — Authoritative 12-room world map (tiles, doors, entities, `Coin` sightline arcs, and `PitRespawn` anchors).
 - `dialogue/world.json` — Dialogue bank (events, `scripted_events`, tablets, and Ashton scenes).
 - `music/` & `sfx/` — Streamed MP3 soundtrack and PCM `.wav` foley SFX.
+
+## License
+- **Source code** (`crates/`, build scripts, CI workflows): [MIT License](LICENSE) (`© 2026 Grickus AI`).
+- **Creative assets** (`assets/`, `music/`, `sfx/`, `levels/`, `dialogue/`, lore & branding): **All Rights Reserved** — see [LICENSE-ASSETS](LICENSE-ASSETS).

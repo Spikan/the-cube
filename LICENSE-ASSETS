@@ -1,0 +1,18 @@
+All Rights Reserved
+
+Copyright (c) 2026 Grickus AI
+
+All creative assets in this repository are proprietary and are NOT covered by
+the MIT license in `LICENSE`. This includes, without limitation:
+
+- Artwork and sprite sheets (`assets/`)
+- Music tracks (`music/`)
+- Sound effects (`sfx/`)
+- Level layouts and world data (`levels/`)
+- Dialogue, narrative, lore, and character writing (`dialogue/`, `docs/`)
+- The names, characters, and branding of "THE CUBE" and "The Ashen Belfry"
+
+You may view and run these assets locally solely for building, testing, or
+playing THE CUBE from this repository. You may not redistribute, sell,
+republish, sublicense, or use these assets in other projects or commercial
+products without prior written permission from the copyright holder.
