@@ -910,9 +910,13 @@ impl CubeGame {
             }
             // Real-time melt-and-refreeze bullet-graze notches carved straight through The Cube's outer ice!
             if has_carves {
+                let (sin_a, cos_a) = self.world.player.visual_angle.sin_cos();
                 for mc in &self.world.player.melt_carves {
-                    let cx_l = cube_sx as f32 + mc.lx;
-                    let cy_l = (cube_sy - 12) as f32 + mc.ly;
+                    // Rotate notch from body-local space back to screen space (`+visual_angle`)
+                    let rx = mc.lx * cos_a - mc.ly * sin_a;
+                    let ry = mc.lx * sin_a + mc.ly * cos_a;
+                    let cx_l = cube_sx as f32 + rx;
+                    let cy_l = (cube_sy - 12) as f32 + ry;
                     let r = mc.r;
                     let r_outer = r + 1.25;
                     let hot = mc.max_life.saturating_sub(mc.life) < 8;

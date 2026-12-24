@@ -2808,3 +2808,43 @@ fn render_bullet_graze_demo_frames() {
         file.write_all(&raw).unwrap();
     }
 }
+
+#[test]
+#[ignore]
+fn render_fast_dash_graze_demo_frames() {
+    use std::io::Write;
+    let out_dir = std::path::PathBuf::from(
+        r"C:\Users\thech\.gemini\antigravity\brain\3848f417-7ad8-4639-bdb0-bf2f4fe7c13c\scratch\dash_graze_frames",
+    );
+    let _ = std::fs::create_dir_all(&out_dir);
+    let mut g = CubeGame::new(48_000, 0);
+    g.enter_debug_sandbox();
+    g.world.player.px = 140.0;
+    g.world.player.py = 240.0;
+    // Place two embers just above The Cube's forehead so a fast right-launch slices straight through them!
+    g.debug_spawn_projectile(210.0, 219.0, -2.0, 0.0, 0xFF7B29, 6);
+    g.debug_spawn_projectile(255.0, 219.0, -2.0, 0.0, 0xFFD23F, 6);
+    let mut fb = vec![0u32; 480 * 270];
+    let mut raw = Vec::with_capacity(480 * 270 * 3);
+
+    for f in 0..90u32 {
+        // Launch fast to the right on frame 2, then spin slightly in mid-air to prove notches rotate with corners!
+        let input = InputState { buttons: btn::RIGHT };
+        let slide = f == 2;
+        let _ = g.step_frame(input, slide, false);
+        if (12..40).contains(&f) {
+            g.world.player.visual_angle = (f - 12) as f32 * 0.08;
+        }
+        g.render_room_to(&mut fb);
+        raw.clear();
+        for &px in &fb {
+            raw.push(((px >> 16) & 0xFF) as u8);
+            raw.push(((px >> 8) & 0xFF) as u8);
+            raw.push((px & 0xFF) as u8);
+        }
+        let path = out_dir.join(format!("f_{f:04}.ppm"));
+        let mut file = std::fs::File::create(path).unwrap();
+        file.write_all(b"P6\n480 270\n255\n").unwrap();
+        file.write_all(&raw).unwrap();
+    }
+}

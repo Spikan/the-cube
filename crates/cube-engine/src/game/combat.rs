@@ -853,52 +853,69 @@ impl CubeGame {
                 hurt = true;
             } else {
                 // Real-time melt-and-refreeze bullet tunnel!
-                // Bullets that miss The Cube's inner vitals carve a continuous steaming tunnel
-                // straight through his outer ice as they pass (scoring/chaining only once per shot!).
-                let gx = pr.x - px;
-                let gy = pr.y - py;
-                if gx.abs() < 12.5 && gy.abs() < 13.5 {
-                    let carve_r = (pr.size as f32 * 0.68).clamp(3.2, 4.6);
-                    let lx = gx.clamp(-10.0, 10.0);
-                    let ly = gy.clamp(-11.0, 11.0);
-                    let far_enough = self
-                        .world
-                        .player
-                        .melt_carves
-                        .last()
-                        .map(|m| (m.lx - lx).hypot(m.ly - ly) >= 1.8)
-                        .unwrap_or(true);
-                    if far_enough || !pr.grazed {
-                        if self.world.player.melt_carves.len() >= 16 {
-                            self.world.player.melt_carves.remove(0);
-                        }
-                        self.world.player.melt_carves.push(crate::types::MeltCarve {
-                            lx,
-                            ly,
-                            r: carve_r,
-                            max_r: carve_r,
-                            life: 44,
-                            max_life: 44,
-                        });
-                        self.spawn_burst(pr.x, pr.y, 0xFFFFFF, 1);
-                    }
-                    if !pr.grazed {
-                        pr.grazed = true;
-                        self.world.player.bell_pitch_step =
-                            (self.world.player.bell_pitch_step + 1).min(8);
-                        self.world.player.shade_glint = self.world.player.shade_glint.max(8);
-                        self.spawn_burst(pr.x, pr.y, 0xFFFFFF, 3);
-                        self.spawn_burst(pr.x, pr.y, 0x7CF3FF, 4);
-                        self.audio.trigger(Sfx::Skate);
-                        if self.world.player.bell_pitch_step >= 2 {
-                            self.world.fx.dmg_pops.push(DamagePop {
-                                x: px,
-                                y: py - 24.0,
-                                text: "GRAZE!".into(),
-                                color: 0x9DEFFF,
-                                life: 36,
+                // Sweeps 3 sub-samples along relative motion so fast dashes carve one continuous slash,
+                // stored in The Cube's rotated body-local space so notches spin with his corners!
+                let rel_vx = pr.vx - self.world.player.vx;
+                let rel_vy = pr.vy - self.world.player.vy;
+                let rel_spd = rel_vx.hypot(rel_vy);
+                let ang = self.world.player.visual_angle;
+                let (sin_a, cos_a) = ang.sin_cos();
+                let steps: &[f32] = if rel_spd > 2.5 {
+                    &[0.75, 0.38, 0.0]
+                } else {
+                    &[0.0]
+                };
+                let mut touched_any = false;
+                for &t in steps {
+                    let sx = pr.x - rel_vx * t;
+                    let sy = pr.y - rel_vy * t;
+                    let gx = sx - px;
+                    let gy = sy - py;
+                    if gx.abs() < 12.5 && gy.abs() < 13.5 && !((gx.abs() < 6.0) && (gy.abs() < 8.0)) {
+                        touched_any = true;
+                        let carve_r = (pr.size as f32 * 0.68).clamp(3.2, 4.6);
+                        // Rotate into unrotated Cube body-local coordinates (`-visual_angle`)
+                        let lx = (gx * cos_a + gy * sin_a).clamp(-10.0, 10.0);
+                        let ly = (-gx * sin_a + gy * cos_a).clamp(-11.0, 11.0);
+                        let far_enough = self
+                            .world
+                            .player
+                            .melt_carves
+                            .last()
+                            .map(|m| (m.lx - lx).hypot(m.ly - ly) >= 1.5)
+                            .unwrap_or(true);
+                        if far_enough || !pr.grazed {
+                            if self.world.player.melt_carves.len() >= 16 {
+                                self.world.player.melt_carves.remove(0);
+                            }
+                            self.world.player.melt_carves.push(crate::types::MeltCarve {
+                                lx,
+                                ly,
+                                r: carve_r,
+                                max_r: carve_r,
+                                life: 44,
+                                max_life: 44,
                             });
+                            self.spawn_burst(sx, sy, 0xFFFFFF, 1);
                         }
+                    }
+                }
+                if touched_any && !pr.grazed {
+                    pr.grazed = true;
+                    self.world.player.bell_pitch_step =
+                        (self.world.player.bell_pitch_step + 1).min(8);
+                    self.world.player.shade_glint = self.world.player.shade_glint.max(8);
+                    self.spawn_burst(pr.x, pr.y, 0xFFFFFF, 3);
+                    self.spawn_burst(pr.x, pr.y, 0x7CF3FF, 4);
+                    self.audio.trigger(Sfx::Skate);
+                    if self.world.player.bell_pitch_step >= 2 {
+                        self.world.fx.dmg_pops.push(DamagePop {
+                            x: px,
+                            y: py - 24.0,
+                            text: "GRAZE!".into(),
+                            color: 0x9DEFFF,
+                            life: 36,
+                        });
                     }
                 }
                 keep.push(pr);
