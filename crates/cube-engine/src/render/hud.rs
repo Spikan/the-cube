@@ -332,7 +332,7 @@ impl CubeGame {
             }
         }
 
-        // Non-blocking MGS Codec-style Radio Toast (shares dialogue's dynamic top/bottom band so it stays off the player!)
+        // Non-blocking MGS Codec-style Radio Toast (anchored steadily in the upper band so it never jumps!)
         if self.world.dialogue.is_none() {
             if let Some(ref rt) = self.world.fx.radio_toast {
                 let is_ashton = rt.speaker == Speaker::Ashton;
@@ -343,9 +343,8 @@ impl CubeGame {
                 };
                 let elapsed = rt.max_timer.saturating_sub(rt.timer) as usize;
                 let shown = (elapsed * 2).min(rt.text.len());
-                let player_screen_y = self.world.player.py - self.world.cam_y;
                 let x = 28;
-                let y = if player_screen_y > 160.0 { 44 } else { SCREEN_H as i32 - 58 };
+                let y = 44;
                 let w = 328;
                 let h = 44;
                 crate::gfx::draw_bevel_panel(fb, x, y, w, h, 0x0B0816, 0x05030B, hi_c, lo_c);

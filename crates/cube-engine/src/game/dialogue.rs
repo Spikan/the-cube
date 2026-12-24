@@ -336,7 +336,7 @@ impl CubeGame {
         let Some((speaker, text)) = self.dialogue_bank.radio_barks.get(key).cloned() else {
             return;
         };
-        let max_timer = 230u16;
+        let max_timer = 190u16;
         self.world.fx.radio_toast = Some(crate::types::RadioToast {
             speaker,
             text,
