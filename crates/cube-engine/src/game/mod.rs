@@ -259,6 +259,10 @@ impl CubeGame {
 
         let room = &mut self.world.rooms[room_idx];
         room.visited = true;
+        for v in &mut room.vents {
+            v.timer = v.phase % v.interval.max(30);
+            v.burst_cd = 0;
+        }
         // Unify Biome 3 (Soot Cisterns) & Biome 4 (Kiln Furnace) into one cohesive 5-room lower
         // zone title card ("SUNKEN UNDERCROFT") while keeping their distinct visual palettes!
         let (card_biome, b_bit) = match room.biome {
@@ -407,6 +411,73 @@ impl CubeGame {
     #[inline]
     pub fn sfx_volume(&self) -> f32 {
         self.audio.sfx_volume.clamp(0.0, 1.0)
+    }
+
+    fn update_kiln_vents(&mut self) {
+        let cur = self.world.cur_room;
+        let mut fired = Vec::new();
+        let mut sparks = Vec::new();
+        for v in &mut self.world.rooms[cur].vents {
+            if v.burst_cd > 0 {
+                v.burst_cd -= 1;
+            }
+            v.timer = v.timer.saturating_add(1);
+            let interval = v.interval.max(60);
+            let heat = v.timer as f32 / interval as f32;
+            if heat >= 0.65 && (v.timer % if heat >= 0.85 { 5 } else { 10 }) == 0 {
+                sparks.push((v.x, v.y, v.dir, heat >= 0.85));
+            }
+            if v.timer >= interval {
+                v.timer = 0;
+                v.burst_cd = 16;
+                fired.push((v.x, v.y, v.dir));
+            }
+        }
+        for (vx, vy, dir, hot) in sparks {
+            let (nx, ny) = match dir {
+                0 => (-1.0, 0.0),
+                1 => (1.0, 0.0),
+                3 => (0.0, -1.0),
+                _ => (0.0, 1.0),
+            };
+            self.world.fx.particles.push(Particle {
+                x: vx + nx * 6.0,
+                y: vy + ny * 6.0,
+                vx: nx * 0.6 + if hot { ((self.world.tick % 3) as f32 - 1.0) * 0.35 } else { 0.0 },
+                vy: ny * 0.6 - 0.35,
+                color: if hot { 0xFFF2A6 } else { 0xFF7B29 },
+                life: 16,
+                size: 1,
+            });
+        }
+        for (vx, vy, dir) in fired {
+            let base_ang = match dir {
+                0 => std::f32::consts::PI,
+                1 => 0.0,
+                3 => -std::f32::consts::FRAC_PI_2,
+                _ => std::f32::consts::FRAC_PI_2,
+            };
+            // Crisp 5-way overheating vent fan aimed away from the masonry wall.
+            for k in -2i32..=2 {
+                let ang = base_ang + (k as f32) * 0.30;
+                let spd = 2.05;
+                self.world.projectiles.push(crate::types::Projectile {
+                    x: vx + ang.cos() * 6.0,
+                    y: vy + ang.sin() * 6.0,
+                    vx: ang.cos() * spd,
+                    vy: ang.sin() * spd,
+                    color: if k == 0 { 0xFFF2A6 } else { 0xFF7B29 },
+                    life: 160,
+                    friendly: false,
+                    damage: 1,
+                    size: 5,
+                    grazed: false,
+                });
+            }
+            self.world.fx.shockwaves.push((vx, vy, 14, 0xFF9F43));
+            self.spawn_burst(vx, vy, 0xFF7B29, 6);
+            self.audio.trigger(Sfx::Graze);
+        }
     }
 
     pub fn step_frame(
@@ -861,6 +932,7 @@ impl CubeGame {
                     self.spawn_burst(px, py, 0x9DEFFF, 4);
                 }
             }
+            self.update_kiln_vents();
             self.update_projectiles();
         }
         if let Some(boss) = self.world.enemies.iter().find(|e| e.alive && e.kind == EnemyKind::KilnWarden) {

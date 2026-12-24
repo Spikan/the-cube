@@ -429,6 +429,43 @@ impl CubeGame {
                 draw_text_centered(fb, tx, ty - 38, &msg, 0x7CF3FF, 1);
             }
         }
+        for v in &room.vents {
+            let interval = v.interval.max(60) as f32;
+            let heat = (v.timer as f32 / interval).clamp(0.0, 1.0);
+            let jitter = if heat >= 0.80 && (self.world.tick % 2) == 0 {
+                if (self.world.tick / 2) % 2 == 0 { 1 } else { -1 }
+            } else {
+                0
+            };
+            let vx = v.x as i32 + ox + jitter;
+            let vy = v.y as i32 + oy;
+            let core_col = if v.burst_cd > 8 || heat >= 0.88 {
+                0xFFF2A6
+            } else if heat >= 0.60 {
+                0xFF7B29
+            } else if heat >= 0.30 {
+                0x8A281E
+            } else {
+                0x2A1A22
+            };
+            let glow_a = (heat * 95.0) as u8 + if v.burst_cd > 0 { 40 } else { 0 };
+            if glow_a > 12 {
+                radial_glow(fb, vx, vy, 12 + (heat * 10.0) as i32, core_col, glow_a.min(130) as u32);
+            }
+            // Bolted brass-rimmed iron boiler grate (`16×16`).
+            fill_rect(fb, vx - 8, vy - 8, 16, 16, INK);
+            fill_rect(fb, vx - 7, vy - 7, 14, 14, 0x3C313A);
+            fill_rect(fb, vx - 6, vy - 6, 12, 12, 0x6F5135);
+            fill_rect(fb, vx - 5, vy - 5, 10, 10, core_col);
+            // Iron vent slats over the glowing furnace core.
+            fill_rect(fb, vx - 5, vy - 2, 10, 1, 0x241A24);
+            fill_rect(fb, vx - 5, vy + 1, 10, 1, 0x241A24);
+            // Corner brass rivets.
+            put_px(fb, vx - 6, vy - 6, 0xFFD27A);
+            put_px(fb, vx + 5, vy - 6, 0xFFD27A);
+            put_px(fb, vx - 6, vy + 5, 0xFFD27A);
+            put_px(fb, vx + 5, vy + 5, 0xFFD27A);
+        }
         for lv in &room.levers {
             let pulled = (self.world.progress.gates_open & (1u8 << lv.flag_id)) != 0;
             draw_gate_lever(fb, lv.x as i32 + ox, lv.y as i32 + oy, pulled);

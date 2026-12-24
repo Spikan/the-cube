@@ -1177,6 +1177,41 @@
         "pivotX": 0.5,
         "pivotY": 1,
         "fieldDefs": []
+      },
+      {
+        "identifier": "Flue",
+        "uid": 24,
+        "tags": [],
+        "exportToToc": false,
+        "allowOutOfBounds": false,
+        "doc": null,
+        "width": 16,
+        "height": 16,
+        "resizableX": false,
+        "resizableY": false,
+        "minWidth": null,
+        "maxWidth": null,
+        "minHeight": null,
+        "maxHeight": null,
+        "keepAspectRatio": false,
+        "tileOpacity": 1,
+        "fillOpacity": 1,
+        "lineOpacity": 1,
+        "hollow": false,
+        "color": "#FF7B29",
+        "renderMode": "Rectangle",
+        "showName": true,
+        "tilesetId": null,
+        "tileRenderMode": "FitInside",
+        "tileRect": null,
+        "uiTileRect": null,
+        "nineSliceBorders": [],
+        "maxCount": 0,
+        "limitScope": "PerLevel",
+        "limitBehavior": "MoveLastOne",
+        "pivotX": 0.5,
+        "pivotY": 0.5,
+        "fieldDefs": []
       }
     ],
     "tilesets": [],
@@ -20878,6 +20913,54 @@
                 192
               ],
               "fieldInstances": []
+            },
+            {
+              "__identifier": "Flue",
+              "__grid": [
+                53,
+                10
+              ],
+              "__pivot": [
+                0.5,
+                0.5
+              ],
+              "__tags": [],
+              "__tile": null,
+              "__smartColor": "#FF7B29",
+              "iid": "00000000-0000-4000-8000-0000000f1001",
+              "width": 16,
+              "height": 16,
+              "defUid": 24,
+              "px": [
+                848,
+                168
+              ],
+              "fieldInstances": [
+                {
+                  "__identifier": "dir",
+                  "__type": "String",
+                  "__value": "Left",
+                  "__tile": null,
+                  "defUid": 47,
+                  "realEditorValues": []
+                },
+                {
+                  "__identifier": "interval",
+                  "__type": "Int",
+                  "__value": 165,
+                  "__tile": null,
+                  "defUid": 48,
+                  "realEditorValues": []
+                },
+                {
+                  "__identifier": "phase",
+                  "__type": "Int",
+                  "__value": 25,
+                  "__tile": null,
+                  "defUid": 49,
+                  "realEditorValues": []
+                }
+              ]
             }
           ]
         },
@@ -22617,6 +22700,102 @@
                 148
               ],
               "fieldInstances": []
+            },
+            {
+              "__identifier": "Flue",
+              "__grid": [
+                36,
+                2
+              ],
+              "__pivot": [
+                0.5,
+                0.5
+              ],
+              "__tags": [],
+              "__tile": null,
+              "__smartColor": "#FF7B29",
+              "iid": "00000000-0000-4000-8000-0000000f1101",
+              "width": 16,
+              "height": 16,
+              "defUid": 24,
+              "px": [
+                576,
+                40
+              ],
+              "fieldInstances": [
+                {
+                  "__identifier": "dir",
+                  "__type": "String",
+                  "__value": "Down",
+                  "__tile": null,
+                  "defUid": 47,
+                  "realEditorValues": []
+                },
+                {
+                  "__identifier": "interval",
+                  "__type": "Int",
+                  "__value": 150,
+                  "__tile": null,
+                  "defUid": 48,
+                  "realEditorValues": []
+                },
+                {
+                  "__identifier": "phase",
+                  "__type": "Int",
+                  "__value": 0,
+                  "__tile": null,
+                  "defUid": 49,
+                  "realEditorValues": []
+                }
+              ]
+            },
+            {
+              "__identifier": "Flue",
+              "__grid": [
+                63,
+                2
+              ],
+              "__pivot": [
+                0.5,
+                0.5
+              ],
+              "__tags": [],
+              "__tile": null,
+              "__smartColor": "#FF7B29",
+              "iid": "00000000-0000-4000-8000-0000000f1102",
+              "width": 16,
+              "height": 16,
+              "defUid": 24,
+              "px": [
+                1008,
+                40
+              ],
+              "fieldInstances": [
+                {
+                  "__identifier": "dir",
+                  "__type": "String",
+                  "__value": "Down",
+                  "__tile": null,
+                  "defUid": 47,
+                  "realEditorValues": []
+                },
+                {
+                  "__identifier": "interval",
+                  "__type": "Int",
+                  "__value": 150,
+                  "__tile": null,
+                  "defUid": 48,
+                  "realEditorValues": []
+                },
+                {
+                  "__identifier": "phase",
+                  "__type": "Int",
+                  "__value": 75,
+                  "__tile": null,
+                  "defUid": 49,
+                  "realEditorValues": []
+                }
+              ]
             }
           ]
         },

@@ -3128,3 +3128,67 @@ fn golden_replay_invariants_r00_r10_r11() {
         assert_eq!(a, b, "replay mismatch in {key}");
     }
 }
+
+#[test]
+fn kiln_vents_overheat_and_emit_slow_mo_fan_pattern() {
+    let mut g = CubeGame::new(48_000, 0);
+    let r10 = g.room_by_key("prism_cloister").unwrap();
+    let r11 = g.room_by_key("ember_gauntlet").unwrap();
+    assert_eq!(g.world.rooms[r10].vents.len(), 1);
+    assert_eq!(g.world.rooms[r11].vents.len(), 2);
+
+    g.enter_room(r10, 680.0, 240.0, None);
+    g.world.mode = Mode::Playing;
+    g.world.fx.fade_alpha = 0;
+    g.world.fx.fade_dir = 0;
+    g.world.player.on_ground = true;
+
+    let mut saw_fan = false;
+    for _ in 0..170 {
+        let _ = g.step_frame(InputState { buttons: 0 }, false, false);
+        if g.world.projectiles.iter().filter(|p| !p.friendly).count() >= 5 {
+            saw_fan = true;
+            break;
+        }
+    }
+    assert!(saw_fan, "R10 KilnVent must overheat and fire a 5-way ember fan");
+    assert_eq!(g.world.rooms[r10].vents[0].burst_cd, 16);
+}
+
+#[test]
+#[ignore]
+fn render_kiln_vent_demo_frames() {
+    use std::io::Write;
+    let out_dir = std::path::PathBuf::from(
+        r"C:\Users\thech\.gemini\antigravity\brain\3848f417-7ad8-4639-bdb0-bf2f4fe7c13c\scratch\vent_frames",
+    );
+    let _ = std::fs::create_dir_all(&out_dir);
+    let mut g = CubeGame::new(48_000, 0);
+    let r10 = g.room_by_key("prism_cloister").unwrap();
+    g.enter_room(r10, 660.0, 240.0, None);
+    g.world.mode = Mode::Playing;
+    g.world.fx.fade_alpha = 0;
+    g.world.fx.fade_dir = 0;
+    g.world.fx.room_toast = 0;
+    g.world.fx.biome_card = None;
+    g.world.player.on_ground = true;
+    // Start close to critical heat so the clip captures simmering -> white-hot jitter -> 5-way fan burst!
+    g.world.rooms[r10].vents[0].timer = 115;
+
+    let mut fb = vec![0u32; 480 * 270];
+    let mut raw = Vec::with_capacity(480 * 270 * 3);
+    for f in 0..95u32 {
+        let _ = g.step_frame(InputState { buttons: 0 }, false, false);
+        g.render_room_to(&mut fb);
+        raw.clear();
+        for &px in &fb {
+            raw.push(((px >> 16) & 0xFF) as u8);
+            raw.push(((px >> 8) & 0xFF) as u8);
+            raw.push((px & 0xFF) as u8);
+        }
+        let path = out_dir.join(format!("f_{f:04}.ppm"));
+        let mut file = std::fs::File::create(path).unwrap();
+        file.write_all(b"P6\n480 270\n255\n").unwrap();
+        file.write_all(&raw).unwrap();
+    }
+}

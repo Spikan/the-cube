@@ -262,6 +262,20 @@ pub struct Bumper {
     pub hit_flash: u8,
 }
 
+/// Overheating wall/ceiling furnace vent (`Flue` in LDtk) that builds heat diegetically
+/// and erupts with a readable 5-way ember fan for Bullet-Time Aim & melt-and-refreeze grazing.
+#[derive(Debug, Clone, Copy)]
+pub struct KilnVent {
+    pub x: f32,
+    pub y: f32,
+    /// `0 = Left`, `1 = Right`, `2 = Down`, `3 = Up`.
+    pub dir: u8,
+    pub interval: u16,
+    pub phase: u16,
+    pub timer: u16,
+    pub burst_cd: u8,
+}
+
 /// Heavy dark Iron-Rime Barrier — shattered only by slamming with active Frost Spikes (no text numbers!).
 #[derive(Debug, Clone)]
 pub struct RimeBarrier {

@@ -182,6 +182,7 @@ pub fn export_act1_ldtk(rooms: &[WorldRoom]) -> String {
         entity_def_json("Door", 21, 16, 32, "#FFD166", ""),
         entity_def_json("Coin", 22, 10, 10, "#FFD23F", ""),
         entity_def_json("PitRespawn", 23, 16, 24, "#5CEBFF", ""),
+        entity_def_json("Flue", 24, 16, 16, "#FF7B29", ""),
     ];
     out.push_str(&edefs.join(",\n"));
     out.push_str("\n    ],\n");
@@ -278,6 +279,19 @@ pub fn export_act1_ldtk(rooms: &[WorldRoom]) -> String {
         }
         for &(tx, ty) in &r.torches {
             push_ent("Torch", 18, tx, ty, 8, 16, String::new());
+        }
+        for v in &r.vents {
+            let dir_s = match v.dir {
+                0 => "Left",
+                1 => "Right",
+                3 => "Up",
+                _ => "Down",
+            };
+            let f = format!(
+                "{{ \"__identifier\": \"dir\", \"__type\": \"String\", \"__value\": \"{dir_s}\", \"__tile\": null, \"defUid\": 47, \"realEditorValues\": [] }}, {{ \"__identifier\": \"interval\", \"__type\": \"Int\", \"__value\": {}, \"__tile\": null, \"defUid\": 48, \"realEditorValues\": [] }}, {{ \"__identifier\": \"phase\", \"__type\": \"Int\", \"__value\": {}, \"__tile\": null, \"defUid\": 49, \"realEditorValues\": [] }}",
+                v.interval, v.phase
+            );
+            push_ent("Flue", 24, v.x.round() as i32, v.y.round() as i32, 16, 16, f);
         }
         for p in &r.pedestals {
             let k = pedestal_kind_str(p.kind);
@@ -478,6 +492,7 @@ pub fn apply_ldtk_overrides(rooms: &mut [WorldRoom], json: &str) -> Result<usize
                     let mut levers = Vec::new();
                     let mut barriers = Vec::new();
                     let mut torches = Vec::new();
+                    let mut vents = Vec::new();
                     let mut pedestals = Vec::new();
                     let mut doors = Vec::new();
                     let mut shrine = None;
@@ -627,6 +642,34 @@ pub fn apply_ldtk_overrides(rooms: &mut [WorldRoom], json: &str) -> Result<usize
                             "PitRespawn" => pit_respawn = Some((ex, ey)),
                             "Coin" => coins.push((ex, ey)),
                             "Torch" => torches.push((ex.round() as i32, ey.round() as i32)),
+                            "Flue" => {
+                                let dir = match entity_field(ent, "dir")
+                                    .and_then(|v| v.as_str())
+                                    .unwrap_or("Down")
+                                {
+                                    "Left" => 0,
+                                    "Right" => 1,
+                                    "Up" => 3,
+                                    _ => 2,
+                                };
+                                let interval = entity_field(ent, "interval")
+                                    .and_then(|v| v.as_i32())
+                                    .unwrap_or(150)
+                                    .clamp(60, 600) as u16;
+                                let phase = entity_field(ent, "phase")
+                                    .and_then(|v| v.as_i32())
+                                    .unwrap_or(0)
+                                    .max(0) as u16;
+                                vents.push(crate::types::KilnVent {
+                                    x: ex,
+                                    y: ey,
+                                    dir,
+                                    interval,
+                                    phase,
+                                    timer: phase % interval,
+                                    burst_cd: 0,
+                                });
+                            }
                             _ => {}
                         }
                     }
@@ -637,6 +680,7 @@ pub fn apply_ldtk_overrides(rooms: &mut [WorldRoom], json: &str) -> Result<usize
                     room.levers = levers;
                     room.barriers = barriers;
                     room.torches = torches;
+                    room.vents = vents;
                     room.shrine = shrine;
                     room.ashton = ashton;
                     room.merchant = merchant;
