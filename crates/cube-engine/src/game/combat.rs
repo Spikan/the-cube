@@ -568,10 +568,13 @@ impl CubeGame {
                         SpikeFace::Down => dy_foe >= -4.0,
                         SpikeFace::Up => dy_foe <= 4.0,
                     };
-                if sliding || spike_aligned {
+                let from_above = self.world.player.vy > 0.2
+                    && !self.world.player.on_ground
+                    && (py - 4.0) < ey_mid + 4.0;
+                if sliding || spike_aligned || from_above {
                     if self.world.player.enemy_hit_cd == 0 {
                         let b_dir = if px < e.x { -1.0 } else { 1.0 };
-                        let from_above = (py - 5.0) < (e.y - eh + 6.0) && self.world.player.vy > 0.2;
+                        let is_stomp = from_above && !sliding && !spike_aligned;
                         let blocked_by_shield = e.kind == EnemyKind::ShieldAcolyte
                             && ((px >= e.x) == e.facing_right)
                             && !from_above
@@ -580,11 +583,13 @@ impl CubeGame {
                             0
                         } else if spike_aligned {
                             base_dmg + 2
+                        } else if is_stomp {
+                            1
                         } else {
                             base_dmg
                         };
-                        let refreshes_air = e.kind == EnemyKind::CenserWisp;
-                        hit_event = Some((ei, e.x, ey_mid, dmg, b_dir, refreshes_air));
+                        let refreshes_air = e.kind == EnemyKind::CenserWisp || is_stomp;
+                        hit_event = Some((ei, e.x, ey_mid, dmg, b_dir, refreshes_air, is_stomp));
                     }
                 } else if !is_staggered {
                     hurt_player = true;
@@ -598,34 +603,52 @@ impl CubeGame {
             self.world.fx.shockwaves.push((sx, sy - 3.0, 12, 0xFF8838));
         }
 
-        if let Some((ei, ex, ey, dmg, bounced_dir, refreshes_air)) = hit_event {
+        if let Some((ei, ex, ey, dmg, bounced_dir, refreshes_air, is_stomp)) = hit_event {
             self.world.player.enemy_hit_cd = 7;
             if dmg > 0 || refreshes_air {
                 // Every clean hit turns enemies into Ori-style momentum extenders!
                 self.world.player.air_launches_left = self.max_air_launches();
                 self.world.player.slide_cd = 0;
             }
-            let will_kill = dmg > 0
-                && self
-                    .world
-                    .enemies
-                    .get(ei)
-                    .map(|e| e.hp <= dmg && e.kind != EnemyKind::KilnWarden)
-                    .unwrap_or(false);
-            if let Some((nvx, nvy, st)) = Self::compute_enemy_bounce(
-                bounced_dir,
-                self.world.player.vx,
-                dmg == 0,
-                refreshes_air,
-                will_kill,
-            ) {
-                self.world.player.vx = nvx;
-                self.world.player.vy = nvy;
+            if is_stomp {
+                // Stomping from above keeps your horizontal momentum, bounces you up cleanly,
+                // kicks a tumble spin, and advances the Flow State chain!
+                let dir = if self.world.player.vx.abs() > 0.3 {
+                    self.world.player.vx.signum()
+                } else {
+                    -bounced_dir
+                };
+                self.world.player.vy = -5.8;
                 self.world.player.jump_launched = false;
-                self.world.player.slide_timer = st;
+                self.world.player.on_ground = false;
+                self.world.player.slide_timer = 10;
+                self.world.player.squash = 0.34;
+                let spd = self.world.player.vx.hypot(self.world.player.vy);
+                self.world.player.ang_vel = (dir * (0.16 + spd * 0.036)).clamp(-0.48, 0.48);
+                self.world.player.bell_pitch_step = (self.world.player.bell_pitch_step + 1).min(8);
             } else {
-                // Cleave straight through defeated fodder instead of bouncing backward!
-                self.world.player.slide_timer = self.world.player.slide_timer.max(8);
+                let will_kill = dmg > 0
+                    && self
+                        .world
+                        .enemies
+                        .get(ei)
+                        .map(|e| e.hp <= dmg && e.kind != EnemyKind::KilnWarden)
+                        .unwrap_or(false);
+                if let Some((nvx, nvy, st)) = Self::compute_enemy_bounce(
+                    bounced_dir,
+                    self.world.player.vx,
+                    dmg == 0,
+                    refreshes_air,
+                    will_kill,
+                ) {
+                    self.world.player.vx = nvx;
+                    self.world.player.vy = nvy;
+                    self.world.player.jump_launched = false;
+                    self.world.player.slide_timer = st;
+                } else {
+                    // Cleave straight through defeated fodder instead of bouncing backward!
+                    self.world.player.slide_timer = self.world.player.slide_timer.max(8);
+                }
             }
             if dmg == 0 {
                 self.world.player.shade_glint = 8;

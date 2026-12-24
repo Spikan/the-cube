@@ -3349,3 +3349,27 @@ fn render_spin_graze_demo_frames() {
     }
     assert!(carved_any, "demo clip must actually carve melt notches while spinning!");
 }
+
+#[test]
+fn stomp_from_above_damages_enemy_bounces_and_keeps_combo() {
+    let mut g = CubeGame::new(48_000, 0);
+    g.enter_debug_sandbox();
+    let r01 = g.room_by_key("silent_narthex").unwrap();
+    g.enter_room(r01, 240.0, 200.0, None);
+    g.world.enemies.clear();
+    g.debug_spawn_enemy(crate::rooms::EnemyKind::AshHusk, 240.0, 240.0);
+    let hp_before = g.world.enemies[0].hp;
+    // Falling from above with NO slide_timer and NO spikes_out.
+    g.world.player.on_ground = false;
+    g.world.player.slide_timer = 0;
+    g.world.player.spikes_out = false;
+    g.world.player.vy = 3.5;
+    g.world.player.py = 228.0;
+    g.world.player.bell_pitch_step = 2;
+
+    let _ = g.step_frame(InputState { buttons: 0 }, false, false);
+    assert_eq!(g.world.player.hurt_timer, 0, "stomp from above must not hurt player");
+    assert_eq!(g.world.enemies[0].hp, hp_before - 1, "stomp must deal 1 damage");
+    assert!(g.world.player.vy < -4.0, "stomp must bounce player upward");
+    assert!(g.world.player.bell_pitch_step >= 3, "stomp must keep & advance combo chain");
+}
