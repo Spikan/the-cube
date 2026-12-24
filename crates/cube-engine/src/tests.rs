@@ -2384,7 +2384,7 @@ fn r11_passive_kicker_touches_nothing_and_aim_launch_hits_bell() {
     let mut hit_bell = false;
     g2.set_analog_aim(1.0, -0.18);
     for f in 0..200 {
-        let slide_held = (40..54).contains(&f);
+        let slide_held = (45..52).contains(&f);
         let _ = g2.step_frame(InputState { buttons: btn::RIGHT }, slide_held, false);
         if g2.world.player.bell_pitch_step > 0 {
             hit_bell = true;
@@ -2411,7 +2411,7 @@ fn math_check_r02_zigzag_r04_kicker_and_r11_bay3_prism() {
     g.set_analog_aim(0.95, -0.32);
     let mut r2_hits = 0u8;
     for f in 0..110 {
-        let slide_held = (10..20).contains(&f);
+        let slide_held = (15..20).contains(&f);
         let _ = g.step_frame(InputState { buttons: btn::RIGHT }, slide_held, false);
         r2_hits = r2_hits.max(g.world.player.bell_pitch_step);
     }

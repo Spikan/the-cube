@@ -34,7 +34,7 @@ pub(super) const TACKLE_SPD: f32 = 5.4;
 pub(super) const TACKLE_FRAMES: u8 = 14;
 pub(super) const SLIDE_SPD: f32 = 6.4;
 pub(super) const SLIDE_FRAMES: u8 = 26;
-pub(super) const AIM_HOLD_THRESHOLD: u8 = 8;
+pub(super) const AIM_HOLD_THRESHOLD: u8 = 3;
 pub(super) const HALF_W: f32 = 10.0;
 pub(super) const CUBE_H: f32 = 24.0;
 
