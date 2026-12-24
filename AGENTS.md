@@ -35,6 +35,7 @@ Guide for coding agents working in `the-cube`.
   - **Rime Barriers** shatter on touch whenever `spikes_out` is active (within `10px`, no dash required).
   - **Projectile reflection** is gated on `ItemId::MirrorShades` (`mirror_parry`); base Dash cleanly extinguishes enemy embers.
   - **`R00` (`frost_causeway`)** is a joyful **ramp moment**: flush `KickerRight (30, 14)` launches through 1 symmetrical hero `Bell (608, 148)` and 4 mirrored Coins (no lying `"Hold [X] Aim at Bell"` prompt). Aimed Launch is taught cleanly in `R01`/`R10`.
+  - **Challenge Room Blueprint (proven in `R11`):** Every true execution challenge should **fail passive hold-Right** (verified by headless physics test) and **require an active input at the Kicker/Bell apex** (e.g., `KickerRight →` open abyss → `Bell` `232px` past the Kicker edge, reachable only via Aim-Launch). Escalate later rooms by adding mandatory `45°` **Prism banks**, double mid-air Aim-Launches, or tighter landing islands—never by nerfing base movement.
 - **Aim Preview Parity:** Live physics and `simulate_aim_preview` MUST share pure helpers in `game/physics.rs`:
   - `CubeGame::find_prism_hit` & `CubeGame::reflect_prism` (45° cyan crystalline Prisms, tiles `4`/`5`)
   - `CubeGame::find_solid_wall_x` (pre-step Y leading-edge guard + slope support-block exemption)
