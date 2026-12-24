@@ -775,6 +775,17 @@ impl CubeGame {
                     }
                     EnemyKind::KilnWarden => {
                         draw_kiln_warden(fb, ex, ey, hurt, e.telegraph || e.stagger > 0, self.world.tick);
+                        // Clear pulsing Bell-interrupt indicator while telegraphing (teaches active parry!).
+                        if e.telegraph && e.stagger == 0 {
+                            let pulse = (self.world.tick / 5) % 2 == 0;
+                            let rcol = if pulse { 0xFFF2A6 } else { 0x7CF3FF };
+                            draw_ring(fb, ex, ey - 20, 22 + ((self.world.tick / 3) % 4) as i32, 1, rcol, 160);
+                            draw_text_centered(fb, ex, ey - 52, "RING!", rcol, 1);
+                            for b in &room.bumpers {
+                                let br = b.r as i32 + 5 + ((self.world.tick / 3) % 4) as i32;
+                                draw_ring(fb, b.x as i32 + ox, b.y as i32 + oy, br, 1, rcol, 150);
+                            }
+                        }
                     }
                 }
             }

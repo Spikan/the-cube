@@ -152,7 +152,9 @@ impl CubeGame {
                 }
             }
             if let Some((ex, ey)) = stunned_boss {
-                self.world.fx.shockwaves.push((ex, ey - 20.0, 24, 0x7CF3FF));
+                self.world.fx.hitstop = self.world.fx.hitstop.max(6);
+                self.world.fx.shake = self.world.fx.shake.max(8);
+                self.world.fx.shockwaves.push((ex, ey - 20.0, 28, 0x7CF3FF));
                 self.world.fx.dmg_pops.push(DamagePop {
                     x: ex,
                     y: ey - 46.0,
@@ -477,7 +479,7 @@ impl CubeGame {
                             e.vy = 0.0;
                             e.vx *= 0.2;
                             slam_fx = Some((e.x, floor_y));
-                            // Phase 1 & Phase 2 landing ember shockwaves along the floor!
+                            // Phase 1 & Phase 2 landing ember shockwaves (Phase 2 doubles down with a trailing wave!).
                             let spd = if enrage { 2.65 } else { 1.95 };
                             for dir in [-1.0f32, 1.0f32] {
                                 shots.push(Projectile {
@@ -492,6 +494,20 @@ impl CubeGame {
                                     life: 165,
                                     grazed: false,
                                 });
+                                if enrage {
+                                    shots.push(Projectile {
+                                        x: e.x + dir * 8.0,
+                                        y: floor_y - 6.0,
+                                        vx: dir * 1.80,
+                                        vy: 0.0,
+                                        damage: 1,
+                                        size: 6,
+                                        color: 0xFF8838,
+                                        friendly: false,
+                                        life: 185,
+                                        grazed: false,
+                                    });
+                                }
                             }
                         }
                     } else if !e.telegraph {
@@ -508,14 +524,15 @@ impl CubeGame {
                     } else if cyc == fire_at {
                         let radial_ring = enrage && (e.timer / period) % 2 == 1;
                         if radial_ring {
-                            // Phase 2 alternating 8-way ember bloom!
-                            for k in 0..8 {
-                                let a = k as f32 * std::f32::consts::FRAC_PI_4;
+                            // Phase 2 alternating 10-way ember bloom!
+                            let n = 10usize;
+                            for k in 0..n {
+                                let a = k as f32 * (std::f32::consts::TAU / n as f32);
                                 shots.push(Projectile {
                                     x: e.x,
                                     y: e.y - 24.0,
-                                    vx: a.cos() * 1.75,
-                                    vy: a.sin() * 1.75,
+                                    vx: a.cos() * 1.85,
+                                    vy: a.sin() * 1.85,
                                     damage: 1,
                                     size: 6,
                                     color: 0xFFD23F,
@@ -524,6 +541,7 @@ impl CubeGame {
                                     grazed: false,
                                 });
                             }
+                            self.audio.trigger_vent_puff(0.85);
                         } else {
                             // Readable geometric 5-way fan to thread during Aim-Freeze!
                             let ang = ((py - 12.0) - (e.y - 24.0)).atan2(px - e.x);
