@@ -583,17 +583,25 @@ pub fn apply_ldtk_overrides(rooms: &mut [WorldRoom], json: &str) -> Result<usize
                                         .and_then(|v| v.as_i32())
                                         .unwrap_or(0)
                                         .max(0) as usize;
-                                    let target_room = entity_field(ent, "target_key")
-                                        .and_then(|v| v.as_str())
-                                        .and_then(|k| {
-                                            room_keys.iter().find(|&&(_, rk)| rk == k).map(|&(i, _)| i)
-                                        })
-                                        .or_else(|| {
-                                            entity_field(ent, "target_room")
-                                                .and_then(|v| v.as_i32())
-                                                .map(|v| v.max(0) as usize)
-                                        })
-                                        .unwrap_or(0);
+                                    let target_room = if let Some(k) =
+                                        entity_field(ent, "target_key").and_then(|v| v.as_str())
+                                    {
+                                        if let Some(&(idx, _)) =
+                                            room_keys.iter().find(|&&(_, rk)| rk == k)
+                                        {
+                                            idx
+                                        } else {
+                                            return Err(format!(
+                                                "Room '{}' door references unknown target_key '{k}'",
+                                                room.key
+                                            ));
+                                        }
+                                    } else {
+                                        entity_field(ent, "target_room")
+                                            .and_then(|v| v.as_i32())
+                                            .map(|v| v.max(0) as usize)
+                                            .unwrap_or(0)
+                                    };
                                     let spawn_x = entity_field(ent, "spawn_x")
                                         .and_then(|v| v.as_f32())
                                         .unwrap_or(0.0);

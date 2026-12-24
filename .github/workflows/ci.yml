@@ -51,3 +51,19 @@ jobs:
 
       - name: Build cube-app (release)
         run: cargo build --release -p cube-app --locked
+
+  check-wasm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: wasm32-check
+
+      - name: Check cube-web (wasm32-unknown-unknown)
+        run: cargo check --target wasm32-unknown-unknown -p cube-web --locked

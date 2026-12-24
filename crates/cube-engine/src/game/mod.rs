@@ -1,9 +1,9 @@
 //! THE CUBE — Act I: The Ashen Belfry simulation core.
 //! Pure-collision physics & movement with ZERO legacy wizard code:
 //! - Automatic slope momentum + hold `Down` to dive-pump (*Tiny Wings*-style) and glide!
-//! - Quick-Tap `DASH / SLIDE` (`Square / X / R1 / R2`): instant zero-slowdown **Ice Tackle** (`1 dmg`)
-//! - Hold `DASH / SLIDE` (`>= 8f`, once `aim_launch` is unlocked): `0.25x` Bullet-Time **360° Aimed Launch**
-//!   (`2 dmg`, bank shots, 1 mid-air launch refreshed by ground, wall-cling, Tarnished Bells, and Censer Wisps!)
+//! - Unified **Frame-1 360° Aim / Launch** (`DASH / SLIDE`: 1-frame flick fires immediately; hold `>= 3f`
+//!   for full freeze Bullet-Time aim with slow-mo world, `2 dmg`, bank shots, 1 mid-air launch refreshed
+//!   by ground, wall-cling, Tarnished Bells, floor bounces, and Censer Wisps!)
 //! - Hold `SPIKES` (`C / Q / Right-Click / L1 / L2`): single-face triangular **Frost Spikes** (`SpikeFace`)
 //!   that cling to sheer walls/ceilings, shatter Iron-Rime Barriers, and pierce shields (`+2 dmg`).
 
@@ -748,15 +748,54 @@ impl CubeGame {
         if slow_step && self.world.player.clinging_wall == 0 {
             let was_ground = self.world.player.on_ground;
             let fall_v = self.world.player.vy;
+            let prev_x = self.world.player.px;
             let prev_y = self.world.player.py;
+            let max_disp = self.world.player.vx.abs().max(self.world.player.vy.abs());
+            // Check 45-degree Ice Prisms & Ice Kickers at full step for exact parity with `simulate_aim_preview`.
             self.world.player.px += self.world.player.vx;
             self.world.player.py += self.world.player.vy;
             self.world.player.on_ground = false;
-            // Reflect off 45-degree Ice Prisms & launch off Ice Kickers BEFORE wall/ceiling collision!
-            if !self.world.player.aiming && !self.check_prism_reflect() && !self.check_ice_kicker() {
-                self.resolve_x(prev_y, was_ground);
-                self.resolve_y(prev_y, drop_through, was_ground);
-                let slope_tile = self.resolve_slope(was_ground, left_now, right_now, down_now);
+            if !self.check_prism_reflect() && !self.check_ice_kicker() {
+                // Safety-net sub-stepping above `12px/frame` so extreme future boosts can never tunnel
+                // through `16px` solid tiles while keeping current Aim-Launches (`6.4..9.25`) exact with preview.
+                let sub_steps = if max_disp > 12.0 {
+                    (max_disp / 6.0).ceil().clamp(2.0, 6.0) as u32
+                } else {
+                    1
+                };
+                if sub_steps > 1 {
+                    self.world.player.px = prev_x;
+                    self.world.player.py = prev_y;
+                }
+                let inv = 1.0 / sub_steps as f32;
+                let mut slope_tile = None;
+                for _ in 0..sub_steps {
+                    if self.world.player.aiming || self.world.player.clinging_wall != 0 {
+                        break;
+                    }
+                    let step_prev_y = if sub_steps > 1 {
+                        self.world.player.py
+                    } else {
+                        prev_y
+                    };
+                    let step_was_ground = was_ground || self.world.player.on_ground;
+                    let pre_vx = self.world.player.vx;
+                    let pre_vy = self.world.player.vy;
+                    if sub_steps > 1 {
+                        self.world.player.px += self.world.player.vx * inv;
+                        self.world.player.py += self.world.player.vy * inv;
+                        self.world.player.on_ground = false;
+                    }
+                    self.resolve_x(step_prev_y, step_was_ground);
+                    self.resolve_y(step_prev_y, drop_through, step_was_ground);
+                    slope_tile = self.resolve_slope(step_was_ground, left_now, right_now, down_now);
+                    if self.world.player.clinging_wall != 0
+                        || self.world.player.vx * pre_vx < 0.0
+                        || self.world.player.vy * pre_vy < 0.0
+                    {
+                        break;
+                    }
+                }
                 let target_angle = match slope_tile {
                     Some(RoomTile::SlopeUpLeft) => std::f32::consts::FRAC_PI_4,
                     Some(RoomTile::SlopeUpRight) => -std::f32::consts::FRAC_PI_4,

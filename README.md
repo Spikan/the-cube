@@ -4,14 +4,14 @@ A native Rust pure-collision dark-gothic Metroidvania (`480×270` moody twilight
 
 **[Play in the browser →](https://spikan.github.io/the-cube/)**
 
-Beneath the sunken cathedral, the **Three Kilns** have reignited—sending hot ash skyward and melting the snowlands. Enter **The Cube**: a glossy block of ice in jet-black sunglasses who speaks strictly in the third person, thinks he's starring in a canceled revival of *Prank'd* hosted by his ash-cloaked rival **Ashton**, and uses pure physical momentum, double-tap ice-skating, 360° bullet-time aimed launches, bell-chaining, and directional **Frost Spikes** to descend into **The First Kiln**.
+Beneath the sunken cathedral, the **Three Kilns** have reignited—sending hot ash skyward and melting the snowlands. Enter **The Cube**: a glossy block of ice in jet-black sunglasses who speaks strictly in the third person, thinks he's starring in a canceled revival of *Prank'd* hosted by his ash-cloaked rival **Ashton**, and uses pure physical momentum, 360° bullet-time aimed launches, bell-chaining, melt-and-refreeze bullet grazing, and directional **Frost Spikes** to descend into **The First Kiln**.
 
 ## Highlights
 - **12 handcrafted rooms** in [`levels/world.ldtk`](levels/world.ldtk) (including the optional **`R10` Prism Cloister** Bell + dual-Prism mastery gauntlet and **`R11` Ember Gauntlet** pre-boss arena), with startup loading for levels, sprites, WAV SFX, and `dialogue/world.json`.
-- **Involuntary `R00` Aim-to-Bell tutorial:** Master 360° bullet-time launches across a wide 2-Bell chasm right in the opening room, with floating coin sightlines and `BELL COMBO` callouts (`"YOU REALLY BELLED"` at ×3+).
-- **Momentum-first movement:** Snappy single-curve base run (`3.45`, cross-room momentum preserved, no accidental double-tap trigger), slope dive-pumping, wavedashes, forgiving visual-tip spike damage hitboxes, 8-frame Dash buffer, crisp `0.40s` Dash cooldown (instant resets on Bells, Prisms, Kickers, and enemy refreshes), and a diegetic recharging cooldown bar right beneath The Cube.
-- **Modern Settings & Audio:** Dedicated **`Settings`** submenu (Title + Pause) with segmented pixel slider bars for **Music Vol** / **SFX Vol** (`100%` default, persisted in `cube3;` saves) and toggle pills for **Screen Shake**, **HUD Timer**, and **CRT Scanlines**, plus desktop **`F11` / `Alt+Enter`** borderless Fullscreen toggle. Hybrid audio pairs 6 streamed & looped soundtrack MP3s (`music/`), PCM `.wav` foley SFX (`sfx/`), and a zero-dependency YM2612 Genesis FM synth for pitch-scaled bell chimes, UI clicks, and dialogue voice blips.
-- **Steam-ready architecture:** Zero external dependencies and zero `unsafe` code in `cube-engine`, plus cross-platform CI covering Windows, macOS, and Linux.
+- **`R00` ramp & Bell cold open:** Symmetrical `KickerRight` launch through the hero Tarnished Bell with floating coin sightlines and `BELL COMBO` callouts (`"YOU REALLY BELLED"` at ×3+).
+- **Momentum-first movement:** Snappy single-curve base run (`3.45`, cross-room momentum preserved), slope dive-pumping, wavedashes, forgiving visual-tip spike damage hitboxes, 8-frame Dash buffer, crisp `0.40s` Dash cooldown (instant resets on Bells, Prisms, Kickers, floor bounces, and enemy refreshes), and a diegetic recharging cooldown bar right beneath The Cube.
+- **Modern Settings & Audio:** Dedicated **`Settings`** submenu (Title + Pause) with segmented pixel slider bars for **Music Vol** / **SFX Vol** (`100%` default, persisted in `cube3;` saves) and toggle pills for **Screen Shake**, **HUD Timer**, and **CRT Scanlines**, plus desktop **`F11` / `Alt+Enter`** borderless Fullscreen toggle. Hybrid audio pairs 7 streamed & looped soundtrack MP3s (`music/`), PCM `.wav` foley SFX (`sfx/`), and a zero-dependency YM2612 Genesis FM synth for pitch-scaled bell chimes, UI clicks, and voice blips.
+- **Steam-ready architecture:** Zero external dependencies and zero `unsafe` code in `cube-engine`, plus CI covering `ubuntu-latest`, `windows-latest`, and `wasm32-unknown-unknown`.
 
 ## Build & Play
 
@@ -36,22 +36,21 @@ Run `.\build_web.bat` on Windows to stage `web/cube_web.wasm`, `web/sfx/*.wav`, 
 | Move (snappy base run; momentum preserved across rooms) | Arrows / WASD | D-Pad / Left Stick |
 | **Slope Dive-Pump** / Air Tuck | Hold `Down` / `S` | Hold `Down` |
 | Jump / Momentum Long-Jump / Wall-Kick | `Z` / `Space` | `Cross` / `A` |
-| Quick-Tap **Dash / Ice Tackle** (`1 dmg`) | Tap `X` / `J` / `Left-Click` | Tap `Square` / `X` / `R1` / `R2` |
-| Hold **360° Bullet-Time Aimed Launch** (`2 dmg`) | Hold `X` / `Left-Click` → Release | Hold `Square` / `X` / `R1` / `R2` → Release |
+| **Unified 360° Aimed Launch** (`2 dmg`) | Tap or Hold `X` / `J` / `Left-Click` → Release | Tap or Hold `Square` / `X` / `R1` / `R2` → Release |
 | Hold **Directional Frost Spikes** (1 side) | Hold `C` / `Q` / `E` / `L` / `Right-Click` | Hold `Triangle` / `Y` / `L1` / `L2` |
-| Back / Cancel Aim | `Escape` / `Right-Click` (menus) | `Circle` / `B` |
+| Back / Cancel Aim | `Escape` / `LeftShift` / `Middle-Click` | `Circle` / `B` |
 | Interact / Read Stele / Rest at Font | `Up` / `W` | `D-Pad Up` |
 | World Map / Pause Menu / Mute Music / Fullscreen | `Tab` (`P`) / `Enter` / `M` / `F11` (`Alt+Enter`) | `Create` / `Options` |
 
 ## Mechanics Notes
-- **Tarnished Bells:** Only ring and bounce when struck during an active Dash/Aimed Launch (or while already chaining mid-air Bell-to-Bell).
+- **Tarnished Bells:** Ring and bounce on **every touch** (chaining 2+ spawns `BELL COMBO xN`; 3+ triggers `"YOU REALLY BELLED"`).
 - **Rime Barriers:** Shatter on touch whenever **Frost Spikes** are active (no dash required).
-- **Ember Projectiles:** Base Dash cleanly extinguishes enemy embers; reflecting them back is gated on the **Mirror Shades** relic.
+- **Bullet Graze:** Embers that clip The Cube's outer ice outside the vitals hurtbox carve melting notches that steam and refreeze in real time.
 
 ## Project Layout
-- `crates/cube-engine` — Zero-dependency simulation, physics, software renderer, LDtk parser, saves, WAV mixer, and YM2612 synth (`src/tests.rs` holds all 44 engine tests).
-- `crates/cube-app` — Native desktop shell (`minifb`, `cpal`, `rodio` MP3 streaming, `gilrs` + DualSense HID, `png` overrides, `F11`/`Alt+Enter` fullscreen).
+- `crates/cube-engine` — Zero-dependency simulation, physics, software renderer, LDtk parser, saves, WAV mixer, and YM2612 synth (`src/tests.rs` holds the engine test suite).
+- `crates/cube-app` — Native desktop shell (`minifb`, `rodio` MP3 streaming + unified SFX stream, `gilrs` + DualSense HID, `png` overrides, `F11`/`Alt+Enter` fullscreen).
 - `crates/cube-web` — WebAssembly bridge paired with `web/index.html`.
 - `levels/world.ldtk` — Authoritative 12-room world map (tiles, doors, entities, `Coin` sightline arcs, and `PitRespawn` anchors).
-- `dialogue/world.json` — Dialogue bank (events, `scripted_events`, `radio_barks`, tablets, and Ashton scenes).
+- `dialogue/world.json` — Dialogue bank (events, `scripted_events`, tablets, and Ashton scenes).
 - `music/` & `sfx/` — Streamed MP3 soundtrack and PCM `.wav` foley SFX.

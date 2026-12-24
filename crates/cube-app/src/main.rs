@@ -356,6 +356,8 @@ fn main() {
         .find(|w| w[0] == "--x")
         .and_then(|w| w[1].parse::<f32>().ok())
         .filter(|v| v.is_finite());
+    let (r_cnt, s_cnt, w_cnt, d_cnt) = load_external_assets(&mut game, &asset_root);
+    println!("Assets: {r_cnt} LDtk rooms, {s_cnt} PNG sprites, {w_cnt} WAV SFX, {d_cnt} dialogue entries, {} MP3 BGM tracks", cube_engine::MusicTrack::ALL.len());
     if start_room_key.is_none() {
         if let Ok(saved) = std::fs::read_to_string(&save_path)
             .or_else(|_| std::fs::read_to_string(&legacy_save_path))
@@ -363,8 +365,6 @@ fn main() {
             game.load_meta(&saved);
         }
     }
-    let (r_cnt, s_cnt, w_cnt, d_cnt) = load_external_assets(&mut game, &asset_root);
-    println!("Assets: {r_cnt} LDtk rooms, {s_cnt} PNG sprites, {w_cnt} WAV SFX, {d_cnt} dialogue entries, {} MP3 BGM tracks", cube_engine::MusicTrack::ALL.len());
     let mut pads = GamepadManager::new();
 
     let mut fullscreen = false;

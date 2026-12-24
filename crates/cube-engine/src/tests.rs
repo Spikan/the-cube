@@ -2902,3 +2902,228 @@ fn render_juice_showcase_dark_stone() {
         file.write_all(&raw).unwrap();
     }
 }
+
+#[test]
+fn ym2612_and_wav_all_sfx_finite_bounded_and_deterministic() {
+    use crate::audio::{ChiptuneEngine, MusicTrack, Sfx, SFX_COUNT};
+    use crate::wav::WavClip;
+
+    // Malformed WAV buffers must fail cleanly without panicking.
+    assert!(WavClip::from_bytes(&[]).is_none());
+    assert!(WavClip::from_bytes(b"RIFF\x00\x00\x00\x00WAVEjunk").is_none());
+    assert!(WavClip::from_bytes(&[0u8; 64]).is_none());
+
+    // Determinism + finite/bounded output across every Sfx variant.
+    let mut a = ChiptuneEngine::new(48_000);
+    let mut b = ChiptuneEngine::new(48_000);
+    for id in 0..SFX_COUNT as u8 {
+        let sfx = Sfx::from_id(id).expect("contiguous SFX id");
+        a.trigger(sfx);
+        b.trigger(sfx);
+        let sa = a.step_frame_stereo_track(true, MusicTrack::AshenBelfry);
+        let sb = b.step_frame_stereo_track(true, MusicTrack::AshenBelfry);
+        assert_eq!(sa, sb, "audio output must be deterministic for {sfx:?}");
+        assert!(!sa.is_empty());
+        assert!(
+            sa.iter().all(|&s| s >= -32767),
+            "sample out of bounds for {sfx:?}"
+        );
+    }
+    // Check raw f32 YM2612 render is strictly finite.
+    let mut ym = crate::ym2612::Ym2612::new(48_000);
+    ym.play_bell(crate::ym2612::PATCH_BRONZE_BELL, 440.0, 0.5, 0.4, 0);
+    let f32_samples = ym.render_stereo_f32(1600, true);
+    assert!(f32_samples.iter().all(|s| s.is_finite()));
+}
+
+#[test]
+fn cube3_save_rejects_unknown_versions_and_handles_corrupt_fields() {
+    use crate::save::MetaSave;
+
+    // Unknown / legacy / garbage payloads fall back safely to default.
+    for bad in ["", "cube2;1,2,3", "garbage", "cube4;save=1"] {
+        assert_eq!(MetaSave::decode(bad), MetaSave::default(), "input={bad:?}");
+    }
+
+    // Corrupt individual values clamp or fall back without panicking.
+    let corrupt = MetaSave::decode("cube3;save=1;mvol=999;svol=abc;ticks=nope;gates=255;flags=a||b");
+    assert!(corrupt.has_save);
+    assert_eq!(corrupt.music_vol, 10);
+    assert_eq!(corrupt.sfx_vol, 10);
+    assert_eq!(corrupt.run_ticks, 0);
+    assert_eq!(corrupt.gates_open, 255);
+    assert!(corrupt.named_flags.contains("a") && corrupt.named_flags.contains("b"));
+
+    // Round-trip all 5 Settings toggles/sliders via cube3;.
+    let mut s = MetaSave::default();
+    s.has_save = true;
+    s.music_vol = 6;
+    s.sfx_vol = 3;
+    s.named_flags.insert("opt:no_shake".into());
+    s.named_flags.insert("opt:hide_timer".into());
+    s.named_flags.insert("opt:scanlines".into());
+    let decoded = MetaSave::decode(&s.encode());
+    assert_eq!(decoded, s);
+}
+
+#[test]
+fn ldtk_and_dialogue_malformed_fixtures_fail_safely_and_world_contracts_hold() {
+    use crate::game::dialogue::DialogueBank;
+    use crate::ldtk::apply_ldtk_overrides;
+
+    let mut rooms = crate::world::build_world();
+    assert!(apply_ldtk_overrides(&mut rooms, "{not json").is_err());
+    assert!(apply_ldtk_overrides(&mut rooms, "{}").is_err());
+    assert!(DialogueBank::from_json("{not json").is_err());
+
+    // Malformed entity missing `px` must be skipped safely without panicking.
+    let bad_ent = r#"{"levels":[{"identifier":"Room_00_FROST_CAUSEWAY","layerInstances":[{"__type":"Entities","entityInstances":[{"__identifier":"Bell"}]}]}]}"#;
+    let updated = apply_ldtk_overrides(&mut rooms, bad_ent).unwrap();
+    assert_eq!(updated, 1);
+
+    // Door with unknown `target_key` must error loudly instead of warping to room 0.
+    let bad_door = r#"{"levels":[{"identifier":"Room_00_FROST_CAUSEWAY","layerInstances":[{"__type":"Entities","entityInstances":[{"__identifier":"Door","px":[0,0],"fieldInstances":[{"__identifier":"side","__value":"Right"},{"__identifier":"target_key","__value":"nonexistent_room"}]}]}]}]}"#;
+    let err = apply_ldtk_overrides(&mut rooms, bad_door).unwrap_err();
+    assert!(err.contains("nonexistent_room"), "unexpected error: {err}");
+
+    // Live world data contract: every DoorLink target/spawn and Coin lies inside room bounds.
+    let g = CubeGame::new(48_000, 0);
+    for (ri, r) in g.world.rooms.iter().enumerate() {
+        let rw = r.w as f32 * 16.0;
+        let rh = r.h as f32 * 16.0;
+        for d in &r.doors {
+            assert!(
+                d.target_room < g.world.rooms.len(),
+                "room {ri} ({}) has out-of-range target_room {}",
+                r.key,
+                d.target_room
+            );
+            let tr = &g.world.rooms[d.target_room];
+            assert!(
+                d.spawn_x >= 0.0
+                    && d.spawn_x <= tr.w as f32 * 16.0
+                    && d.spawn_y >= 0.0
+                    && d.spawn_y <= tr.h as f32 * 16.0,
+                "room {ri} ({}) door to {} has out-of-bounds spawn ({}, {})",
+                r.key,
+                tr.key,
+                d.spawn_x,
+                d.spawn_y
+            );
+        }
+        for &(cx, cy) in &r.coins {
+            assert!(
+                cx >= 0.0 && cx <= rw && cy >= 0.0 && cy <= rh,
+                "room {ri} ({}) coin out of bounds ({cx}, {cy})",
+                r.key
+            );
+        }
+        if let Some((px, py)) = r.pit_respawn {
+            assert!(
+                px >= 0.0 && px <= rw && py >= 0.0 && py <= rh,
+                "room {ri} ({}) pit_respawn out of bounds ({px}, {py})",
+                r.key
+            );
+        }
+    }
+}
+
+#[test]
+fn room_transition_cleans_projectiles_resets_chain_and_preserves_momentum() {
+    let mut g = CubeGame::new(48_000, 0);
+    let r00 = g.room_by_key("frost_causeway").unwrap();
+    let r01 = g.room_by_key("silent_narthex").unwrap();
+    g.enter_room(r00, 200.0, 240.0, None);
+    g.debug_spawn_projectile(250.0, 220.0, -2.0, 0.0, 0xFF7B29, 6);
+    g.world.player.vx = 5.25;
+    g.world.player.vy = -1.75;
+    g.world.player.bell_pitch_step = 3;
+    g.world.fx.afterimages.push((200.0, 240.0, 8, 0x9DEFFF));
+    g.world.fx.shockwaves.push((200.0, 228.0, 12, 0x9DEFFF));
+
+    g.enter_room(r01, 48.0, 352.0, Some((1, 0)));
+    assert_eq!(g.world.player.vx, 5.25);
+    assert_eq!(g.world.player.vy, -1.75);
+    assert!(g.world.projectiles.is_empty());
+    assert!(g.world.fx.afterimages.is_empty());
+    assert!(g.world.fx.shockwaves.is_empty());
+    assert_eq!(g.world.player.bell_pitch_step, 0);
+    assert_eq!(g.world.fx.room_grace, 14);
+}
+
+#[test]
+fn dash_buffer_cancel_and_frame1_aim_state_machine() {
+    let mut g = CubeGame::new(48_000, 0);
+    let r00 = g.room_by_key("frost_causeway").unwrap();
+    g.enter_room(r00, 230.0, 240.0, None);
+    g.world.mode = Mode::Playing;
+    g.world.fx.fade_alpha = 0;
+    g.world.fx.fade_dir = 0;
+    g.world.player.on_ground = true;
+
+    // Hold SLIDE for 3 frames -> enters Bullet-Time Aim freeze with aim_ticks >= 2.
+    for _ in 0..3 {
+        let _ = g.step_frame(InputState { buttons: btn::RIGHT }, true, false);
+    }
+    assert!(g.world.player.aiming, "holding slide must enter frame-1 aim");
+    assert_eq!(g.world.player.vx, 0.0);
+
+    // CANCEL aborts aiming cleanly without launching.
+    let _ = g.step_frame(InputState { buttons: btn::CANCEL }, true, false);
+    assert!(!g.world.player.aiming);
+    assert_eq!(g.world.player.slide_timer, 0);
+    assert_eq!(g.world.player.dash_buf, 0);
+    assert_eq!(g.world.player.vx, 0.0);
+
+    // Release slide for 1 frame before starting a fresh flick.
+    let _ = g.step_frame(InputState { buttons: 0 }, false, false);
+    // A single-frame tap/flick launches immediately with no lingering aim freeze.
+    let _ = g.step_frame(InputState { buttons: btn::RIGHT }, true, false);
+    let _ = g.step_frame(InputState { buttons: btn::RIGHT }, false, false);
+    assert!(!g.world.player.aiming);
+    assert!(g.world.player.slide_timer > 0);
+    assert!(
+        g.world.player.vx > 5.0,
+        "expected launch vx > 5.0, got px={} py={} vx={} vy={} slide_timer={}",
+        g.world.player.px,
+        g.world.player.py,
+        g.world.player.vx,
+        g.world.player.vy,
+        g.world.player.slide_timer
+    );
+}
+
+#[test]
+fn golden_replay_invariants_r00_r10_r11() {
+    let run_replay = |room_key: &str, sx: f32, sy: f32, frames: usize, slide_at: Option<usize>| -> (f32, f32, f32, f32, u8, i32) {
+        let mut g = CubeGame::new(48_000, 0);
+        let idx = g.room_by_key(room_key).unwrap();
+        g.enter_room(idx, sx, sy, None);
+        g.world.mode = Mode::Playing;
+        g.world.fx.fade_alpha = 0;
+        g.world.fx.fade_dir = 0;
+        g.world.player.on_ground = true;
+        for f in 0..frames {
+            let slide = slide_at.map_or(false, |s| f == s);
+            let _ = g.step_frame(InputState { buttons: btn::RIGHT }, slide, false);
+        }
+        (
+            g.world.player.px,
+            g.world.player.py,
+            g.world.player.vx,
+            g.world.player.vy,
+            g.world.player.bell_pitch_step,
+            g.world.player.hp,
+        )
+    };
+
+    for (key, sx, sy, frames, slide_at) in [
+        ("frost_causeway", 140.0, 240.0, 90, None),
+        ("prism_cloister", 80.0, 240.0, 60, Some(20)),
+        ("ember_gauntlet", 120.0, 240.0, 75, Some(25)),
+    ] {
+        let a = run_replay(key, sx, sy, frames, slide_at);
+        let b = run_replay(key, sx, sy, frames, slide_at);
+        assert_eq!(a, b, "replay mismatch in {key}");
+    }
+}

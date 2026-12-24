@@ -2,7 +2,7 @@
 
 use crate::items::ItemId;
 
-/// Number of relics placed across The Ashen Belfry (`BellClapper`, `RimeHeart`, `MirrorShades`, `GlacierCore`, `SpireKeystone`).
+/// Number of relics placed across The Ashen Belfry (`BellClapper`, `RimeHeart`, `RefractionLens`, `GlacierCore`, `SpireKeystone`).
 pub const ACT1_RELIC_COUNT: usize = 5;
 
 /// Shared Act I completion percentage formula used by both `MetaSave` and live HUD/Map.
