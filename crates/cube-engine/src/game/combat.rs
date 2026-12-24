@@ -237,9 +237,27 @@ impl CubeGame {
             }
         }
         let coin_mult = if self.world.progress.stats.double_gold { 4 } else { 2 };
+        const URN_QUIPS: [&str; 5] = [
+            "BOOM MIC?",
+            "CAMERA?",
+            "NICE PROP!",
+            "CATERING?",
+            "STUNT POT?",
+        ];
         for (ux, uy) in broken_urns {
             self.spawn_burst(ux, uy - 8.0, 0xC99A49, 10);
             self.audio.trigger(Sfx::Shatter);
+            let h = (ux as u32).wrapping_mul(31) ^ self.world.tick;
+            if h % 3 == 0 {
+                let quip = URN_QUIPS[(h as usize / 3) % URN_QUIPS.len()];
+                self.world.fx.dmg_pops.push(DamagePop {
+                    x: ux,
+                    y: uy - 24.0,
+                    text: quip.into(),
+                    color: 0x9DEFFF,
+                    life: 62,
+                });
+            }
             for k in 0..coin_mult {
                 let spread = k as f32 - (coin_mult as f32 - 1.0) * 0.5;
                 self.world.pickups.push(Pickup {

@@ -2,7 +2,7 @@
 
 use crate::audio::Sfx;
 use crate::rooms::RoomTile;
-use crate::types::SpikeFace;
+use crate::types::{DamagePop, SpikeFace};
 use crate::world::DoorSide;
 use super::{
     CubeGame, CUBE_H, GRAVITY, HALF_W, MAX_FALL, SLIDE_FRAMES, SLIDE_SPD, TACKLE_FRAMES,
@@ -328,8 +328,40 @@ impl CubeGame {
         self.world.fx.shake = 4;
         self.world.fx.shockwaves.push((p_cx, p_cy, 15, 0x9DEFFF));
         self.spawn_burst(p_cx, p_cy, 0xE8FCFF, 12);
+        self.world.player.bell_pitch_step = (self.world.player.bell_pitch_step + 1).min(8);
+        let chain = self.world.player.bell_pitch_step;
+        if chain >= 2 {
+            self.world.fx.dmg_pops.push(DamagePop {
+                x: p_cx,
+                y: p_cy - 18.0,
+                text: format!("CHAIN x{chain}"),
+                color: if chain >= 4 { 0xFFF8D6 } else { 0xFFD23F },
+                life: 48,
+            });
+        }
         self.audio.trigger(Sfx::Deflect);
         true
+    }
+
+    /// Cash out a high air-chain (`bell_pitch_step >= 3`) on landing with a crisp pop & chime.
+    fn cash_out_air_chain(&mut self) {
+        let chain = self.world.player.bell_pitch_step;
+        if chain >= 3 {
+            let px = self.world.player.px;
+            let py = self.world.player.py;
+            let col = if chain >= 4 { 0xFFF8D6 } else { 0xFFD23F };
+            self.world.fx.dmg_pops.push(DamagePop {
+                x: px,
+                y: py - 30.0,
+                text: format!("CHAIN x{chain}!"),
+                color: col,
+                life: 58,
+            });
+            self.world.fx.shockwaves.push((px, py - 2.0, 14, col));
+            self.spawn_burst(px, py - 4.0, col, if chain >= 4 { 10 } else { 6 });
+            self.audio.trigger(Sfx::Pickup);
+        }
+        self.world.player.bell_pitch_step = 0;
     }
 
     /// Pure Ice Kicker launch calculation shared by live physics and `simulate_aim_preview`.
@@ -836,7 +868,7 @@ impl CubeGame {
                         self.world.player.jump_launched = false;
                         self.world.player.on_ground = true;
                         self.world.player.air_launches_left = self.max_air_launches();
-                        self.world.player.bell_pitch_step = 0;
+                        self.cash_out_air_chain();
                         if was_air && impact_vy >= 2.2 {
                             let dust_n = if impact_vy > 5.0 { 6 } else { 3 };
                             self.spawn_dust(self.world.player.px, self.world.player.py, 0.0, dust_n);
@@ -1005,7 +1037,7 @@ impl CubeGame {
         self.world.player.jump_launched = false;
         self.world.player.on_ground = true;
         self.world.player.air_launches_left = self.max_air_launches();
-        self.world.player.bell_pitch_step = 0;
+        self.cash_out_air_chain();
 
         let downhill_dir = match tile {
             RoomTile::SlopeUpLeft => 1.0,

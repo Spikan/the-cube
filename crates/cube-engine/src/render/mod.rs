@@ -773,6 +773,14 @@ impl CubeGame {
                 let cx = self.world.player.px + ox as f32;
                 let cy = self.world.player.py - 12.0 + oy as f32;
                 let trail_len = (spd * 1.4).min(11.0);
+                let step = self.world.player.bell_pitch_step;
+                let (core_col, edge_col) = if step >= 4 {
+                    (0xFFFFFF, 0xFFF8D6)
+                } else if step >= 2 {
+                    (0xFFF2A6, 0xFFD23F)
+                } else {
+                    (0xE8FCFF, 0x9DEFFF)
+                };
                 for (i, off) in [-6.0f32, 0.0, 6.0].iter().enumerate() {
                     let phase = ((self.world.tick as i32 * 2 + i as i32 * 5) % 9) as f32;
                     let sx = cx + px_n * *off + ux * (11.0 + phase);
@@ -786,7 +794,7 @@ impl CubeGame {
                         ex.round() as i32,
                         ey.round() as i32,
                         1,
-                        if i == 1 { 0xE8FCFF } else { 0x9DEFFF },
+                        if i == 1 { core_col } else { edge_col },
                     );
                 }
             }

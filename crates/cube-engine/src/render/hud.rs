@@ -232,6 +232,30 @@ impl CubeGame {
             }
         }
 
+        // Flow State escalation: subtle screen-edge speedlines + pulsing CHAIN xN stamp
+        let chain = self.world.player.bell_pitch_step;
+        if chain >= 2 && !self.world.player.aiming && self.world.mode == Mode::Playing {
+            let line_col = if chain >= 4 { 0xFFF8D6 } else { 0xFFD23F };
+            let speed_alpha: u32 = if chain >= 4 { 115 } else { 70 };
+            for i in 0..4i32 {
+                let y = 26 + ((self.world.tick as i32 * 7 + i * 67) % (SCREEN_H as i32 - 52));
+                let len = 12 + ((i * 9 + self.world.tick as i32) % 14);
+                fill_rect_alpha(fb, 0, y, len, 1, line_col, speed_alpha);
+                fill_rect_alpha(fb, SCREEN_W as i32 - len, y + 11, len, 1, line_col, speed_alpha);
+            }
+            let pulse_on = chain >= 4 && (self.world.tick / 5) % 2 == 0;
+            let chain_col = if pulse_on { 0xFFF8D6 } else { 0xFFD23F };
+            let bob = if (self.world.tick / 6) % 2 == 0 { 0 } else { -1 };
+            draw_text_centered(
+                fb,
+                SCREEN_W as i32 / 2,
+                14 + bob,
+                &format!("CHAIN x{chain}"),
+                chain_col,
+                1,
+            );
+        }
+
         // Top-right corner radar driven by real LDtk world coords (centered on current room!)
         let cur_r = &self.world.rooms[self.world.cur_room];
         let mm_x0 = SCREEN_W as i32 - 64;
