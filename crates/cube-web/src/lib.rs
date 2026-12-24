@@ -87,7 +87,7 @@ pub extern "C" fn player_screen_x() -> f32 {
         s.borrow()
             .as_ref()
             .map(|st| st.game.player_screen_x())
-            .unwrap_or(480.0)
+            .unwrap_or(240.0)
     })
 }
 
@@ -97,7 +97,7 @@ pub extern "C" fn player_screen_y() -> f32 {
         s.borrow()
             .as_ref()
             .map(|st| st.game.player_screen_y())
-            .unwrap_or(270.0)
+            .unwrap_or(135.0)
     })
 }
 

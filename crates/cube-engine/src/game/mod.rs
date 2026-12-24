@@ -230,6 +230,7 @@ impl CubeGame {
         self.world.player.jump_launched = false;
         self.world.player.prism_cd = 0;
         self.world.player.aiming = false;
+        self.world.player.aim_lock_pt = None;
         self.reset_chain();
         self.world.player.ang_vel = 0.0;
         self.world.player.last_launch_banked = false;
@@ -261,7 +262,7 @@ impl CubeGame {
         let room = &mut self.world.rooms[room_idx];
         room.visited = true;
         for v in &mut room.vents {
-            v.timer = v.phase % v.interval.max(30);
+            v.timer = v.phase % v.interval.max(60);
             v.burst_cd = 0;
         }
         // Unify Biome 3 (Soot Cisterns) & Biome 4 (Kiln Furnace) into one cohesive 5-room lower
@@ -416,6 +417,9 @@ impl CubeGame {
 
     pub(super) fn advance_chain(&mut self) -> u8 {
         self.world.player.bell_pitch_step = self.world.player.bell_pitch_step.saturating_add(1).min(99);
+        if self.world.player.bell_pitch_step > self.world.progress.max_chain {
+            self.world.progress.max_chain = self.world.player.bell_pitch_step;
+        }
         self.world.player.bell_pitch_step
     }
 
@@ -876,7 +880,8 @@ impl CubeGame {
                     self.resolve_x(step_prev_y, step_was_ground);
                     self.resolve_y(step_prev_y, drop_through, step_was_ground);
                     slope_tile = self.resolve_slope(step_was_ground, left_now, right_now, down_now);
-                    if self.world.player.clinging_wall != 0
+                    if self.world.mode != Mode::Playing
+                        || self.world.player.clinging_wall != 0
                         || self.world.player.vx * pre_vx < 0.0
                         || self.world.player.vy * pre_vy < 0.0
                     {
@@ -1068,6 +1073,7 @@ impl CubeGame {
         self.world.player.vy = 0.0;
         self.world.player.slide_timer = 0;
         self.world.player.aiming = false;
+        self.world.player.aim_lock_pt = None;
         self.world.player.skating = false;
         self.world.player.clinging_wall = 0;
         self.world.player.wall_coyote = 0;

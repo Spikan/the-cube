@@ -45,6 +45,8 @@ pub struct MetaSave {
     pub music_vol: u8,
     /// SFX volume step `0..=10` (default `10` = 100%).
     pub sfx_vol: u8,
+    /// Highest Style/Flow air-chain achieved in the current run.
+    pub max_chain: u8,
     /// Extensible named flags for multi-act content beyond 8/32-bit masks (persisted in `cube3`).
     pub named_flags: std::collections::BTreeSet<String>,
 }
@@ -71,6 +73,7 @@ impl Default for MetaSave {
             ashton_seen: 0,
             music_vol: 10,
             sfx_vol: 10,
+            max_chain: 0,
             named_flags: std::collections::BTreeSet::new(),
         }
     }
@@ -92,7 +95,7 @@ impl MetaSave {
             .collect::<Vec<_>>()
             .join("|");
         format!(
-            "cube3;save={};shrine={};vis={};taken={};bar={};gates={};shop={};spikes={};boss={};items={};gold={};deaths={};wins={};ticks={};biomes={};seen={};ashton={};mvol={};svol={};flags={}",
+            "cube3;save={};shrine={};vis={};taken={};bar={};gates={};shop={};spikes={};boss={};items={};gold={};deaths={};wins={};ticks={};biomes={};seen={};ashton={};mvol={};svol={};maxchain={};flags={}",
             if self.has_save { 1 } else { 0 },
             self.shrine_room,
             self.visited_mask,
@@ -112,6 +115,7 @@ impl MetaSave {
             self.ashton_seen,
             self.music_vol.min(10),
             self.sfx_vol.min(10),
+            self.max_chain.min(99),
             flags,
         )
     }
@@ -144,6 +148,7 @@ impl MetaSave {
                     "ashton" => m.ashton_seen = v.parse().unwrap_or(0),
                     "mvol" => m.music_vol = v.parse::<u8>().unwrap_or(10).min(10),
                     "svol" => m.sfx_vol = v.parse::<u8>().unwrap_or(10).min(10),
+                    "maxchain" => m.max_chain = v.parse::<u8>().unwrap_or(0).min(99),
                     "flags" if !v.is_empty() => {
                         for flag in v.split('|').filter(|f| !f.is_empty()) {
                             m.named_flags.insert(flag.to_string());

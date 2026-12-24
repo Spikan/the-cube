@@ -301,7 +301,8 @@
           return;
         }
         if (e.button === 2) { mousePrismHeld = true; }
-        else { mouseSlideHeld = true; }
+        else if (e.button === 0) { mouseSlideHeld = true; }
+        else if (e.button === 1) { touchMask |= BTN.CANCEL; }
       } else if (wasmIsInMenu() && wasmMouseClick) {
         // On touch devices, tapping directly on the canvas clicks menus cleanly.
         const r = canvas.getBoundingClientRect();
@@ -334,14 +335,15 @@
     const endCanvasPtr = (e) => {
       if (e.pointerType === 'mouse') {
         if (e.button === 2) mousePrismHeld = false;
-        else mouseSlideHeld = false;
+        else if (e.button === 0) mouseSlideHeld = false;
+        else if (e.button === 1) touchMask &= ~BTN.CANCEL;
       } else if (e.pointerId === canvasAimPtr) {
         canvasAimActive = false;
         canvasAimPtr = null;
       }
     };
-    canvas.addEventListener('pointerup', endCanvasPtr);
-    canvas.addEventListener('pointercancel', endCanvasPtr);
+    window.addEventListener('pointerup', endCanvasPtr);
+    window.addEventListener('pointercancel', endCanvasPtr);
     document.getElementById('btn-menu').addEventListener('click', () => { ensureAudio.unlock(); menuPulse = 2; });
     document.getElementById('btn-map').addEventListener('click', () => { ensureAudio.unlock(); mapPulse = 2; });
 
@@ -767,7 +769,7 @@
         canvas.classList.remove('cursor-hidden');
       }
 
-      const kbDirs = (m & (BTN.LEFT | BTN.RIGHT | BTN.UP | BTN.DOWN)) !== 0;
+      const kbDirs = (m & (BTN.LEFT | BTN.RIGHT | BTN.UP | BTN.DOWN | BTN.B)) !== 0 || prism;
       if (kbDirs && !mouseSlideHeld && !mousePrismHeld) {
         mouseAimActive = false;
       }
@@ -984,6 +986,7 @@
         started = true;
         ensureAudio.unlock();
         if (window.__cubeBgm && ex.current_music_track_id) {
+          if (wasmSetMusicEnabled) wasmSetMusicEnabled(musicEnabled ? 1 : 0);
           const engMusic = ex.is_music_enabled ? ex.is_music_enabled() !== 0 : true;
           const mVol = ex.current_music_volume ? ex.current_music_volume() : 1.0;
           window.__cubeBgm.sync(ex.current_music_track_id(), musicEnabled && engMusic, mVol);

@@ -584,7 +584,7 @@ impl CubeGame {
                 let from_above = self.world.player.vy > 0.2
                     && !self.world.player.on_ground
                     && (py - 4.0) < ey_mid + 4.0;
-                if sliding || spike_aligned || from_above {
+                if !self.world.player.aiming && (sliding || spike_aligned || from_above) {
                     if self.world.player.enemy_hit_cd == 0 {
                         let b_dir = if px < e.x { -1.0 } else { 1.0 };
                         let is_stomp = from_above && !sliding && !spike_aligned;
@@ -818,7 +818,7 @@ impl CubeGame {
             }
         } else {
             self.world.fx.hitstop = self.world.fx.hitstop.max(2);
-            let hit_col = if dmg >= 3 { 0xFFD23F } else { 0xFFFFFF };
+            let hit_col = if shown_dmg >= 3 { 0xFFD23F } else { 0xFFFFFF };
             self.spawn_burst(ex, ey, hit_col, 7);
             self.spawn_burst(ex, ey, 0x7CF3FF, 3);
             self.audio.trigger(Sfx::Hurt);
@@ -1068,6 +1068,7 @@ impl CubeGame {
         self.world.player.jump_launched = false;
         self.world.player.vy = -3.8;
         self.world.player.aiming = false;
+        self.world.player.aim_lock_pt = None;
         self.world.player.skating = false;
         self.reset_chain();
         self.world.fx.shake = 6;

@@ -788,7 +788,8 @@ impl CubeGame {
                             draw_text_centered(fb, ex, ey - 52, "RING!", rcol, 1);
                             for b in &room.bumpers {
                                 let br = b.r as i32 + 5 + ((self.world.tick / 3) % 4) as i32;
-                                draw_ring(fb, b.x as i32 + ox, b.y as i32 + oy, br, 1, rcol, 150);
+                                let sway = bell_sway_px(b.sway_timer);
+                                draw_ring(fb, b.x as i32 + ox + sway, b.y as i32 + oy, br, 1, rcol, 150);
                             }
                         }
                     }
@@ -853,9 +854,10 @@ impl CubeGame {
                     .iter()
                     .any(|&(px, py, _)| (px - b.x).abs() < 0.5 && (py - b.y).abs() < 0.5)
                 {
+                    let sway = bell_sway_px(b.sway_timer);
                     draw_ring(
                         fb,
-                        b.x as i32 + ox,
+                        b.x as i32 + ox + sway,
                         b.y as i32 + oy,
                         b.r as i32 + 4 + pulse.max(0),
                         1,

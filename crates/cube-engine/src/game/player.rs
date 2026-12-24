@@ -196,6 +196,7 @@ impl CubeGame {
                 self.fire_slide(true, left_now, right_now);
             }
             self.world.player.aiming = false;
+            self.world.player.aim_lock_pt = None;
             self.world.player.jump_buf = 0;
             if self.world.player.coyote == 0 && active_wall == 2 {
                 // Jumping off a ceiling cling drops cleanly instead of bonking straight upward!
@@ -282,7 +283,14 @@ impl CubeGame {
             } else {
                 MAX_FALL
             };
-            self.world.player.vy = (self.world.player.vy + GRAVITY * grav_mult).min(max_fall);
+            let zero_grav_rail = self.world.player.slide_timer > 8
+                && self.world.player.vy.abs() < 0.05
+                && self.world.player.vx.abs() > 7.5;
+            if zero_grav_rail {
+                self.world.player.vy = 0.0;
+            } else {
+                self.world.player.vy = (self.world.player.vy + GRAVITY * grav_mult).min(max_fall);
+            }
         }
 
     }

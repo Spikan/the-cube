@@ -150,7 +150,7 @@ impl MusicPlayer {
                     self.playing = false;
                 }
             }
-            self.was_in_intro = in_intro;
+            // Do NOT clear `was_in_intro` while muted so unmuting after the intro still seeks past 22.6s!
             return;
         }
 

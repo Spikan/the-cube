@@ -3455,3 +3455,31 @@ fn no_bell_blocks_door_exit_chute() {
         }
     }
 }
+
+#[test]
+fn max_chain_persists_in_cube3_and_aim_freeze_blocks_spike_hits() {
+    use crate::save::MetaSave;
+
+    // `max_chain` round-trips cleanly through `cube3;`.
+    let mut s = MetaSave::default();
+    s.has_save = true;
+    s.max_chain = 17;
+    assert_eq!(MetaSave::decode(&s.encode()).max_chain, 17);
+
+    // Holding Frost Spikes + Bullet-Time Aim beside an enemy must NOT deal free frozen hits.
+    let mut g = CubeGame::new(48_000, 0);
+    g.enter_debug_sandbox();
+    let r01 = g.room_by_key("silent_narthex").unwrap();
+    g.enter_room(r01, 240.0, 352.0, None);
+    g.world.progress.spikes_unlocked = true;
+    g.world.enemies.clear();
+    g.debug_spawn_enemy(crate::rooms::EnemyKind::AshHusk, 254.0, 352.0);
+    g.world.player.on_ground = true;
+    g.world.player.hurt_timer = 60;
+    let hp_before = g.world.enemies[0].hp;
+    for _ in 0..16 {
+        let _ = g.step_frame(InputState { buttons: btn::RIGHT }, true, true);
+    }
+    assert!(g.world.player.aiming);
+    assert_eq!(g.world.enemies[0].hp, hp_before, "aim-freeze must not deal free spike hits");
+}

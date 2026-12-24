@@ -430,6 +430,8 @@ fn main() {
             prev_mouse = None;
             prev_m_left = false;
             prev_m_right = false;
+            mouse_aim_active = false;
+            next_frame = Instant::now();
             continue;
         }
         if win.is_key_pressed(Key::M, KeyRepeat::No) {

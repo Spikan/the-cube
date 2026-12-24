@@ -108,6 +108,7 @@ impl CubeGame {
         w.progress.gates_open = gates;
         w.progress.broken_crystals_mask = self.meta.broken_crystals_mask;
         w.progress.spikes_unlocked = self.meta.spikes_unlocked;
+        w.progress.max_chain = self.meta.max_chain;
         w.progress.powers.clear();
         for flag in &self.meta.named_flags {
             if let Some(p) = flag.strip_prefix("power:") {
@@ -218,6 +219,7 @@ impl CubeGame {
         }
         self.meta.bosses_defeated = self.world.progress.bosses_defeated;
         self.meta.gold = self.world.progress.gold;
+        self.meta.max_chain = self.world.progress.max_chain;
         self.meta.deaths = self.world.progress.deaths;
         self.meta.run_ticks = self.world.run_ticks;
         self.meta.biomes_discovered = self.world.progress.biomes_discovered;

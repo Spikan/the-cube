@@ -485,6 +485,15 @@ impl CubeGame {
                     self.world.player.hp = self.world.progress.stats.max_hp;
                     self.world.player.soul_hp = self.world.progress.stats.base_armor.min(6);
                     self.world.player.hurt_timer = 45;
+                    self.world.player.visual_angle = 0.0;
+                    self.world.player.ang_vel = 0.0;
+                    self.world.player.skating = false;
+                    self.world.player.slide_cd = 0;
+                    self.world.player.is_heavy_launch = false;
+                    self.world.player.enemy_hit_cd = 0;
+                    self.world.player.wall_hit_cd = 0;
+                    self.world.player.parry_timer = 0;
+                    self.world.player.aim_lock_pt = None;
                     self.world.fx.fade_alpha = 220;
                     self.world.fx.fade_dir = -1;
                     self.reset_regular_enemies_on_rest();
@@ -514,6 +523,7 @@ impl CubeGame {
                 if escape_edge && self.world.player.aiming {
                     self.world.player.aiming = false;
                     self.world.player.aim_ticks = 0;
+                    self.world.player.aim_lock_pt = None;
                     self.world.player.dash_buf = 0;
                     self.audio.trigger(Sfx::UiCancel);
                     return None;
@@ -521,6 +531,7 @@ impl CubeGame {
                 if pause_edge || escape_edge {
                     self.world.player.aiming = false;
                     self.world.player.aim_ticks = 0;
+                    self.world.player.aim_lock_pt = None;
                     self.world.mode = Mode::PauseMenu;
                     self.world.menu.pause_cursor = 0;
                     self.audio.trigger(Sfx::UiConfirm);
@@ -530,6 +541,7 @@ impl CubeGame {
                 if map_edge {
                     self.world.player.aiming = false;
                     self.world.player.aim_ticks = 0;
+                    self.world.player.aim_lock_pt = None;
                     self.world.mode = Mode::Paused;
                     self.audio.trigger(Sfx::UiConfirm);
                     let track = self.current_music_track();
