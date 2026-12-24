@@ -217,6 +217,20 @@ impl CubeGame {
             p.aiming = false;
             p.aim_ticks = 0;
             p.spin_timer = 0;
+            // Smoothly settle rotation & squash back upright (`0.0`).
+            let two_pi = std::f32::consts::TAU;
+            let mut a = p.visual_angle % two_pi;
+            if a > std::f32::consts::PI {
+                a -= two_pi;
+            } else if a < -std::f32::consts::PI {
+                a += two_pi;
+            }
+            p.visual_angle = if a.abs() < 0.04 { 0.0 } else { a * 0.65 };
+            if p.on_ground && p.squash.abs() > 0.01 {
+                p.squash *= 0.7;
+            } else if p.on_ground {
+                p.squash = 0.0;
+            }
             p.is_heavy_launch = false;
             p.facing_right = true;
             if p.py < ground_y {
@@ -282,12 +296,15 @@ impl CubeGame {
                 settle_cube(&mut self.world.player);
                 self.world.menu.r00_ashton_y += 1.0;
                 if (self.world.player.py < ground_y
+                    || self.world.player.visual_angle.abs() > 0.02
                     || !self.world.fx.particles.is_empty()
                     || !self.world.fx.shockwaves.is_empty())
                     && self.world.menu.r00_ashton_y < 40.0
                 {
                     return true;
                 }
+                self.world.player.visual_angle = 0.0;
+                self.world.player.squash = 0.0;
                 self.world.menu.pending_r00_intro = false;
                 self.world.menu.r00_intro_stage = 0;
                 self.world.fx.shake = 0;
