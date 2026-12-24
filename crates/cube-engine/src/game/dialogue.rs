@@ -432,7 +432,7 @@ impl CubeGame {
         let cur = self.world.cur_room;
         // Far-east Return Teleporter in ember_gauntlet warps straight back to the entrance!
         if self.world.rooms[cur].key == "ember_gauntlet"
-            && (self.world.player.px - 1480.0).abs() < 34.0
+            && (self.world.player.px - 1492.0).abs() < 28.0
             && (self.world.player.py - 224.0).abs() < 42.0
         {
             self.world.player.px = 112.0;

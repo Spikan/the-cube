@@ -2342,3 +2342,49 @@ fn r07_floor_kickers_launch_directly_into_bells() {
         g.world.player.py
     );
 }
+
+#[test]
+fn r11_all_four_bays_chain_kickers_into_bells_and_islands() {
+    let halves = [
+        ("First half (Start -> Cryo Font)", 96.0f32, 704.0f32),
+        ("Second half (Cryo Font -> Vault)", 768.0f32, 1344.0f32),
+    ];
+    for (name, start_x, target_x) in halves {
+        let mut g = CubeGame::new(48_000, 0);
+        g.restart(0, true);
+        g.world.fx.fade_alpha = 0;
+        g.world.fx.fade_dir = 0;
+        let r11 = g.room_by_key("ember_gauntlet").unwrap();
+        g.enter_room(r11, start_x, 240.0, None);
+        g.world.progress.seen_flags = u64::MAX;
+        g.world.dialogue = None;
+        g.world.fx.room_grace = 0;
+        g.world.player.vx = 3.45;
+        g.world.player.on_ground = true;
+
+        let mut max_combo = 0u8;
+        let mut reached = false;
+        let mut trace = Vec::new();
+        for f in 0..220 {
+            let _ = g.step_frame(InputState { buttons: btn::RIGHT }, false, false);
+            max_combo = max_combo.max(g.world.player.bell_pitch_step);
+            if f % 10 == 0 {
+                trace.push(format!("({:.0},{:.0})", g.world.player.px, g.world.player.py));
+            }
+            if g.world.player.px >= target_x && g.world.player.py <= 260.0 {
+                reached = true;
+                break;
+            }
+            if g.world.player.py > 384.0 {
+                break;
+            }
+        }
+        eprintln!("{name}: combo={max_combo} reached={reached} final=({:.1},{:.1}) trace={}", g.world.player.px, g.world.player.py, trace.join(" "));
+        assert!(
+            max_combo >= 2 && reached,
+            "{name} failed! combo={max_combo} reached={reached} final=({:.1},{:.1})",
+            g.world.player.px,
+            g.world.player.py
+        );
+    }
+}

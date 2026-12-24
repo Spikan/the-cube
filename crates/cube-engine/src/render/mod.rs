@@ -406,13 +406,13 @@ impl CubeGame {
             }
         }
         if room.key == "ember_gauntlet" {
-            let (tx, ty) = (1480 + ox, 224 + oy);
+            let (tx, ty) = (1492 + ox, 224 + oy);
             let pulse = ((self.world.tick as f32 * 0.14).sin() * 4.0) as i32;
             radial_glow(fb, tx, ty - 14, 22 + pulse, 0x7CF3FF, 72);
             fill_rect(fb, tx - 8, ty - 2, 16, 2, 0x3D9AD1);
             draw_ring(fb, tx, ty - 14, 9 + (pulse / 2), 2, 0xE8FCFF, 230);
             fill_circle(fb, tx, ty - 14, 4, 0x7CF3FF);
-            if (self.world.player.px - 1480.0).abs() < 34.0
+            if (self.world.player.px - 1492.0).abs() < 28.0
                 && (self.world.player.py - 224.0).abs() < 42.0
                 && self.world.dialogue.is_none()
             {
