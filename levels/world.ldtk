@@ -20983,29 +20983,6 @@
               "fieldInstances": []
             },
             {
-              "__identifier": "Shrine",
-              "__grid": [
-                63,
-                15
-              ],
-              "__pivot": [
-                0.5,
-                0.5
-              ],
-              "__tags": [],
-              "__tile": null,
-              "__smartColor": "#FFFFFF",
-              "iid": "r11c_Shrine_1016_240",
-              "width": 16,
-              "height": 16,
-              "defUid": 0,
-              "px": [
-                1016,
-                240
-              ],
-              "fieldInstances": []
-            },
-            {
               "__identifier": "Pedestal",
               "__grid": [
                 87,
