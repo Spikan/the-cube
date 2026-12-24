@@ -2509,3 +2509,51 @@ fn math_check_r02_zigzag_r04_kicker_and_r11_bay3_prism() {
     assert!(r4_aim_hits >= 1, "R04 KickerRight + Aim-Launch must ring Bell 1! aim={r4_aim_hits}");
     assert!(r11_hits >= 1 && reached_vault, "R11 Bay 3 Aim-Launch must ring Bell 3 and land on Vault! hits={r11_hits} reached={reached_vault}");
 }
+
+#[test]
+fn r10_east_curtain_blocks_straight_launch_and_rewards_floor_bounce() {
+    // From a jump apex beside the entry door (656, 176), a direct horizontal Aim-Launch
+    // hits the hanging curtain (cols 34..35), whereas a 48 deg down-left floor bounce skips
+    // cleanly under y=160 and rings Bell (536, 176) on the rise!
+    let run_shot = |aim_x: f32, aim_y: f32| -> (u8, bool) {
+        let mut g = CubeGame::new(48_000, 0);
+        g.restart(0, true);
+        g.world.fx.fade_alpha = 0;
+        g.world.fx.fade_dir = 0;
+        g.world.progress.seen_flags = u64::MAX;
+        g.world.dialogue = None;
+        g.world.fx.room_grace = 0;
+        let r10 = g.room_by_key("prism_cloister").unwrap();
+        g.enter_room(r10, 656.0, 176.0, None);
+        g.world.player.on_ground = false;
+        g.world.player.vx = 0.0;
+        g.world.player.vy = 0.0;
+        g.set_analog_aim(aim_x, aim_y);
+        let mut hits = 0u8;
+        let mut bounced = false;
+        for f in 0..80 {
+            let slide_held = f < 5;
+            let prev_vy = g.world.player.vy;
+            let _ = g.step_frame(InputState::default(), slide_held, false);
+            if prev_vy > 4.0 && g.world.player.vy < 0.0 && g.world.player.bell_pitch_step == 0 {
+                bounced = true;
+            }
+            hits = hits.max(g.world.player.bell_pitch_step);
+            if hits > 0 {
+                break;
+            }
+        }
+        (hits, bounced)
+    };
+
+    let (direct_hits, _) = run_shot(-1.0, 0.0);
+    let (bounce_hits, did_bounce) = run_shot(-0.67, 0.74); // ~48 deg down-left
+    assert_eq!(
+        direct_hits, 0,
+        "Straight Aim-Launch from (656,176) must be blocked by R10's east curtain!"
+    );
+    assert!(
+        did_bounce && bounce_hits >= 1,
+        "48 deg down-left floor bounce from (656,176) must skip under R10's curtain and ring Bell (536,176)! did_bounce={did_bounce} hits={bounce_hits}"
+    );
+}
