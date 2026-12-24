@@ -10255,12 +10255,12 @@
             1,
             1,
             1,
-            2,
-            2,
-            2,
-            2,
-            2,
-            2,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
             0,
             0,
             0,
@@ -16954,6 +16954,75 @@
                 272
               ],
               "fieldInstances": []
+            },
+            {
+              "__identifier": "Bell",
+              "__grid": [
+                14,
+                15
+              ],
+              "__pivot": [
+                0.5,
+                0.5
+              ],
+              "__tags": [],
+              "__tile": null,
+              "__smartColor": "#FFFFFF",
+              "iid": "r08p_Bell_224_240",
+              "width": 16,
+              "height": 16,
+              "defUid": 0,
+              "px": [
+                224,
+                240
+              ],
+              "fieldInstances": []
+            },
+            {
+              "__identifier": "Bell",
+              "__grid": [
+                20,
+                12
+              ],
+              "__pivot": [
+                0.5,
+                0.5
+              ],
+              "__tags": [],
+              "__tile": null,
+              "__smartColor": "#FFFFFF",
+              "iid": "r08p_Bell_328_192",
+              "width": 16,
+              "height": 16,
+              "defUid": 0,
+              "px": [
+                328,
+                192
+              ],
+              "fieldInstances": []
+            },
+            {
+              "__identifier": "Coin",
+              "__grid": [
+                17,
+                13
+              ],
+              "__pivot": [
+                0.5,
+                0.5
+              ],
+              "__tags": [],
+              "__tile": null,
+              "__smartColor": "#FFFFFF",
+              "iid": "r08p_Coin_276_212",
+              "width": 16,
+              "height": 16,
+              "defUid": 0,
+              "px": [
+                276,
+                212
+              ],
+              "fieldInstances": []
             }
           ]
         },
@@ -18012,14 +18081,14 @@
             0,
             0,
             0,
-            2,
-            2,
-            2,
-            2,
-            2,
-            2,
-            2,
-            2,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
             0,
             0,
             0,
