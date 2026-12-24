@@ -3280,3 +3280,72 @@ fn bullet_graze_stays_body_local_during_high_speed_spin() {
     let mut fb = vec![0u32; 480 * 270];
     g.render_room_to(&mut fb);
 }
+
+#[test]
+#[ignore]
+fn render_spin_graze_demo_frames() {
+    use std::io::Write;
+    let out_dir = std::path::PathBuf::from(
+        r"C:\Users\thech\.gemini\antigravity\brain\3848f417-7ad8-4639-bdb0-bf2f4fe7c13c\scratch\spin_graze_frames",
+    );
+    let _ = std::fs::create_dir_all(&out_dir);
+    let mut g = CubeGame::new(48_000, 0);
+    g.enter_debug_sandbox();
+    let r01 = g.room_by_key("silent_narthex").unwrap();
+    g.enter_room(r01, 200.0, 352.0, None);
+    g.world.fx.room_toast = 0;
+    g.world.fx.biome_card = None;
+    g.world.enemies.clear();
+    g.world.player.on_ground = true;
+    g.world.player.facing_right = true;
+
+    let mut fb = vec![0u32; 480 * 270];
+    let mut raw = Vec::with_capacity(480 * 270 * 3);
+    let mut carved_any = false;
+    for f in 0..105u32 {
+        let buttons = if f < 22 { btn::RIGHT } else { 0 };
+        let slide = f == 22;
+        // Spawn grazing embers riding parallel to the spinning Cube's outer corners (clean carve, zero hurt-blink!).
+        if f == 58 {
+            let py_mid = g.world.player.py - 12.0;
+            g.debug_spawn_projectile(
+                g.world.player.px + 10.0,
+                py_mid - 4.0,
+                g.world.player.vx - 0.15,
+                g.world.player.vy + 1.1,
+                0xFF7B29,
+                6,
+            );
+        }
+        if f == 72 {
+            let py_mid = g.world.player.py - 12.0;
+            g.debug_spawn_projectile(
+                g.world.player.px - 10.0,
+                py_mid + 3.0,
+                g.world.player.vx + 0.15,
+                g.world.player.vy - 1.1,
+                0xFFD23F,
+                6,
+            );
+        }
+        let _ = g.step_frame(InputState { buttons }, slide, false);
+        assert_eq!(g.world.player.hurt_timer, 0, "frame {f} hurt vitals instead of grazing");
+        if !g.world.player.melt_carves.is_empty() {
+            carved_any = true;
+        }
+        if f >= 46 {
+            g.render_room_to(&mut fb);
+            raw.clear();
+            for &px in &fb {
+                raw.push(((px >> 16) & 0xFF) as u8);
+                raw.push(((px >> 8) & 0xFF) as u8);
+                raw.push((px & 0xFF) as u8);
+            }
+            let path = out_dir.join(format!("f_{:04}.ppm", f - 46));
+            let mut file = std::fs::File::create(path).unwrap();
+            file.write_all(b"P6\n480 270\n255\n").unwrap();
+            file.write_all(&raw).unwrap();
+        }
+    }
+    assert!(carved_any, "demo clip must actually carve melt notches while spinning!");
+}
