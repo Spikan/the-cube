@@ -364,6 +364,7 @@ impl CubeGame {
 
     pub(super) fn start_dialogue(&mut self, speaker: Speaker, pages: Vec<String>) {
         self.world.fx.radio_toast = None;
+        self.world.fx.pending_radio_reply = None;
         self.world.dialogue = Some(Dialogue {
             speaker,
             page_speakers: Vec::new(),
@@ -376,6 +377,7 @@ impl CubeGame {
 
     pub(super) fn start_scripted_dialogue(&mut self, lines: Vec<(Speaker, &str)>) {
         self.world.fx.radio_toast = None;
+        self.world.fx.pending_radio_reply = None;
         let first_speaker = lines.first().map(|l| l.0).unwrap_or(Speaker::Cube);
         let page_speakers = lines.iter().map(|l| l.0).collect();
         let pages = lines.into_iter().map(|l| l.1.to_string()).collect();

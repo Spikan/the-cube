@@ -499,6 +499,7 @@ pub struct FxState {
     pub banner: Option<(String, String, u32, u16)>,
     pub biome_card: Option<(u32, u16)>,
     pub radio_toast: Option<RadioToast>,
+    pub pending_radio_reply: Option<&'static str>,
     pub room_toast: u16,
     pub hitstop: u8,
     pub shake: u8,

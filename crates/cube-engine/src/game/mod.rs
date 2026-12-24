@@ -335,6 +335,9 @@ impl CubeGame {
         }
         if let Some((key, bit)) = enter_bark {
             self.trigger_radio_bark(key, Some(bit));
+            if key == "enter:silent_narthex" && self.world.fx.radio_toast.is_some() {
+                self.world.fx.pending_radio_reply = Some("enter:silent_narthex_reply");
+            }
         }
     }
 
@@ -562,6 +565,9 @@ impl CubeGame {
                 rt.timer -= 1;
             } else {
                 self.world.fx.radio_toast = None;
+                if let Some(reply_key) = self.world.fx.pending_radio_reply.take() {
+                    self.trigger_radio_bark(reply_key, None);
+                }
             }
         }
         if self.step_r00_intro_cutscene() {

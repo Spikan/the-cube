@@ -29,7 +29,8 @@
     ]
   },
   "radio_barks": {
-    "enter:silent_narthex": ["ashton", "...Hello? Wait—is yours stuck ON? Oh no. I can hear literally everything you say."],
+    "enter:silent_narthex": ["cube", "Whoa, huge bells! The Cube is pumped, uh yeah—nice ramp, Ashton!"],
+    "enter:silent_narthex_reply": ["ashton", "...Hello? Wait—is yours stuck ON? Oh no. I can hear literally everything you say."],
     "enter:belfry_shaft": ["ashton", "Tall shaft ahead. There's a cold Font down-left if you start melting."],
     "enter:bell_rope_nave": ["ashton", "Half the bells in there are rusted loose. Oh, great, you're aiming at them."],
     "enter:soot_cistern": ["ashton", "Hear that dripping? That's the cooling engine. Stop splashing in it."],
