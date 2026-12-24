@@ -477,7 +477,11 @@ impl CubeGame {
             }
             self.world.fx.shockwaves.push((vx, vy, 14, 0xFF9F43));
             self.spawn_burst(vx, vy, 0xFF7B29, 6);
-            self.audio.trigger(Sfx::Graze);
+            // Keep vents subtle: silent off-screen, no shrill high-pitched `Sfx::Graze` screech!
+            let dist = (vx - self.world.player.px).hypot(vy - (self.world.player.py - 12.0));
+            if dist < 240.0 {
+                self.audio.trigger_vent_puff((1.0 - dist / 240.0).clamp(0.15, 1.0));
+            }
         }
     }
 

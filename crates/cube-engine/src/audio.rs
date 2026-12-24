@@ -426,9 +426,9 @@ impl ChiptuneEngine {
                 self.ym.play_sfx(PATCH_WOOD_SMASH, 110.0, 40.0, 9.0, 0.24, 0.34, 0, 0.25, 14.0, 0.16);
             }
             Sfx::Graze => {
-                // Crisp high-frequency steam-sizzle hiss when fire melts outer ice!
-                self.ym.play_sfx(PATCH_STEEL_PING, 1680.0, 2400.0, 28.0, 0.045, 0.24, 0, 0.08, 60.0, 0.30);
-                self.ym.play_sfx(PATCH_SOFT_WOOD, 920.0, 1420.0, 18.0, 0.035, 0.14, 0, 0.12, 48.0, 0.25);
+                // Soft, crisp steam-sizzle when fire melts outer ice (never shrill!).
+                self.ym.play_sfx(PATCH_STEEL_PING, 1180.0, 1580.0, 22.0, 0.04, 0.16, 0, 0.06, 52.0, 0.24);
+                self.ym.play_sfx(PATCH_SOFT_WOOD, 680.0, 960.0, 16.0, 0.032, 0.11, 0, 0.10, 42.0, 0.20);
             }
             Sfx::Bank => {
                 // Tight stone thud + subtle frost crackle for wall/floor/ceiling banks!
@@ -444,6 +444,12 @@ impl ChiptuneEngine {
                 self.ym.play_sfx(PATCH_BRONZE_BELL, hz * 1.5, hz * 1.5, 0.0, 0.12, 0.18, 0, 0.08, 26.0, 0.24);
             }
         }
+    }
+
+    /// Soft, low, distance-attenuated furnace vent puff (no harsh high frequencies).
+    pub fn trigger_vent_puff(&mut self, proximity: f32) {
+        let vol = 0.11 * proximity.clamp(0.0, 1.0);
+        self.ym.play_sfx(PATCH_WOOD_SMASH, 96.0, 52.0, 14.0, 0.07, vol, 0, 0.18, 28.0, 0.16);
     }
 
     pub fn reset_music(&mut self) {
