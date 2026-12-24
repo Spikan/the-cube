@@ -398,6 +398,7 @@ impl CubeGame {
                                 color: 0xFF9F43,
                                 friendly: false,
                                 life: 175,
+                                grazed: false,
                             });
                         }
                     }
@@ -420,6 +421,7 @@ impl CubeGame {
                             color: 0xFF9F43,
                             friendly: false,
                             life: 165,
+                            grazed: false,
                         });
                     }
                 }
@@ -447,6 +449,7 @@ impl CubeGame {
                                 color: 0xFF6B2B,
                                 friendly: false,
                                 life: 150,
+                                grazed: false,
                             });
                         }
                     }
@@ -487,6 +490,7 @@ impl CubeGame {
                                     color: if enrage { 0xFFD23F } else { 0xFF6B2B },
                                     friendly: false,
                                     life: 165,
+                                    grazed: false,
                                 });
                             }
                         }
@@ -517,6 +521,7 @@ impl CubeGame {
                                     color: 0xFFD23F,
                                     friendly: false,
                                     life: 210,
+                                    grazed: false,
                                 });
                             }
                         } else {
@@ -535,6 +540,7 @@ impl CubeGame {
                                     color: 0xFF7B29,
                                     friendly: false,
                                     life: 200,
+                                    grazed: false,
                                 });
                             }
                         }
@@ -631,7 +637,22 @@ impl CubeGame {
                 self.world.player.shade_glint = 12;
                 self.world.fx.hitstop = 4;
                 self.world.fx.shake = 5;
-                self.damage_enemy(ei, dmg, ex, ey);
+                let is_bank_shot = self.world.progress.stats.refraction_lens
+                    && self.world.player.last_launch_banked
+                    && dmg > 0;
+                let final_dmg = if is_bank_shot { dmg + 1 } else { dmg };
+                self.damage_enemy(ei, final_dmg, ex, ey);
+                if is_bank_shot {
+                    self.world.player.bell_pitch_step =
+                        (self.world.player.bell_pitch_step + 1).min(8);
+                    self.world.fx.dmg_pops.push(DamagePop {
+                        x: ex,
+                        y: ey - 28.0,
+                        text: "BANK SHOT!".into(),
+                        color: 0xFFD23F,
+                        life: 48,
+                    });
+                }
                 if refreshes_air {
                     self.trigger_bell_clapper_aoe(ex, ey);
                 }
@@ -831,6 +852,39 @@ impl CubeGame {
             } else if (pr.x - px).abs() < 6.0 && (pr.y - py).abs() < 8.0 {
                 hurt = true;
             } else {
+                // Real-time melt-and-refreeze bullet graze!
+                // Misses The Cube's inner vitals/sunglasses, carving a steaming notch out of his outer ice!
+                let gx = pr.x - px;
+                let gy = pr.y - py;
+                if !pr.grazed && gx.abs() < 12.5 && gy.abs() < 13.5 {
+                    pr.grazed = true;
+                    if self.world.player.melt_carves.len() >= 8 {
+                        self.world.player.melt_carves.remove(0);
+                    }
+                    self.world.player.melt_carves.push(crate::types::MeltCarve {
+                        lx: gx.clamp(-10.0, 10.0),
+                        ly: gy.clamp(-11.0, 11.0),
+                        r: 4.6,
+                        max_r: 4.6,
+                        life: 44,
+                        max_life: 44,
+                    });
+                    self.world.player.bell_pitch_step =
+                        (self.world.player.bell_pitch_step + 1).min(8);
+                    self.world.player.shade_glint = self.world.player.shade_glint.max(8);
+                    self.spawn_burst(pr.x, pr.y, 0xFFFFFF, 4);
+                    self.spawn_burst(pr.x, pr.y, 0x7CF3FF, 4);
+                    self.audio.trigger(Sfx::Skate);
+                    if self.world.player.bell_pitch_step >= 2 {
+                        self.world.fx.dmg_pops.push(DamagePop {
+                            x: px,
+                            y: py - 24.0,
+                            text: "GRAZE!".into(),
+                            color: 0x9DEFFF,
+                            life: 36,
+                        });
+                    }
+                }
                 keep.push(pr);
             }
         }

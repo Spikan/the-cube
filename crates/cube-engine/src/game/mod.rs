@@ -233,6 +233,8 @@ impl CubeGame {
         self.world.player.hold_charge = 0;
         self.world.player.aiming = false;
         self.world.player.bell_pitch_step = 0;
+        self.world.player.last_launch_banked = false;
+        self.world.player.melt_carves.clear();
         self.world.player.air_launches_left = self.max_air_launches();
         {
             let r = &self.world.rooms[room_idx];
@@ -542,6 +544,16 @@ impl CubeGame {
         self.world.player.shade_glint = self.world.player.shade_glint.saturating_sub(1);
         self.world.player.dash_buf = self.world.player.dash_buf.saturating_sub(1);
         self.world.player.skid_timer = self.world.player.skid_timer.saturating_sub(1);
+        self.world.player.melt_carves.retain_mut(|mc| {
+            if mc.life <= 1 {
+                false
+            } else {
+                mc.life -= 1;
+                let t = mc.life as f32 / mc.max_life as f32;
+                mc.r = mc.max_r * t.sqrt();
+                true
+            }
+        });
         self.world.player.squash *= 0.80;
         if self.world.fx.shake > 0 {
             self.world.fx.shake -= 1;
@@ -866,6 +878,8 @@ impl CubeGame {
         self.world.player.visual_angle = 0.0;
         self.world.player.squash = 0.0;
         self.world.player.bell_pitch_step = 0;
+        self.world.player.last_launch_banked = false;
+        self.world.player.melt_carves.clear();
         self.world.player.on_ground = true;
         self.world.player.air_launches_left = self.max_air_launches();
         self.world.player.hurt_timer = 60;

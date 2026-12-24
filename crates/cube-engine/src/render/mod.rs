@@ -858,11 +858,32 @@ impl CubeGame {
             let sq = self.world.player.squash.clamp(-0.45, 0.45);
             let scale_x = 1.0 - sq * 0.48;
             let scale_y = 1.0 + sq * 0.52;
+            let cube_sx = self.world.player.px as i32 + ox;
+            let cube_sy = self.world.player.py as i32 + oy;
+            let has_carves = !self.world.player.melt_carves.is_empty();
+            let mut bg_snap = [0u32; 28 * 28];
+            let snap_x0 = cube_sx - 14;
+            let snap_y0 = cube_sy - 26;
+            if has_carves {
+                for dy in 0..28i32 {
+                    let sy = snap_y0 + dy;
+                    if sy < 0 || sy >= SCREEN_H as i32 {
+                        continue;
+                    }
+                    let row = sy as usize * SCREEN_W;
+                    for dx in 0..28i32 {
+                        let sx = snap_x0 + dx;
+                        if sx >= 0 && sx < SCREEN_W as i32 {
+                            bg_snap[(dy * 28 + dx) as usize] = fb[row + sx as usize];
+                        }
+                    }
+                }
+            }
             if !self.sprites.blit_bottom_center_transformed(
                 SpriteKey::Cube,
                 fb,
-                self.world.player.px as i32 + ox,
-                self.world.player.py as i32 + oy,
+                cube_sx,
+                cube_sy,
                 !self.world.player.facing_right,
                 hurt_blink,
                 self.world.player.visual_angle,
@@ -871,8 +892,8 @@ impl CubeGame {
             ) {
                 crate::sprites::draw_the_cube_rotated(
                     fb,
-                    self.world.player.px as i32 + ox,
-                    self.world.player.py as i32 + oy,
+                    cube_sx,
+                    cube_sy,
                     self.world.player.facing_right,
                     self.world.player.on_ground,
                     self.world.player.skating,
@@ -886,6 +907,57 @@ impl CubeGame {
                     self.world.player.visual_angle,
                     self.world.tick,
                 );
+            }
+            // Real-time melt-and-refreeze bullet-graze notches carved straight through The Cube's outer ice!
+            if has_carves {
+                for mc in &self.world.player.melt_carves {
+                    let cx_l = cube_sx as f32 + mc.lx;
+                    let cy_l = (cube_sy - 12) as f32 + mc.ly;
+                    let r = mc.r;
+                    let r_outer = r + 1.25;
+                    let hot = mc.max_life.saturating_sub(mc.life) < 8;
+                    let rim_col = if hot {
+                        0xFFFFFF
+                    } else if (self.world.tick + mc.life as u32) % 3 == 0 {
+                        0xE8FCFF
+                    } else {
+                        0x7CF3FF
+                    };
+                    for dy in 0..28i32 {
+                        let sy = snap_y0 + dy;
+                        if sy < 0 || sy >= SCREEN_H as i32 {
+                            continue;
+                        }
+                        let ly_from_foot = sy - cube_sy;
+                        let row = sy as usize * SCREEN_W;
+                        for dx in 0..28i32 {
+                            let sx = snap_x0 + dx;
+                            if sx < 0 || sx >= SCREEN_W as i32 {
+                                continue;
+                            }
+                            let lx_from_ctr = sx - cube_sx;
+                            // Never carve out The Cube's iconic sunglasses!
+                            if (-16..=-10).contains(&ly_from_foot) && lx_from_ctr.abs() <= 7 {
+                                continue;
+                            }
+                            let cur_px = fb[row + sx as usize];
+                            let bg_px = bg_snap[(dy * 28 + dx) as usize];
+                            if cur_px == bg_px {
+                                continue;
+                            }
+                            let dr = ((cur_px >> 16) & 0xFF) as i32 - ((bg_px >> 16) & 0xFF) as i32;
+                            let dg = ((cur_px >> 8) & 0xFF) as i32 - ((bg_px >> 8) & 0xFF) as i32;
+                            let db = (cur_px & 0xFF) as i32 - (bg_px & 0xFF) as i32;
+                            let is_solid_ice = dr.abs() + dg.abs() + db.abs() > 42;
+                            let d = (sx as f32 - cx_l).hypot(sy as f32 - cy_l);
+                            if d <= r {
+                                fb[row + sx as usize] = bg_px;
+                            } else if d <= r_outer && is_solid_ice {
+                                fb[row + sx as usize] = rim_col;
+                            }
+                        }
+                    }
+                }
             }
             // Diegetic recharging frost bar under The Cube while Dash is on cooldown (`slide_cd > 0`).
             if self.world.mode == Mode::Playing && self.world.player.slide_cd > 0 {

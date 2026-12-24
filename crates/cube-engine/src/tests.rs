@@ -266,10 +266,10 @@ fn shield_acolyte_flank_physical_cube_relics_and_cube3_save_round_trip() {
     g.world.fx.fade_dir = 0;
     g.world.fx.fade_alpha = 0;
 
-    // Grant GlacierCore (+1 impact damage) & RimeHeart (+2 Max HP)
+    // Grant GlacierCore (+1 impact damage) & RimeHeart (+1 Max HP)
     g.grant_item(ItemId::GlacierCore);
     g.grant_item(ItemId::RimeHeart);
-    assert_eq!(g.world.progress.stats.max_hp, 8);
+    assert_eq!(g.world.progress.stats.max_hp, 7);
     assert_eq!(g.world.progress.stats.bonus_damage, 1);
 
     // Frontal block on ShieldAcolyte vs. 3-dmg flank punish (2 heavy + 1 GlacierCore)!
@@ -347,7 +347,7 @@ fn shield_acolyte_flank_physical_cube_relics_and_cube3_save_round_trip() {
     g2.load_meta(&enc);
     g2.continue_from_save();
     assert!(g2.world.progress.spikes_unlocked);
-    assert_eq!(g2.world.progress.stats.max_hp, 8);
+    assert_eq!(g2.world.progress.stats.max_hp, 7);
     assert!(g2.world.rooms[8].barriers[0].broken);
 
     // Separate Music & SFX volume levels default to 100%, adjust via Pause Menu, and persist in cube3 saves
@@ -1998,6 +1998,7 @@ fn projectile_reflection_is_gated_on_mirror_shades_while_base_dash_extinguishes(
         damage: 1,
         size: 4,
         life: 60,
+        grazed: false,
     });
     let _ = g.step_frame(InputState::default(), false, false);
     assert_eq!(
@@ -2023,6 +2024,7 @@ fn projectile_reflection_is_gated_on_mirror_shades_while_base_dash_extinguishes(
         damage: 1,
         size: 4,
         life: 60,
+        grazed: false,
     });
     let _ = g.step_frame(InputState::default(), false, false);
     assert_eq!(
@@ -2046,6 +2048,7 @@ fn projectile_reflection_is_gated_on_mirror_shades_while_base_dash_extinguishes(
         damage: 1,
         size: 4,
         life: 60,
+        grazed: false,
     });
     let _ = g.step_frame(InputState::default(), false, false);
     assert_eq!(g.world.projectiles.len(), 1);
@@ -2653,4 +2656,148 @@ fn r01_r04_and_r05_stone_bounce_setups_compel_wall_and_ceiling_banks() {
     assert!(!r5_s1_str && !r5_s2_str, "R05 switchback shelves must block straight shots!");
     assert!(r5_s1_bank && r5_s1_prev, "R05 Step 1 left-wall bank must lock & ring Bell A! live={r5_s1_bank} prev={r5_s1_prev}");
     assert!(r5_s2_bank && r5_s2_prev, "R05 Step 2 right-wall bank must lock & ring Bell B! live={r5_s2_bank} prev={r5_s2_prev}");
+}
+
+#[test]
+fn bullet_graze_carves_melting_ice_and_refraction_lens_extends_preview() {
+    let mut g = CubeGame::new(48_000, 0);
+    g.restart(0, true);
+    g.world.fx.fade_alpha = 0;
+    g.world.fx.fade_dir = 0;
+    g.world.player.px = 260.0;
+    g.world.player.py = 240.0;
+    let hp0 = g.world.player.hp;
+    // Grazing shot passes through outer ice (dx = +9, outside ±6 vitals, inside ±12.5 shell).
+    g.world.projectiles.push(crate::types::Projectile {
+        x: 269.0,
+        y: 228.0,
+        vx: 0.0,
+        vy: 0.0,
+        color: 0xFF7B29,
+        friendly: false,
+        damage: 1,
+        size: 5,
+        life: 60,
+        grazed: false,
+    });
+    let _ = g.step_frame(InputState::default(), false, false);
+    assert_eq!(g.world.player.hp, hp0, "Outer-ice graze must not hurt vitals!");
+    assert_eq!(g.world.player.melt_carves.len(), 1, "Graze must carve a MeltCarve notch!");
+    assert!(g.world.projectiles[0].grazed, "Bullet must be marked grazed so it only triggers once!");
+    assert_eq!(g.world.player.bell_pitch_step, 1, "Graze must bump Flow State chain!");
+    let r0 = g.world.player.melt_carves[0].r;
+    // Render while carved to verify zero panics/bounds issues, then advance until refrozen.
+    let mut fb = vec![0u32; 480 * 270];
+    g.render_room_to(&mut fb);
+    for _ in 0..10 {
+        let _ = g.step_frame(InputState::default(), false, false);
+    }
+    assert!(
+        g.world.player.melt_carves[0].r < r0,
+        "MeltCarve radius must shrink as ice refreezes!"
+    );
+    for _ in 0..40 {
+        let _ = g.step_frame(InputState::default(), false, false);
+    }
+    assert!(g.world.player.melt_carves.is_empty(), "Ice must fully reform after 44 frames!");
+
+    // RefractionLens extends aim preview horizon (36f -> 52f) and toggles stats.refraction_lens.
+    g.world.player.px = 160.0;
+    g.world.player.py = 140.0;
+    g.world.player.on_ground = false;
+    g.world.player.aim_dx = 1.0;
+    g.world.player.aim_dy = 0.0;
+    let (pts_base, _) = g.simulate_aim_preview();
+    g.grant_item(ItemId::RefractionLens);
+    assert!(g.world.progress.stats.refraction_lens);
+    let (pts_lens, _) = g.simulate_aim_preview();
+    assert!(
+        pts_lens.len() > pts_base.len(),
+        "RefractionLens must extend Aim-Freeze preview horizon! base={} lens={}",
+        pts_base.len(),
+        pts_lens.len()
+    );
+}
+
+#[test]
+#[ignore]
+fn render_bullet_graze_demo_frames() {
+    use std::io::Write;
+    let out_dir = std::path::PathBuf::from(
+        r"C:\Users\thech\.gemini\antigravity\brain\3848f417-7ad8-4639-bdb0-bf2f4fe7c13c\scratch\graze_frames",
+    );
+    let _ = std::fs::create_dir_all(&out_dir);
+    let mut g = CubeGame::new(48_000, 0);
+    g.restart(0, true);
+    g.world.fx.fade_alpha = 0;
+    g.world.fx.fade_dir = 0;
+    g.world.fx.biome_card = None;
+    g.world.fx.room_toast = 0;
+    g.world.dialogue = None;
+    g.world.player.px = 240.0;
+    g.world.player.py = 240.0;
+    g.world.player.on_ground = true;
+    g.world.player.facing_right = true;
+    let mut fb = vec![0u32; 480 * 270];
+    let mut raw = Vec::with_capacity(480 * 270 * 3);
+
+    for f in 0..180u32 {
+        // Shoot 3 distinct grazing embers:
+        //  1) f=10: upper-right corner graze (head height)
+        //  2) f=48: lower-left corner graze (feet/side)
+        //  3) f=95: upper-left diagonal graze while right notch is still refreezing!
+        if f == 10 {
+            g.world.projectiles.push(crate::types::Projectile {
+                x: 286.0,
+                y: 221.0,
+                vx: -2.2,
+                vy: 0.0,
+                color: 0xFF7B29,
+                friendly: false,
+                damage: 1,
+                size: 6,
+                life: 80,
+                grazed: false,
+            });
+        } else if f == 48 {
+            g.world.projectiles.push(crate::types::Projectile {
+                x: 192.0,
+                y: 236.0,
+                vx: 2.3,
+                vy: 0.0,
+                color: 0xFFD23F,
+                friendly: false,
+                damage: 1,
+                size: 6,
+                life: 80,
+                grazed: false,
+            });
+        } else if f == 95 {
+            g.world.projectiles.push(crate::types::Projectile {
+                x: 204.0,
+                y: 200.0,
+                vx: 2.0,
+                vy: 1.4,
+                color: 0xFF6B2B,
+                friendly: false,
+                damage: 1,
+                size: 6,
+                life: 80,
+                grazed: false,
+            });
+        }
+        let _ = g.step_frame(InputState::default(), false, false);
+        g.render_room_to(&mut fb);
+        raw.clear();
+        for &px in &fb {
+            raw.push(((px >> 16) & 0xFF) as u8);
+            raw.push(((px >> 8) & 0xFF) as u8);
+            raw.push((px & 0xFF) as u8);
+        }
+        let path = out_dir.join(format!("f_{f:04}.ppm"));
+        let mut file = std::fs::File::create(path).unwrap();
+        let header = format!("P6\n480 270\n255\n");
+        file.write_all(header.as_bytes()).unwrap();
+        file.write_all(&raw).unwrap();
+    }
 }

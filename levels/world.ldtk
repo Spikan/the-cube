@@ -20810,7 +20810,7 @@
                 {
                   "__identifier": "kind",
                   "__type": "String",
-                  "__value": "MirrorShades",
+                  "__value": "RefractionLens",
                   "__tile": null,
                   "defUid": 33,
                   "realEditorValues": []

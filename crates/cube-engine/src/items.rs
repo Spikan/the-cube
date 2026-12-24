@@ -12,10 +12,11 @@ pub enum ItemId {
     MirrorShades,
     GildedFrost,
     SpireKeystone,
+    RefractionLens,
 }
 
 impl ItemId {
-    pub const ALL: [ItemId; 8] = [
+    pub const ALL: [ItemId; 9] = [
         ItemId::RimeHeart,
         ItemId::QuicksilverGlaze,
         ItemId::IroncladRime,
@@ -24,6 +25,7 @@ impl ItemId {
         ItemId::MirrorShades,
         ItemId::GildedFrost,
         ItemId::SpireKeystone,
+        ItemId::RefractionLens,
     ];
 
     pub fn name(self) -> &'static str {
@@ -36,12 +38,13 @@ impl ItemId {
             ItemId::MirrorShades => "Mirror Shades",
             ItemId::GildedFrost => "Gilded Frost",
             ItemId::SpireKeystone => "Spire Keystone",
+            ItemId::RefractionLens => "Refraction Lens",
         }
     }
 
     pub fn desc(self) -> &'static str {
         match self {
-            ItemId::RimeHeart => "+2 Max Frost Vessel & heal",
+            ItemId::RimeHeart => "+1 Max Frost Vessel & heal",
             ItemId::QuicksilverGlaze => "2x Air-Launch + faster slide",
             ItemId::IroncladRime => "+2 Frost Armor at Font",
             ItemId::BellClapper => "Bell/Wisp bounces pulse wave",
@@ -49,6 +52,7 @@ impl ItemId {
             ItemId::MirrorShades => "Slide-parry shots: 4 dmg & +1 Armor",
             ItemId::GildedFrost => "2x Gold from coffers & foes",
             ItemId::SpireKeystone => "Belfry Keystone: +1 dmg & speed",
+            ItemId::RefractionLens => "Longer Aim arc · +1 Bank Shot dmg",
         }
     }
 
@@ -62,6 +66,7 @@ impl ItemId {
             ItemId::MirrorShades => 0xE2C8FF,
             ItemId::GildedFrost => 0xFFC947,
             ItemId::SpireKeystone => 0xFFF2A6,
+            ItemId::RefractionLens => 0x7CF3FF,
         }
     }
 }
@@ -75,6 +80,7 @@ pub struct Stats {
     pub base_armor: i32,
     pub bell_shockwave: bool,
     pub mirror_parry: bool,
+    pub refraction_lens: bool,
     pub double_gold: bool,
 }
 
@@ -88,11 +94,12 @@ impl Stats {
             base_armor: 1,
             bell_shockwave: false,
             mirror_parry: false,
+            refraction_lens: false,
             double_gold: false,
         };
         for &it in items {
             match it {
-                ItemId::RimeHeart => s.max_hp += 2,
+                ItemId::RimeHeart => s.max_hp += 1,
                 ItemId::QuicksilverGlaze => {
                     s.skate_bonus += 0.55;
                     s.launch_bonus += 0.75;
@@ -101,6 +108,7 @@ impl Stats {
                 ItemId::BellClapper => s.bell_shockwave = true,
                 ItemId::GlacierCore => s.bonus_damage += 1,
                 ItemId::MirrorShades => s.mirror_parry = true,
+                ItemId::RefractionLens => s.refraction_lens = true,
                 ItemId::GildedFrost => s.double_gold = true,
                 ItemId::SpireKeystone => {
                     s.bonus_damage += 1;
@@ -172,6 +180,16 @@ pub fn draw_item_icon(fb: &mut [u32], x: i32, y: i32, id: ItemId) {
             fill_rect(fb, x + 4, y + 2, 2, 6, col);
             fill_rect(fb, x + 2, y + 4, 6, 3, col);
             put_px(fb, x + 4, y + 4, 0xFFFFFF);
+        }
+        ItemId::RefractionLens => {
+            // Cyan prism-lens with bent golden ray
+            fill_rect(fb, x + 4, y + 2, 2, 6, col);
+            fill_rect(fb, x + 3, y + 3, 4, 4, col);
+            fill_rect(fb, x + 2, y + 4, 6, 2, 0xE8FCFF);
+            put_px(fb, x + 1, y + 6, 0xFFD23F);
+            put_px(fb, x + 2, y + 5, 0xFFD23F);
+            put_px(fb, x + 7, y + 3, 0xFFD23F);
+            put_px(fb, x + 8, y + 2, 0xFFD23F);
         }
     }
 }

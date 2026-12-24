@@ -65,6 +65,7 @@ impl CubeGame {
         self.world.player.wall_coyote = 0;
         self.world.player.jump_launched = false;
         self.world.player.is_heavy_launch = heavy;
+        self.world.player.last_launch_banked = false;
         let boost = self.world.progress.stats.launch_bonus;
         if heavy {
             let spd = SLIDE_SPD + boost;
@@ -321,6 +322,7 @@ impl CubeGame {
         self.world.player.slide_timer = SLIDE_FRAMES;
         self.world.player.slide_cd = 0;
         self.world.player.is_heavy_launch = true;
+        self.world.player.last_launch_banked = true;
         self.world.player.air_launches_left = self.max_air_launches();
         self.world.player.prism_cd = 6;
         self.world.player.shade_glint = 12;
@@ -515,6 +517,7 @@ impl CubeGame {
         self.world.player.vx = Self::compute_wall_ricochet(dir, self.world.player.vx);
         self.world.player.facing_right = dir > 0.0;
         self.world.player.slide_timer = (self.world.player.slide_timer + 6).min(SLIDE_FRAMES);
+        self.world.player.last_launch_banked = true;
         self.world.player.shade_glint = 10;
         self.world.player.squash = -0.34;
         self.world.fx.hitstop = 2;
@@ -592,7 +595,8 @@ impl CubeGame {
         let mut sim_slide_timer = SLIDE_FRAMES;
         let mut sim_skating = self.world.player.skating;
 
-        for frame in 1..=36u8 {
+        let max_frames = if self.world.progress.stats.refraction_lens { 52u8 } else { 36u8 };
+        for frame in 1..=max_frames {
             let (nvx, nvy, nst) =
                 Self::step_slide_gravity(vx, vy, on_ground, sim_slide_timer, sim_skating);
             vx = nvx;
@@ -891,6 +895,7 @@ impl CubeGame {
                         self.world.player.vy = bvy;
                         self.world.player.jump_launched = false;
                         self.world.player.slide_timer = bst;
+                        self.world.player.last_launch_banked = true;
                         self.world.player.air_launches_left = self.max_air_launches();
                         self.world.player.squash = -0.35;
                         self.world.fx.shake = self.world.fx.shake.max(2);
@@ -901,6 +906,7 @@ impl CubeGame {
                         self.world.player.vy = 0.0;
                         self.world.player.jump_launched = false;
                         self.world.player.on_ground = true;
+                        self.world.player.last_launch_banked = false;
                         self.world.player.air_launches_left = self.max_air_launches();
                         self.cash_out_air_chain();
                         if was_air && impact_vy >= 2.2 {
@@ -990,6 +996,7 @@ impl CubeGame {
                         ) {
                             self.world.player.vy = bvy;
                             self.world.player.slide_timer = bst;
+                            self.world.player.last_launch_banked = true;
                             self.world.player.squash = -0.32;
                             self.world.player.shade_glint = 10;
                             self.world.fx.shake = self.world.fx.shake.max(2);
@@ -1085,6 +1092,7 @@ impl CubeGame {
         self.world.player.vy = 0.0;
         self.world.player.jump_launched = false;
         self.world.player.on_ground = true;
+        self.world.player.last_launch_banked = false;
         self.world.player.air_launches_left = self.max_air_launches();
         self.cash_out_air_chain();
 

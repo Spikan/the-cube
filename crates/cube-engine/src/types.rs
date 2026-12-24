@@ -321,6 +321,7 @@ pub struct Projectile {
     pub color: u32,
     pub friendly: bool,
     pub life: u16,
+    pub grazed: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -359,6 +360,17 @@ pub struct DamagePop {
     pub text: String,
     pub color: u32,
     pub life: u8,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct MeltCarve {
+    /// Local offset relative to The Cube's center `(px, py - 12.0)`.
+    pub lx: f32,
+    pub ly: f32,
+    pub r: f32,
+    pub max_r: f32,
+    pub life: u8,
+    pub max_life: u8,
 }
 
 #[derive(Debug, Clone)]
@@ -409,6 +421,10 @@ pub struct PlayerState {
     pub enemy_hit_cd: u8,
     pub wall_hit_cd: u8,
     pub prism_cd: u8,
+    /// True if the current active launch has bounced off a stone wall, floor, ceiling, or Prism.
+    pub last_launch_banked: bool,
+    /// Real-time bullet-graze notches carved out of The Cube's outer ice shell while refreezing.
+    pub melt_carves: Vec<MeltCarve>,
 }
 
 /// Persistent world progression flags, inventory & run stats.

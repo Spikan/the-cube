@@ -324,6 +324,8 @@ impl CubeGame {
                 enemy_hit_cd: 0,
                 wall_hit_cd: 0,
                 prism_cd: 0,
+                last_launch_banked: false,
+                melt_carves: Vec::new(),
             },
             progress: ProgressState {
                 shrine_room: 0,

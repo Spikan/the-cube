@@ -48,6 +48,7 @@ fn pedestal_kind_str(k: PedestalKind) -> &'static str {
         PedestalKind::Relic(ItemId::BellClapper) => "BellClapper",
         PedestalKind::Relic(ItemId::GlacierCore) => "GlacierCore",
         PedestalKind::Relic(ItemId::MirrorShades) => "MirrorShades",
+        PedestalKind::Relic(ItemId::RefractionLens) => "RefractionLens",
         PedestalKind::Relic(ItemId::GildedFrost) => "GildedFrost",
         PedestalKind::Relic(ItemId::SpireKeystone) => "SpireKeystone",
     }
@@ -61,6 +62,7 @@ fn parse_pedestal_kind(s: &str) -> PedestalKind {
         "BellClapper" => PedestalKind::Relic(ItemId::BellClapper),
         "GlacierCore" => PedestalKind::Relic(ItemId::GlacierCore),
         "MirrorShades" => PedestalKind::Relic(ItemId::MirrorShades),
+        "RefractionLens" => PedestalKind::Relic(ItemId::RefractionLens),
         "GildedFrost" => PedestalKind::Relic(ItemId::GildedFrost),
         "SpireKeystone" => PedestalKind::Relic(ItemId::SpireKeystone),
         _ => PedestalKind::SoulOrb,
