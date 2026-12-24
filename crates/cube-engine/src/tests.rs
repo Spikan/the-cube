@@ -703,8 +703,8 @@ fn coins_bounce_off_solid_walls_and_land_on_platforms_without_embedding() {
     });
     g.world.pickups.push(crate::types::Pickup {
         kind: crate::types::PickupKind::Coin,
-        x: 240.0,
-        y: 540.0,
+        x: 80.0,
+        y: 348.0,
         vx: 0.0,
         vy: 2.0,
         life: 540,
@@ -721,7 +721,7 @@ fn coins_bounce_off_solid_walls_and_land_on_platforms_without_embedding() {
         g.world.pickups[0].x
     );
     assert!(
-        g.world.pickups[1].y <= 544.5,
+        g.world.pickups[1].y <= 352.5,
         "Coin fell through platform: y={}",
         g.world.pickups[1].y
     );
@@ -1368,10 +1368,10 @@ fn down_dive_lands_on_platforms_short_hop_works_and_ceiling_jump_drops() {
     g.world.fx.fade_alpha = 0;
     g.world.fx.fade_dir = 0;
 
-    // Falling onto R02 platform (cols 10..=19, row 34 => y = 544) while holding Down MUST land solidly!
+    // Falling onto R02 platform (cols 0..=9, row 22 => y = 352) while holding Down MUST land solidly!
     g.world.cur_room = g.room_by_key("belfry_shaft").unwrap();
-    g.world.player.px = 184.0;
-    g.world.player.py = 532.0;
+    g.world.player.px = 80.0;
+    g.world.player.py = 340.0;
     g.world.player.vx = 0.0;
     g.world.player.vy = 3.0;
     g.world.player.on_ground = false;
@@ -1379,7 +1379,7 @@ fn down_dive_lands_on_platforms_short_hop_works_and_ceiling_jump_drops() {
         g.step_frame(InputState { buttons: btn::DOWN }, false, false);
     }
     assert!(
-        g.world.player.on_ground && (g.world.player.py - 544.0).abs() < 0.5,
+        g.world.player.on_ground && (g.world.player.py - 352.0).abs() < 0.5,
         "Holding Down to dive in air must NOT fall through one-way platforms! py={}, ground={}",
         g.world.player.py, g.world.player.on_ground
     );
@@ -1390,7 +1390,7 @@ fn down_dive_lands_on_platforms_short_hop_works_and_ceiling_jump_drops() {
     for _ in 0..6 {
         g.step_frame(InputState::default(), false, false);
     }
-    assert!(g.world.player.py > 548.0, "Down+Jump must drop through platform! py={}", g.world.player.py);
+    assert!(g.world.player.py > 356.0, "Down+Jump must drop through platform! py={}", g.world.player.py);
 
     // Variable jump height (short-hop) cuts upward velocity even while skating!
     g.world.cur_room = 0;
