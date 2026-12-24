@@ -140,6 +140,29 @@ impl CubeGame {
             }
             self.audio.trigger_bounce(pitch);
             self.trigger_bell_clapper_aoe(bx, by);
+            // Ringing a cathedral Bell in the Kiln staggers the Warden for a 2x punish window!
+            let mut stunned_boss = None;
+            for e in &mut self.world.enemies {
+                if e.alive && e.kind == EnemyKind::KilnWarden {
+                    e.stagger = e.stagger.max(110);
+                    e.telegraph = false;
+                    e.boss_intent = 0;
+                    e.hurt_flash = 10;
+                    stunned_boss = Some((e.x, e.y));
+                }
+            }
+            if let Some((ex, ey)) = stunned_boss {
+                self.world.fx.shockwaves.push((ex, ey - 20.0, 24, 0x7CF3FF));
+                self.world.fx.dmg_pops.push(DamagePop {
+                    x: ex,
+                    y: ey - 46.0,
+                    text: "BELL STAGGER x2!".to_string(),
+                    color: 0x7CF3FF,
+                    life: 54,
+                });
+                self.spawn_burst(ex, ey - 20.0, 0x7CF3FF, 14);
+                self.audio.trigger(Sfx::Deflect);
+            }
         }
     }
 
@@ -548,15 +571,16 @@ impl CubeGame {
             }
             is_boss = e.kind == EnemyKind::KilnWarden;
             dead_kind = e.kind;
+            let eff_dmg = if is_boss && e.stagger > 0 { dmg * 2 } else { dmg };
             let prev_hp = e.hp;
-            e.hp -= dmg;
+            e.hp -= eff_dmg;
             e.hurt_flash = 6;
             if is_boss && prev_hp > e.max_hp / 2 && e.hp <= e.max_hp / 2 && e.hp > 0 {
                 entered_p2 = true;
             }
             if is_boss {
-                if entered_p2 || (e.stagger == 0 && dmg >= 4) {
-                    e.stagger = 20;
+                if entered_p2 || (e.stagger == 0 && eff_dmg >= 4) {
+                    e.stagger = 24;
                 }
             } else {
                 e.stagger = 10;
@@ -567,8 +591,8 @@ impl CubeGame {
             }
         }
         if entered_p2 {
-            self.world.fx.shake = 12;
-            self.world.fx.hitstop = 10;
+            self.world.fx.shake = 10;
+            self.world.fx.hitstop = 8;
             self.world.fx.shockwaves.push((ex, ey - 16.0, 28, 0xFFD23F));
             self.spawn_burst(ex, ey - 16.0, 0xFF8838, 26);
             self.world.fx.dmg_pops.push(DamagePop {
@@ -579,11 +603,7 @@ impl CubeGame {
                 life: 52,
             });
             self.audio.trigger(Sfx::Shatter);
-            let lines = self.dialogue_event(
-                "boss_phase2",
-                &["Whoa! The big toaster turned up the dial? Ashton is going all out, uh yeah."],
-            );
-            self.start_dialogue(crate::types::Speaker::Cube, lines);
+            self.trigger_radio_bark("boss_phase2", None);
         }
         self.world.fx.dmg_pops.push(DamagePop {
             x: ex,

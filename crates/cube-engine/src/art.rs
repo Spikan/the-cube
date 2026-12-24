@@ -294,13 +294,13 @@ pub fn draw_biome_backdrop(
             }
         }
         3 => {
-            // The First Kiln: glowing arched furnace grate clipped inside the lancet curve, ember bed & chains
+            // The First Kiln: cooled charred-crimson grate so bright orange projectiles pop cleanly
             let kx = 240 + par_far;
-            let pulse = ((tick as f32 * 0.08).sin() * 12.0) as u32;
-            radial_glow(fb, kx, 168 + sy_off, 128, 0xFF5A1F, 56 + pulse);
-            draw_lancet(fb, kx, 84 + sy_off, 58, 152, 0x0F0709, 250);
-            draw_lancet(fb, kx, 88 + sy_off, 53, 146, 0x2B0C0E, 240);
-            // Inner glowing firebox clipped cleanly to the lancet span
+            let pulse = ((tick as f32 * 0.08).sin() * 6.0) as u32;
+            radial_glow(fb, kx, 168 + sy_off, 128, 0x5E1B1E, 36 + pulse);
+            draw_lancet(fb, kx, 84 + sy_off, 58, 152, 0x0A0508, 250);
+            draw_lancet(fb, kx, 88 + sy_off, 53, 146, 0x1A080C, 240);
+            // Deep soot-crimson firebox clipped cleanly to the lancet span
             let arch_h = 52 + 26;
             for row in 0..144i32 {
                 let py = 90 + row + sy_off;
@@ -313,24 +313,22 @@ pub fn draw_biome_backdrop(
                 } else {
                     50
                 };
-                // Glowing ember core brighter near bottom
-                let ember_col = if row > 112 { 0xFF8C3B } else if row > 72 { 0xFF6024 } else { 0xB83218 };
-                let alpha = 44 + (row as u32 / 3).min(56);
+                let ember_col = if row > 112 { 0x4A181A } else if row > 72 { 0x361115 } else { 0x260C12 };
+                let alpha = 68 + (row as u32 / 4).min(48);
                 fill_rect_alpha(fb, kx - span, py, span * 2, 1, ember_col, alpha);
                 // Vertical wrought-iron grate bars strictly inside arch curve
                 for gx in (kx - 36..=kx + 36).step_by(12) {
                     if gx >= kx - span + 2 && gx <= kx + span - 5 {
-                        fill_rect(fb, gx, py, 3, 1, 0x1A0B0F);
-                        put_px(fb, gx + 3, py, 0x4A1D1B);
+                        fill_rect(fb, gx, py, 3, 1, 0x12080B);
+                        put_px(fb, gx + 3, py, 0x34171A);
                     }
                 }
-                // Horizontal iron crossbars clipped cleanly inside the arch span
                 if row == 42 || row == 60 || row == 78 || row == 96 || row == 114 || row == 132 {
-                    fill_rect(fb, kx - span, py, span * 2, 3, 0x16090C);
+                    fill_rect(fb, kx - span, py, span * 2, 3, 0x0E0609);
                 }
             }
-            // Glowing slag/ember bed at bottom of grate
-            fill_rect_alpha(fb, kx - 48, 224 + sy_off, 96, 8, 0xFF9E44, 105 + pulse);
+            // Subtle dim ember bed at bottom of grate
+            fill_rect_alpha(fb, kx - 48, 224 + sy_off, 96, 8, 0x6E241C, 65 + pulse);
             // Flanking heavy hanging furnace chains anchored from ceiling down to iron brackets
             for &cx_off in &[-82, 82] {
                 let cx = kx + cx_off;
@@ -614,6 +612,7 @@ pub fn draw_room_tiles(
                     }
                 }
                 RoomTile::SlopeUpRight | RoomTile::SlopeUpLeft => {
+                    // Matte frosted slate/stone so vivid electric cyan stays exclusive to reflective Prisms.
                     let up_right = t == RoomTile::SlopeUpRight;
                     if up_right {
                         fill_triangle(fb, x, y + TILE - 1, x + TILE - 1, y + TILE - 1, x + TILE - 1, y, b.stone_edge);
@@ -621,12 +620,9 @@ pub fn draw_room_tiles(
                         fill_triangle(fb, x + 4, y + TILE - 1, x + TILE - 1, y + TILE - 1, x + TILE - 1, y + 4, b.stone_dark);
                         for k in 0..TILE {
                             let ry = y + TILE - 1 - k;
-                            put_px(fb, x + k, ry, 0xD8F4FF);
+                            put_px(fb, x + k, ry, 0xA8C0E0);
                             if ry + 1 < y + TILE {
-                                put_px(fb, x + k, ry + 1, b.stone_hi);
-                            }
-                            if ry + 2 < y + TILE {
-                                put_px(fb, x + k, ry + 2, 0x5CEBFF);
+                                put_px(fb, x + k, ry + 1, 0x6D87AD);
                             }
                         }
                     } else {
@@ -635,12 +631,9 @@ pub fn draw_room_tiles(
                         fill_triangle(fb, x, y + 4, x, y + TILE - 1, x + TILE - 5, y + TILE - 1, b.stone_dark);
                         for k in 0..TILE {
                             let ry = y + k;
-                            put_px(fb, x + k, ry, 0xD8F4FF);
+                            put_px(fb, x + k, ry, 0xA8C0E0);
                             if ry + 1 < y + TILE {
-                                put_px(fb, x + k, ry + 1, b.stone_hi);
-                            }
-                            if ry + 2 < y + TILE {
-                                put_px(fb, x + k, ry + 2, 0x5CEBFF);
+                                put_px(fb, x + k, ry + 1, 0x6D87AD);
                             }
                         }
                     }

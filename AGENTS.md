@@ -34,7 +34,7 @@ Guide for coding agents working in `the-cube`.
   - **Tarnished Bells** ring & bounce on **every touch** (like Sonic springs / Celeste bumpers — intuitive & forgiving). Chaining 2+ Bells spawns `BELL COMBO xN`; 3+ triggers the **`"YOU REALLY BELLED"`** banner.
   - **Rime Barriers** shatter on touch whenever `spikes_out` is active (within `10px`, no dash required).
   - **Projectile reflection** is gated on `ItemId::MirrorShades` (`mirror_parry`); base Dash cleanly extinguishes enemy embers.
-  - **`R00` (`frost_causeway`)** is an involuntary 2-Bell Aim-to-Bell tutorial (`224px` moat, Bells at `(564, 178)` and `(636, 166)`): plain jump, flat dash, and wavedash must all fall short (verified in `tests.rs`). Its fall hint uses `seen_flags` bit `15`.
+  - **`R00` (`frost_causeway`)** is a joyful **ramp moment**: flush `KickerRight (30, 14)` launches through 1 symmetrical hero `Bell (608, 148)` and 4 mirrored Coins (no lying `"Hold [X] Aim at Bell"` prompt). Aimed Launch is taught cleanly in `R01`/`R10`.
 - **Aim Preview Parity:** Live physics and `simulate_aim_preview` MUST share pure helpers in `game/physics.rs`:
   - `CubeGame::find_prism_hit` & `CubeGame::reflect_prism` (45° cyan crystalline Prisms, tiles `4`/`5`)
   - `CubeGame::find_solid_wall_x` (pre-step Y leading-edge guard + slope support-block exemption)

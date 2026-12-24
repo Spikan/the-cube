@@ -358,20 +358,39 @@ impl CubeGame {
                 fill_circle(fb, ix, iy, 3, 0x7CF3FF);
                 put_px(fb, ix - 1, iy - 1, 0xFFFFFF);
             }
-            if door.side == DoorSide::Right
-                && closed
-                && self.world.player.px > room.w as f32 * 16.0 - 76.0
-                && (self.world.player.py - (door.pos + 4) as f32 * 16.0).abs() < 48.0
-                && self.world.dialogue.is_none()
-            {
-                draw_text_centered(
-                    fb,
-                    room.w as i32 * 16 - 78 + ox,
-                    door.pos as i32 * 16 - 12 + oy,
-                    "Locked from other side",
-                    0xFF9E9E,
-                    1,
-                );
+            if closed && self.world.dialogue.is_none() {
+                let near_door = match door.side {
+                    DoorSide::Right => {
+                        self.world.player.px > room.w as f32 * 16.0 - 76.0
+                            && (self.world.player.py - (door.pos + 4) as f32 * 16.0).abs() < 48.0
+                    }
+                    DoorSide::Left => {
+                        self.world.player.px < 76.0
+                            && (self.world.player.py - (door.pos + 4) as f32 * 16.0).abs() < 48.0
+                    }
+                    DoorSide::Up => {
+                        self.world.player.py < 76.0
+                            && (self.world.player.px - (door.pos + 3) as f32 * 16.0).abs() < 56.0
+                    }
+                    DoorSide::Down => {
+                        self.world.player.py > room.h as f32 * 16.0 - 76.0
+                            && (self.world.player.px - (door.pos + 3) as f32 * 16.0).abs() < 56.0
+                    }
+                };
+                if near_door {
+                    let msg = if door.gate_flag == Some(1) {
+                        "Defeat the Kiln Warden"
+                    } else {
+                        "Locked from other side"
+                    };
+                    let (lx, ly) = match door.side {
+                        DoorSide::Right => (room.w as i32 * 16 - 78 + ox, door.pos as i32 * 16 - 12 + oy),
+                        DoorSide::Left => (78 + ox, door.pos as i32 * 16 - 12 + oy),
+                        DoorSide::Up => ((door.pos + 2) as i32 * 16 + ox, 32 + oy),
+                        DoorSide::Down => ((door.pos + 2) as i32 * 16 + ox, room.h as i32 * 16 - 32 + oy),
+                    };
+                    draw_text_centered(fb, lx, ly, msg, 0xFF9E9E, 1);
+                }
             }
         }
 
@@ -434,39 +453,7 @@ impl CubeGame {
 
         if room.id == 0 && self.world.dialogue.is_none() {
             if (self.world.progress.seen_flags & (1 << 12)) == 0 {
-                let msg = match dev {
-                    crate::types::InputDevice::KeyboardMouse => "Hold Down on slopes",
-                    crate::types::InputDevice::Xbox => "Hold Down on slopes",
-                    crate::types::InputDevice::PlayStation => "Hold Down on slopes",
-                    crate::types::InputDevice::Touch => "Hold Down on slopes",
-                };
-                draw_text_centered(fb, 88 + ox, 108 + oy, msg, 0x9DEFFF, 1);
-            } else if (self.world.progress.seen_flags & (1 << 13)) == 0 || self.world.player.px > 330.0 {
-                if let Some(first_bell) = room.bumpers.first() {
-                    if self.world.player.px < first_bell.x - 4.0 {
-                        let px_lbl = (first_bell.x - 100.0).round() as i32 + ox;
-                        let py_lbl = (first_bell.y - 16.0).round() as i32 + oy;
-                        if dev.is_gamepad() {
-                            hud::draw_glyph_row_centered(
-                                fb,
-                                px_lbl,
-                                py_lbl,
-                                &[
-                                    hud::GlyphPart::Text("Hold"),
-                                    hud::GlyphPart::Gap(4),
-                                    hud::GlyphPart::Btn(hud::FaceBtn::West, 0x7CF3FF),
-                                    hud::GlyphPart::Gap(4),
-                                    hud::GlyphPart::Text("Aim at Bell"),
-                                ],
-                                0xFFD23F,
-                                self.world.tick,
-                            );
-                        } else {
-                            let msg = format!("Hold [{}] Aim at Bell", dev.dash());
-                            draw_text_centered(fb, px_lbl, py_lbl, &msg, 0xFFD23F, 1);
-                        }
-                    }
-                }
+                draw_text_centered(fb, 88 + ox, 108 + oy, "Hold Down on slopes", 0x9DEFFF, 1);
             }
         } else if room.id == 1
             && (self.world.progress.seen_flags & (1 << 14)) == 0
@@ -474,49 +461,28 @@ impl CubeGame {
             && self.world.dialogue.is_none()
         {
             if dev.is_gamepad() {
-                if self.has_power("aim_launch") {
-                    hud::draw_glyph_row_centered(
-                        fb,
-                        260 + ox,
-                        177 + oy,
-                        &[
-                            hud::GlyphPart::Text("Tap"),
-                            hud::GlyphPart::Gap(3),
-                            hud::GlyphPart::Btn(hud::FaceBtn::West, 0xFFE27A),
-                            hud::GlyphPart::Gap(3),
-                            hud::GlyphPart::Text("Tackle"),
-                            hud::GlyphPart::Gap(10),
-                            hud::GlyphPart::Text("Hold"),
-                            hud::GlyphPart::Gap(3),
-                            hud::GlyphPart::Btn(hud::FaceBtn::West, 0x7CF3FF),
-                            hud::GlyphPart::Gap(3),
-                            hud::GlyphPart::Text("Aim"),
-                        ],
-                        0xFFE27A,
-                        self.world.tick,
-                    );
-                } else {
-                    hud::draw_glyph_row_centered(
-                        fb,
-                        260 + ox,
-                        177 + oy,
-                        &[
-                            hud::GlyphPart::Text("Tap"),
-                            hud::GlyphPart::Gap(3),
-                            hud::GlyphPart::Btn(hud::FaceBtn::West, 0xFFE27A),
-                            hud::GlyphPart::Gap(3),
-                            hud::GlyphPart::Text("Tackle"),
-                        ],
-                        0xFFE27A,
-                        self.world.tick,
-                    );
-                }
+                hud::draw_glyph_row_centered(
+                    fb,
+                    260 + ox,
+                    177 + oy,
+                    &[
+                        hud::GlyphPart::Text("Tap"),
+                        hud::GlyphPart::Gap(3),
+                        hud::GlyphPart::Btn(hud::FaceBtn::West, 0xFFE27A),
+                        hud::GlyphPart::Gap(3),
+                        hud::GlyphPart::Text("Tackle"),
+                        hud::GlyphPart::Gap(10),
+                        hud::GlyphPart::Text("Hold"),
+                        hud::GlyphPart::Gap(3),
+                        hud::GlyphPart::Btn(hud::FaceBtn::West, 0x7CF3FF),
+                        hud::GlyphPart::Gap(3),
+                        hud::GlyphPart::Text("Aim"),
+                    ],
+                    0xFFE27A,
+                    self.world.tick,
+                );
             } else {
-                let msg = if self.has_power("aim_launch") {
-                    format!("Tap [{}] Tackle", dev.dash())
-                } else {
-                    format!("Tap [{}] Tackle", dev.dash())
-                };
+                let msg = format!("Tap [{}] Tackle  /  Hold [{}] Aim", dev.dash(), dev.dash());
                 draw_text_centered(fb, 260 + ox, 178 + oy, &msg, 0xFFE27A, 1);
             }
         }

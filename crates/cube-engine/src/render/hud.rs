@@ -214,24 +214,21 @@ impl CubeGame {
             );
         }
 
-        let air_ready = self.world.player.on_ground || self.world.player.clinging_wall != 0 || self.world.player.air_launches_left > 0;
-        fill_circle(fb, 52, 26, 3, INK);
-        fill_circle(fb, 52, 26, 2, if air_ready { 0x7CF3FF } else { 0x26293B });
         let dev = self.world.input.input_device;
         if self.world.player.skating {
-            draw_text_shadow(fb, 62, 22, "Slide", 0x9DEFFF, 1);
+            draw_text_shadow(fb, 10, 44, "Slide", 0x9DEFFF, 1);
         } else if self.world.progress.spikes_unlocked {
             let scol = if self.world.player.spikes_out { 0xFFFFFF } else { 0x6E859E };
             if dev.is_gamepad() && !self.world.player.spikes_out {
-                draw_face_glyph(fb, 68, 26, FaceBtn::North, 0xFFD23F, self.world.tick, false);
-                draw_text_shadow(fb, 78, 22, "Spike", scol, 1);
+                draw_face_glyph(fb, 16, 48, FaceBtn::North, 0xFFD23F, self.world.tick, false);
+                draw_text_shadow(fb, 26, 44, "Spike", scol, 1);
             } else {
                 let sp_lbl = if self.world.player.spikes_out {
                     "Spikes".to_string()
                 } else {
                     format!("{}:Spike", dev.spikes())
                 };
-                draw_text_shadow(fb, 62, 22, &sp_lbl, scol, 1);
+                draw_text_shadow(fb, 10, 44, &sp_lbl, scol, 1);
             }
         }
 
@@ -452,7 +449,7 @@ impl CubeGame {
             Mode::Won => {
                 fill_rect_alpha(fb, 0, 0, SCREEN_W as i32, SCREEN_H as i32, 0x06040D, 212);
                 crate::gfx::draw_bevel_panel(fb, 86, 46, 308, 174, 0x0C0918, 0x05030B, 0x7CF3FF, 0x2A4F7A);
-                draw_gothic_header(fb, 240, 62, "ACT I COMPLETE", 0x9DEFFF, 2, 4);
+                draw_gothic_header(fb, 240, 62, "THE ASHEN BELFRY CLEARED", 0x9DEFFF, 1, 4);
                 let secs = self.world.run_ticks / 60;
                 draw_text_centered(
                     fb,

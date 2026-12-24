@@ -783,8 +783,8 @@ impl CubeGame {
             240,
             54,
             &format!(
-                "HP {}/{}   Armor {}   Gold {}   Gates {}/2   {}:{:02}",
-                self.world.player.hp, self.world.progress.stats.max_hp, self.world.player.soul_hp, self.world.progress.gold, (self.world.progress.gates_open & 0b11).count_ones(), secs / 60, secs % 60
+                "HP {}/{}   Armor {}   Gates {}/2   {}:{:02}",
+                self.world.player.hp, self.world.progress.stats.max_hp, self.world.player.soul_hp, (self.world.progress.gates_open & 0b11).count_ones(), secs / 60, secs % 60
             ),
             0xFFE26A,
             1,

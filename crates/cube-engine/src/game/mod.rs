@@ -313,7 +313,7 @@ impl CubeGame {
                     EnemyKind::CenserWisp => 2,
                     EnemyKind::ShieldAcolyte => 4,
                     EnemyKind::KilnBrute => 7,
-                    EnemyKind::KilnWarden => 28,
+                    EnemyKind::KilnWarden => 20,
                 };
                 self.world.enemies.push(Enemy {
                     kind: sp.kind,
@@ -593,15 +593,7 @@ impl CubeGame {
             }
             if self.world.fx.boss_drop_timer == 0 && (self.world.progress.seen_flags & (1 << 11)) == 0 {
                 self.world.progress.seen_flags |= 1 << 11;
-                let lines = self.dialogue_event(
-                    "boss_intro",
-                    &[
-                        "Enemy picture of a big furnace guy inbound? Definitely an Ashton prank, yeah.",
-                        "Um, The Cube can see the cameras behind those pillars, yeah?",
-                        "Okay Ashton, come on out! Sliding anyway, uh yeah.",
-                    ],
-                );
-                self.start_dialogue(Speaker::Cube, lines);
+                self.trigger_radio_bark("boss_intro", None);
             }
             return self
                 .audio

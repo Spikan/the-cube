@@ -48,7 +48,7 @@ impl ItemId {
             ItemId::GlacierCore => "+1 Tackle & Launch dmg",
             ItemId::MirrorShades => "Slide-parry shots: 4 dmg & +1 Armor",
             ItemId::GildedFrost => "2x Gold from coffers & foes",
-            ItemId::SpireKeystone => "Act I Keystone: +1 dmg & speed",
+            ItemId::SpireKeystone => "Belfry Keystone: +1 dmg & speed",
         }
     }
 

@@ -21,18 +21,11 @@
   },
   "scripted_events": {
     "r00_ashton_intro": [
-      ["ashton", "Whoa, hey. Hold it right there. You cannot go in there."],
-      ["cube", "WAIT. Hold everything. Is that Ashton from Prank'd?!"],
-      ["ashton", "No. I mean yes. I mean—that show ended years ago. Turn around."],
-      ["cube", "An entire burning abbey just for The Cube? Huge budget, uh yeah."],
-      ["ashton", "The First Kiln is waking up down there. If it cracks open, everything burns. Go home."],
-      ["cube", "Oh yeah, totally. Super scary. Where's the camera guy, behind that bell, yeah?"],
-      ["ashton", "...There are no cameras. Why am I talking to an ice cube."],
-      ["cube", "Because The Cube is the guest star? Come on, roll the tape, uh yeah!"],
-      ["ashton", "Look. If you're going to walk in anyway doing whatever crazy ice cube shit you do..."],
-      ["ashton", "...take this radio. At least I can try to steer you away from the Kiln."],
-      ["cube", "Whoa, a secret producer earpiece? Awesome! The Cube is ready for cues, yeah!"],
-      ["ashton", "I am not your producer. Don't touch anything. Goodbye."]
+      ["ashton", "Whoa, hey! Stop—that's the First Kiln down there. Turn around."],
+      ["cube", "WAIT. Ashton from Prank'd?! An entire burning abbey just for The Cube?"],
+      ["ashton", "That show ended years ago. There are no cameras. Go home."],
+      ["ashton", "...Ugh. Take this radio so I can at least keep you out of the lava."],
+      ["cube", "Secret producer earpiece! The Cube is ready for cues, yeah!"]
     ]
   },
   "radio_barks": {
@@ -41,11 +34,13 @@
     "enter:bell_rope_nave": ["ashton", "Half the bells in there are rusted loose. Oh, great, you're aiming at them."],
     "enter:soot_cistern": ["ashton", "Hear that dripping? That's the cooling engine. Stop splashing in it."],
     "enter:kiln_threshold": ["ashton", "Heat's spiking through the stone. Big warden behind that arch. Stay sharp."],
-    "enter:cooling_flue": ["ashton", "Wait—you actually beat the Warden? Don't gloat. That flue drops straight down."],
+    "enter:cooling_flue": ["ashton", "Wait—you actually beat the Warden? That flue goes straight up. Dig those spikes in."],
     "enter:prism_cloister": ["ashton", "Where did you go? The skylight wing? Those mirrors aren't toys, Cube."],
     "enter:ember_gauntlet": ["ashton", "If you trip into that slag, I am NOT coming down there with a spatula."],
     "relic_get": ["ashton", "Stop pocketing antique abbey relics. This isn't a gift bag."],
-    "bell_combo_3": ["ashton", "Stop ringing every bell in the abbey! You're waking the whole Keep!"]
+    "bell_combo_3": ["ashton", "Stop ringing every bell in the abbey! You're waking the whole Keep!"],
+    "boss_intro": ["ashton", "That's the Kiln Warden. Ring the bells to rattle his furnace armor!"],
+    "boss_phase2": ["ashton", "Whoa—he's overheating! Keep bouncing off those bells!"]
   },
   "tablets": [
     {
