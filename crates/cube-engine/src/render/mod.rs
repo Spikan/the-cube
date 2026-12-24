@@ -932,16 +932,18 @@ impl CubeGame {
                         if sy < 0 || sy >= SCREEN_H as i32 {
                             continue;
                         }
-                        let ly_from_foot = sy - cube_sy;
                         let row = sy as usize * SCREEN_W;
                         for dx in 0..28i32 {
                             let sx = snap_x0 + dx;
                             if sx < 0 || sx >= SCREEN_W as i32 {
                                 continue;
                             }
-                            let lx_from_ctr = sx - cube_sx;
-                            // Never carve out The Cube's iconic sunglasses!
-                            if (-16..=-10).contains(&ly_from_foot) && lx_from_ctr.abs() <= 7 {
+                            let lx_from_ctr = (sx - cube_sx) as f32;
+                            let ly_from_ctr = (sy - (cube_sy - 12)) as f32;
+                            // Rotate back into Cube body-local space so sunglasses stay intact at every angle!
+                            let bl_x = lx_from_ctr * cos_a + ly_from_ctr * sin_a;
+                            let bl_y = -lx_from_ctr * sin_a + ly_from_ctr * cos_a;
+                            if (-4.0..=2.0).contains(&bl_y) && bl_x.abs() <= 7.0 {
                                 continue;
                             }
                             let cur_px = fb[row + sx as usize];

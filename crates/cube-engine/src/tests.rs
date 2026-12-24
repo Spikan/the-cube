@@ -2819,22 +2819,28 @@ fn render_fast_dash_graze_demo_frames() {
     let _ = std::fs::create_dir_all(&out_dir);
     let mut g = CubeGame::new(48_000, 0);
     g.enter_debug_sandbox();
-    g.world.player.px = 140.0;
+    // Wide-open courtyard right of the stairs (x >= 210 is clear floor, sky above!).
+    g.world.player.px = 230.0;
     g.world.player.py = 240.0;
-    // Place two embers just above The Cube's forehead so a fast right-launch slices straight through them!
-    g.debug_spawn_projectile(210.0, 219.0, -2.0, 0.0, 0xFF7B29, 6);
-    g.debug_spawn_projectile(255.0, 219.0, -2.0, 0.0, 0xFFD23F, 6);
+    g.world.player.on_ground = true;
+    g.world.player.facing_right = true;
     let mut fb = vec![0u32; 480 * 270];
     let mut raw = Vec::with_capacity(480 * 270 * 3);
 
-    for f in 0..90u32 {
-        // Launch fast to the right on frame 2, then spin slightly in mid-air to prove notches rotate with corners!
-        let input = InputState { buttons: btn::RIGHT };
-        let slide = f == 2;
-        let _ = g.step_frame(input, slide, false);
-        if (12..40).contains(&f) {
-            g.world.player.visual_angle = (f - 12) as f32 * 0.08;
+    for f in 0..100u32 {
+        // Jump into open night sky on frame 2, then dash straight right through 2 grazing embers!
+        let mut buttons = btn::RIGHT;
+        if (2..14).contains(&f) {
+            buttons |= btn::JUMP;
         }
+        let slide = f == 16;
+        if f == 14 {
+            // Spawn two glowing embers along the upper-forehead/chin outer ice path in open sky!
+            let py_mid = g.world.player.py - 12.0;
+            g.debug_spawn_projectile(g.world.player.px + 42.0, py_mid - 10.0, -2.0, 0.0, 0xFF7B29, 6);
+            g.debug_spawn_projectile(g.world.player.px + 78.0, py_mid + 10.0, -2.0, 0.0, 0xFFD23F, 6);
+        }
+        let _ = g.step_frame(InputState { buttons }, slide, false);
         g.render_room_to(&mut fb);
         raw.clear();
         for &px in &fb {
