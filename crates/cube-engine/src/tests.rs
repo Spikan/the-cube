@@ -2557,3 +2557,73 @@ fn r10_east_curtain_blocks_straight_launch_and_rewards_floor_bounce() {
         "48 deg down-left floor bounce from (656,176) must skip under R10's curtain and ring Bell (536,176)! did_bounce={did_bounce} hits={bounce_hits}"
     );
 }
+
+#[test]
+fn r01_and_r04_banked_bounce_baffles_match_live_physics() {
+    // R01: steep ~48 deg down-right floor bounce from (500, 286) skips cleanly under
+    // the hanging archway (cols 36..37, bottom y=304) and clears past x=612!
+    let mut g1 = CubeGame::new(48_000, 0);
+    g1.restart(0, true);
+    g1.world.fx.fade_alpha = 0;
+    g1.world.fx.fade_dir = 0;
+    g1.world.progress.seen_flags = u64::MAX;
+    g1.world.dialogue = None;
+    g1.world.fx.room_grace = 0;
+    let r01 = g1.room_by_key("silent_narthex").unwrap();
+    g1.enter_room(r01, 500.0, 286.0, None);
+    g1.world.player.on_ground = false;
+    g1.world.player.vx = 0.0;
+    g1.world.player.vy = 0.0;
+    g1.set_analog_aim(0.67, 0.74);
+    let mut r1_bounced = false;
+    let mut r1_max_x = 0.0f32;
+    for f in 0..45 {
+        let prev_vy = g1.world.player.vy;
+        let _ = g1.step_frame(InputState::default(), f < 5, false);
+        if prev_vy > 4.0 && g1.world.player.vy < 0.0 {
+            r1_bounced = true;
+        }
+        r1_max_x = r1_max_x.max(g1.world.player.px);
+    }
+    assert!(
+        r1_bounced && r1_max_x >= 612.0,
+        "R01 floor-bounce skip must clear archway under y=304! bounced={r1_bounced} max_x={r1_max_x}"
+    );
+
+    // R04: hanging nave curtain (cols 31..32, rows 2..12 -> bottom y=208) blocks high
+    // straight shots from (432, 180) while low aimed launches under y=208 ring Bell 2 (544, 240).
+    let run_r4 = |sx: f32, sy: f32, ax: f32, ay: f32| -> (u8, f32) {
+        let mut g = CubeGame::new(48_000, 0);
+        g.restart(0, true);
+        g.world.fx.fade_alpha = 0;
+        g.world.fx.fade_dir = 0;
+        g.world.progress.seen_flags = u64::MAX;
+        g.world.dialogue = None;
+        g.world.fx.room_grace = 0;
+        let r04 = g.room_by_key("bell_rope_nave").unwrap();
+        g.enter_room(r04, sx, sy, None);
+        g.world.player.on_ground = false;
+        g.world.player.vx = 0.0;
+        g.world.player.vy = 0.0;
+        g.set_analog_aim(ax, ay);
+        let mut max_x = sx;
+        let mut hits = 0u8;
+        for f in 0..60 {
+            let _ = g.step_frame(InputState::default(), f < 5, false);
+            max_x = max_x.max(g.world.player.px);
+            hits = hits.max(g.world.player.bell_pitch_step);
+            if hits > 0 {
+                break;
+            }
+        }
+        (hits, max_x)
+    };
+    let (hi_hits, hi_max_x) = run_r4(432.0, 176.0, 1.0, -0.1);
+    assert_eq!(hi_hits, 0, "R04 high straight shot must be blocked by nave curtain (cols 31..32)!");
+    assert!(hi_max_x < 500.0, "R04 high straight shot must bounce off curtain at x<500! max_x={hi_max_x}");
+    let (lo_hits, lo_max_x) = run_r4(436.0, 260.0, 0.96, -0.28);
+    assert!(
+        lo_hits >= 1 || lo_max_x >= 530.0,
+        "R04 low shot under y=192 must cleanly clear curtain to Bell 2 (544, 240)! hits={lo_hits} max_x={lo_max_x}"
+    );
+}
