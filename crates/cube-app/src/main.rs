@@ -535,6 +535,7 @@ fn main() {
         }
         music.update(
             game.current_music_track(),
+            game.world.mode == cube_engine::Mode::Intro,
             game.audio.music_enabled && !muted,
             game.music_volume(),
         );
