@@ -452,6 +452,11 @@ impl ChiptuneEngine {
         self.ym.play_sfx(PATCH_WOOD_SMASH, 96.0, 52.0, 14.0, 0.07, vol, 0, 0.18, 28.0, 0.16);
     }
 
+    /// Subtle crystalline lock-on tick when 360° Aim Preview snaps onto a Bell, Prism, or bank point.
+    pub fn trigger_aim_tick(&mut self) {
+        self.ym.play_sfx(PATCH_SOFT_WOOD, 1320.0, 1520.0, 12.0, 0.025, 0.10, 0, 0.04, 48.0, 0.18);
+    }
+
     pub fn reset_music(&mut self) {
         self.seq_queue.clear();
     }

@@ -426,6 +426,8 @@ pub struct PlayerState {
     pub aim_dx: f32,
     pub aim_dy: f32,
     pub aim_ticks: u16,
+    /// Last Aim-Preview bounce/lock point so the subtle lock-on tick fires once per new target.
+    pub aim_lock_pt: Option<(i32, i32)>,
     pub air_launches_left: u8, // 1 per ground/wall touch; refreshed by Tarnished Bells & Censer Wisps!
     pub bell_pitch_step: u8,   // Musical ascending bell pitch only (no combo damage mechanic)
     pub squash: f32,

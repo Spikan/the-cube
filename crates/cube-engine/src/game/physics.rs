@@ -81,6 +81,7 @@ impl CubeGame {
         }
         self.world.player.shade_glint = 12;
         self.world.player.squash = -0.35;
+        self.world.fx.shake = self.world.fx.shake.max(2);
         self.world
             .fx.shockwaves
             .push((self.world.player.px, self.world.player.py - 12.0, 11, 0x9DEFFF));

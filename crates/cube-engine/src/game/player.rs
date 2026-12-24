@@ -366,6 +366,7 @@ impl CubeGame {
             if cancel_edge {
                 self.world.player.aiming = false;
                 self.world.player.aim_ticks = 0;
+                self.world.player.aim_lock_pt = None;
                 self.audio.trigger(Sfx::UiCancel);
             } else {
                 self.world.player.aim_ticks = self.world.player.aim_ticks.saturating_add(1);
@@ -390,9 +391,18 @@ impl CubeGame {
                     } else if ax < -0.1 {
                         self.world.player.facing_right = false;
                     }
+                    if self.world.player.aim_ticks >= 3 {
+                        let (_, lock) = self.simulate_aim_preview();
+                        let lock_i = lock.map(|(x, y)| (x.round() as i32, y.round() as i32));
+                        if lock_i.is_some() && lock_i != self.world.player.aim_lock_pt {
+                            self.audio.trigger_aim_tick();
+                        }
+                        self.world.player.aim_lock_pt = lock_i;
+                    }
                 }
                 if !slide_now {
                     self.world.player.aiming = false;
+                    self.world.player.aim_lock_pt = None;
                     self.fire_slide(true, left_now, right_now);
                 }
             }

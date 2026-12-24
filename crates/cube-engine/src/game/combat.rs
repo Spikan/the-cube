@@ -618,7 +618,7 @@ impl CubeGame {
                 } else {
                     -bounced_dir
                 };
-                self.world.player.vy = -5.8;
+                self.world.player.vy = if self.world.input.prev_a { -7.1 } else { -5.8 };
                 self.world.player.jump_launched = false;
                 self.world.player.on_ground = false;
                 self.world.player.slide_timer = 10;
@@ -930,6 +930,8 @@ impl CubeGame {
                     pr.grazed = true;
                     self.world.player.bell_pitch_step =
                         (self.world.player.bell_pitch_step + 1).min(8);
+                    // Modest reward: shave 5f (~0.08s) off Dash cooldown without granting free stalls.
+                    self.world.player.slide_cd = self.world.player.slide_cd.saturating_sub(5);
                     self.world.player.shade_glint = self.world.player.shade_glint.max(8);
                     self.spawn_burst(pr.x, pr.y, 0xFFFFFF, 3);
                     self.spawn_burst(pr.x, pr.y, 0x7CF3FF, 4);

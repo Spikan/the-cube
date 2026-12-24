@@ -315,6 +315,7 @@ impl CubeGame {
                 aim_dx: 1.0,
                 aim_dy: 0.0,
                 aim_ticks: 0,
+                aim_lock_pt: None,
                 air_launches_left: 1,
                 bell_pitch_step: 0,
                 squash: 0.0,
