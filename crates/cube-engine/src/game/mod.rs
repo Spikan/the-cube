@@ -294,6 +294,11 @@ impl CubeGame {
         let enter_bark = if room.id != 0 && room.ashton.is_none() {
             match room.key {
                 "silent_narthex" => Some(("enter:silent_narthex", 17u8)),
+                "kiln_threshold"
+                    if !self.world.progress.items.contains(&ItemId::GlacierCore) =>
+                {
+                    Some(("enter:kiln_threshold", 20u8))
+                }
                 "cooling_flue" => Some(("enter:cooling_flue", 26u8)),
                 _ => None,
             }

@@ -34,7 +34,7 @@
     "enter:belfry_shaft": ["ashton", "Tall shaft ahead. There's a cold Font down-left if you start melting."],
     "enter:bell_rope_nave": ["ashton", "Half the bells in there are rusted loose. Oh, great, you're aiming at them."],
     "enter:soot_cistern": ["ashton", "Hear that dripping? That's the cooling engine. Stop splashing in it."],
-    "enter:kiln_threshold": ["ashton", "Heat's spiking through the stone. Big warden behind that arch. Stay sharp."],
+    "enter:kiln_threshold": ["ashton", "Warden's straight ahead. Grab that cold core past the pit to the right if you want more punch."],
     "enter:cooling_flue": ["ashton", "Wait—you actually beat the Warden? That flue goes straight up. Dig those spikes in."],
     "enter:prism_cloister": ["ashton", "Where did you go? The skylight wing? Those mirrors aren't toys, Cube."],
     "enter:ember_gauntlet": ["ashton", "If you trip into that slag, I am NOT coming down there with a spatula."],
