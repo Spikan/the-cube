@@ -209,13 +209,36 @@ impl CubeGame {
         let cur = self.world.cur_room;
         let ax = 908.0;
         let ground_y = 240.0;
+        let settle_cube = |p: &mut crate::types::PlayerState| {
+            p.vx = 0.0;
+            p.skating = false;
+            p.slide_timer = 0;
+            p.hold_charge = 0;
+            p.aiming = false;
+            p.aim_ticks = 0;
+            p.spin_timer = 0;
+            p.is_heavy_launch = false;
+            p.facing_right = true;
+            if p.py < ground_y {
+                p.vy = (p.vy.max(0.0) + 0.42).min(6.5);
+                p.py = (p.py + p.vy).min(ground_y);
+                p.on_ground = p.py >= ground_y;
+                if p.on_ground {
+                    p.vy = 0.0;
+                    p.squash = 0.22;
+                }
+            } else {
+                p.py = ground_y;
+                p.vy = 0.0;
+                p.on_ground = true;
+            }
+        };
         match self.world.menu.r00_intro_stage {
             0 => {
                 if self.world.player.px >= 840.0 && self.world.player.py >= 200.0 {
                     self.world.menu.r00_intro_stage = 1;
                     self.world.menu.r00_ashton_y = -24.0;
-                    self.world.player.vx = 0.0;
-                    self.world.player.facing_right = true;
+                    settle_cube(&mut self.world.player);
                     self.world.rooms[cur].ashton = Some((ax, -24.0));
                     return true;
                 }
@@ -227,8 +250,7 @@ impl CubeGame {
                 self.world.menu.r00_ashton_y = ny;
                 self.world.rooms[cur].ashton = Some((ax, ny));
                 self.spawn_burst(ax, ny - 14.0, 0xFF4458, 2);
-                self.world.player.vx = 0.0;
-                self.world.player.facing_right = true;
+                settle_cube(&mut self.world.player);
                 if ny >= ground_y {
                     // Landing impact!
                     self.world.fx.shockwaves.push((ax, ground_y - 6.0, 18, 0xFF5A6E));
@@ -243,10 +265,10 @@ impl CubeGame {
             2 => {
                 // Physically push The Cube back slightly across the causeway snow!
                 self.world.rooms[cur].ashton = Some((ax, ground_y));
+                settle_cube(&mut self.world.player);
                 let target_px = 844.0;
                 if self.world.player.px > target_px {
                     self.world.player.px = (self.world.player.px - 4.0).max(target_px);
-                    self.world.player.facing_right = true;
                     self.spawn_dust(self.world.player.px, self.world.player.py, 1.0, 2);
                     return true;
                 }
@@ -257,8 +279,11 @@ impl CubeGame {
             }
             3 => {
                 self.world.rooms[cur].ashton = Some((ax, ground_y));
+                settle_cube(&mut self.world.player);
                 self.world.menu.r00_ashton_y += 1.0;
-                if (!self.world.fx.particles.is_empty() || !self.world.fx.shockwaves.is_empty())
+                if (self.world.player.py < ground_y
+                    || !self.world.fx.particles.is_empty()
+                    || !self.world.fx.shockwaves.is_empty())
                     && self.world.menu.r00_ashton_y < 40.0
                 {
                     return true;
