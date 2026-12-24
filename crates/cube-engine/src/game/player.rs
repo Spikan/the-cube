@@ -14,7 +14,7 @@ impl CubeGame {
         right_edge: bool,
         down_now: bool,
         jump_now: bool,
-        slow_step: bool,
+        _slow_step: bool,
     ) {
         // Normal movement uses one crisp, modern run curve (`WALK_SPD`) with no accidental
         // double-tap bursts and no unprompted skate glow/audio. True `skating` boost/glow is
@@ -43,7 +43,9 @@ impl CubeGame {
             self.world.player.vy = 0.0;
             self.world.player.skating = false;
         } else if self.world.player.aiming {
-            // Synchronized 0.25x bullet-time drift
+            // Freeze The Cube completely while aiming (world/enemies stay in slow-mo).
+            self.world.player.vx = 0.0;
+            self.world.player.vy = 0.0;
         } else if self.world.player.slide_timer > 0 {
             self.world.player.slide_timer -= 1;
             if self.world.tick % 2 == 0 {
@@ -280,8 +282,6 @@ impl CubeGame {
                 MAX_FALL
             };
             self.world.player.vy = (self.world.player.vy + GRAVITY * grav_mult).min(max_fall);
-        } else if self.world.player.aiming && slow_step && !self.world.player.on_ground {
-            self.world.player.vy = (self.world.player.vy + GRAVITY).min(MAX_FALL);
         }
 
     }
@@ -371,8 +371,8 @@ impl CubeGame {
                     self.world.player.hold_charge = 0;
                     self.world.player.aiming = true;
                     self.world.player.aim_ticks = 0;
-                    self.world.player.vx *= 0.35;
-                    self.world.player.vy = self.world.player.vy.min(1.0) * 0.35;
+                    self.world.player.vx = 0.0;
+                    self.world.player.vy = 0.0;
                     self.world.player.squash = -0.25;
                     self.world.player.shade_glint = 6;
                     self.audio.trigger(Sfx::UiMove);
@@ -406,7 +406,7 @@ impl CubeGame {
                         self.world.player.facing_right = false;
                     }
                 }
-                if !slide_now || self.world.player.aim_ticks >= 96 {
+                if !slide_now {
                     self.world.player.aiming = false;
                     self.fire_slide(true, left_now, right_now);
                 }

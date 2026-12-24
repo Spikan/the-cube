@@ -2446,10 +2446,10 @@ fn math_check_r02_zigzag_r04_kicker_and_r11_bay3_prism() {
     g4a.world.fx.room_grace = 0;
     g4a.world.player.vx = 3.45;
     g4a.world.player.on_ground = true;
-    g4a.set_analog_aim(0.98, -0.18);
+    g4a.set_analog_aim(0.95, -0.32);
     let mut r4_aim_hits = 0u8;
     for f in 0..140 {
-        let slide_held = (30..42).contains(&f);
+        let slide_held = (36..48).contains(&f);
         let _ = g4a.step_frame(InputState { buttons: btn::RIGHT }, slide_held, false);
         r4_aim_hits = r4_aim_hits.max(g4a.world.player.bell_pitch_step);
     }
