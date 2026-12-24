@@ -842,7 +842,10 @@ impl CubeGame {
         self.world.player.on_ground = true;
         self.world.player.air_launches_left = self.max_air_launches();
         self.world.player.hurt_timer = 60;
-        if let Some((rx, ry)) = self.world.rooms[self.world.cur_room].pit_respawn {
+        let mid_shrine = self.world.rooms[self.world.cur_room]
+            .shrine
+            .filter(|(shx, _)| self.world.player.px >= *shx - 24.0);
+        if let Some((rx, ry)) = mid_shrine.or(self.world.rooms[self.world.cur_room].pit_respawn) {
             self.world.player.px = rx;
             self.world.player.py = ry;
             self.world.fx.fade_alpha = 180;

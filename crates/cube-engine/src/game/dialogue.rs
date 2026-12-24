@@ -430,6 +430,25 @@ impl CubeGame {
 
     pub(super) fn try_interact(&mut self) {
         let cur = self.world.cur_room;
+        // Far-east Return Teleporter in ember_gauntlet warps straight back to the entrance!
+        if self.world.rooms[cur].key == "ember_gauntlet"
+            && (self.world.player.px - 1480.0).abs() < 34.0
+            && (self.world.player.py - 224.0).abs() < 42.0
+        {
+            self.world.player.px = 112.0;
+            self.world.player.py = 240.0;
+            self.world.player.vx = 0.0;
+            self.world.player.vy = 0.0;
+            self.world.player.skating = false;
+            self.world.player.slide_timer = 0;
+            self.world.player.on_ground = true;
+            self.world.fx.fade_alpha = 200;
+            self.world.fx.fade_dir = -1;
+            self.world.fx.shockwaves.push((112.0, 228.0, 18, 0x7CF3FF));
+            self.spawn_burst(112.0, 228.0, 0x9DEFFF, 16);
+            self.audio.trigger(Sfx::UiConfirm);
+            return;
+        }
         if let Some((sx, sy)) = self.world.rooms[cur].shrine {
             if (self.world.player.px - sx).abs() < 30.0 && (self.world.player.py - sy).abs() < 36.0 {
                 self.world.progress.shrine_room = cur;
