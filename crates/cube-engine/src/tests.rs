@@ -3427,3 +3427,31 @@ fn render_combo_meter_demo_frames() {
         file.write_all(&raw).unwrap();
     }
 }
+
+#[test]
+fn no_bell_blocks_door_exit_chute() {
+    let g = CubeGame::new(48_000, 0);
+    for r in &g.world.rooms {
+        let (rw, rh) = (r.w as f32 * 16.0, r.h as f32 * 16.0);
+        for d in &r.doors {
+            let (dx, dy) = match d.side {
+                DoorSide::Left => (8.0, (d.pos + 2) as f32 * 16.0),
+                DoorSide::Right => (rw - 8.0, (d.pos + 2) as f32 * 16.0),
+                DoorSide::Up => ((d.pos + 2) as f32 * 16.0, 8.0),
+                DoorSide::Down => ((d.pos + 2) as f32 * 16.0, rh - 8.0),
+            };
+            for b in &r.bumpers {
+                let dist = (b.x - dx).hypot(b.y - dy);
+                assert!(
+                    dist >= 56.0,
+                    "room '{}' Bell({:.0},{:.0}) too close ({dist:.1}px < 56px) to {:?} door -> room {}",
+                    r.key,
+                    b.x,
+                    b.y,
+                    d.side,
+                    d.target_room
+                );
+            }
+        }
+    }
+}
