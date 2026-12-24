@@ -5,8 +5,7 @@ use crate::rooms::RoomTile;
 use crate::types::{DamagePop, SpikeFace};
 use crate::world::DoorSide;
 use super::{
-    CubeGame, CUBE_H, GRAVITY, HALF_W, MAX_FALL, SLIDE_FRAMES, SLIDE_SPD, TACKLE_FRAMES,
-    TACKLE_SPD,
+    CubeGame, CUBE_H, GRAVITY, HALF_W, MAX_FALL, SLIDE_FRAMES, SLIDE_SPD,
 };
 
 impl CubeGame {
@@ -23,7 +22,7 @@ impl CubeGame {
         let amag = (self.world.input.analog_x * self.world.input.analog_x
             + self.world.input.analog_y * self.world.input.analog_y)
             .sqrt();
-        let (dx, dy) = if self.world.player.aiming || self.world.player.hold_charge > 0 {
+        let (dx, dy) = if self.world.player.aiming {
             (self.world.player.aim_dx, self.world.player.aim_dy)
         } else if left || right || up || down || amag > 0.28 {
             Self::resolve_aim_dir(
@@ -56,7 +55,7 @@ impl CubeGame {
     }
 
 
-    pub(super) fn fire_slide(&mut self, heavy: bool, left_now: bool, right_now: bool) {
+    pub(super) fn fire_slide(&mut self, _heavy: bool, _left_now: bool, _right_now: bool) {
         self.world.progress.seen_flags |= 1 << 14;
         if !self.world.player.on_ground && self.world.player.clinging_wall == 0 {
             self.world.player.air_launches_left = self.world.player.air_launches_left.saturating_sub(1);
@@ -64,49 +63,27 @@ impl CubeGame {
         self.world.player.clinging_wall = 0;
         self.world.player.wall_coyote = 0;
         self.world.player.jump_launched = false;
-        self.world.player.is_heavy_launch = heavy;
+        self.world.player.is_heavy_launch = true;
         self.world.player.last_launch_banked = false;
         let boost = self.world.progress.stats.launch_bonus;
-        if heavy {
-            let spd = SLIDE_SPD + boost;
-            self.world.player.slide_timer = SLIDE_FRAMES;
-            self.world.player.parry_timer = 8;
-            self.world.player.slide_cd = 10;
-            self.world.player.vx = self.world.player.aim_dx * spd;
-            self.world.player.vy = self.world.player.aim_dy * spd;
-            if self.world.player.on_ground && self.world.player.vy > 0.0 {
-                self.world.player.vy = 0.0;
-                self.world.player.vx = (if self.world.player.aim_dx >= 0.0 { 1.0 } else { -1.0 }) * spd;
-            } else if self.world.player.on_ground && self.world.player.vy < -0.2 {
-                self.world.player.on_ground = false;
-                self.world.player.vy = self.world.player.vy.min(-2.4);
-            }
-            self.world.player.shade_glint = 12;
-            self.world.player.squash = -0.35;
-            self.world
-                .fx.shockwaves
-                .push((self.world.player.px, self.world.player.py - 12.0, 11, 0x9DEFFF));
-        } else {
-            let spd = TACKLE_SPD + boost * 0.75;
-            self.world.player.slide_timer = TACKLE_FRAMES;
-            self.world.player.slide_cd = 24;
-            // Normal Dash / Tackle always fires straight ahead in the Cube's facing direction!
-            // (360° directional aiming is reserved for held Bullet-Time Aimed Launch.)
-            let dir = if left_now && !right_now {
-                -1.0
-            } else if right_now && !left_now {
-                1.0
-            } else if self.world.player.facing_right {
-                1.0
-            } else {
-                -1.0
-            };
-            self.world.player.facing_right = dir > 0.0;
-            self.world.player.vx = dir * spd;
+        let spd = SLIDE_SPD + boost;
+        self.world.player.slide_timer = SLIDE_FRAMES;
+        self.world.player.parry_timer = 8;
+        self.world.player.slide_cd = 10;
+        self.world.player.vx = self.world.player.aim_dx * spd;
+        self.world.player.vy = self.world.player.aim_dy * spd;
+        if self.world.player.on_ground && self.world.player.vy > 0.0 {
             self.world.player.vy = 0.0;
-            self.world.player.shade_glint = 8;
-            self.world.player.squash = -0.26;
+            self.world.player.vx = (if self.world.player.aim_dx >= 0.0 { 1.0 } else { -1.0 }) * spd;
+        } else if self.world.player.on_ground && self.world.player.vy < -0.2 {
+            self.world.player.on_ground = false;
+            self.world.player.vy = self.world.player.vy.min(-2.4);
         }
+        self.world.player.shade_glint = 12;
+        self.world.player.squash = -0.35;
+        self.world
+            .fx.shockwaves
+            .push((self.world.player.px, self.world.player.py - 12.0, 11, 0x9DEFFF));
         if self.world.player.vx > 0.2 {
             self.world.player.facing_right = true;
         } else if self.world.player.vx < -0.2 {

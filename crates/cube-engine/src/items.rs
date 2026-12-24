@@ -9,6 +9,7 @@ pub enum ItemId {
     IroncladRime,
     BellClapper,
     GlacierCore,
+    /// Reserved for Zone 2+ (Clockwork Keep): intentionally excluded from Zone 1 pedestals.
     MirrorShades,
     GildedFrost,
     SpireKeystone,

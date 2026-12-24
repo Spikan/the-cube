@@ -2262,7 +2262,7 @@ fn cube3_named_flags_round_trip_beyond_4kb_and_ignore_room_index_shifts() {
 }
 
 #[test]
-fn r00_ashton_intro_and_live_radio_barks_are_third_person_and_fire_once() {
+fn r00_ashton_intro_is_third_person_and_fires_once() {
     let mut g = CubeGame::new(48_000, 0);
     // Verify every Cube line in scripted_events is strictly third-person.
     for (k, lines) in &g.dialogue_bank.scripted_events {
@@ -2975,6 +2975,7 @@ fn ldtk_and_dialogue_malformed_fixtures_fail_safely_and_world_contracts_hold() {
     assert!(apply_ldtk_overrides(&mut rooms, "{not json").is_err());
     assert!(apply_ldtk_overrides(&mut rooms, "{}").is_err());
     assert!(DialogueBank::from_json("{not json").is_err());
+    assert!(DialogueBank::from_json(r#"{"tablets":[{"flag_bit":0}]}"#).is_err());
 
     // Malformed entity missing `px` must be skipped safely without panicking.
     let bad_ent = r#"{"levels":[{"identifier":"Room_00_FROST_CAUSEWAY","layerInstances":[{"__type":"Entities","entityInstances":[{"__identifier":"Bell"}]}]}]}"#;

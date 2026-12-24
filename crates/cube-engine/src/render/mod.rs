@@ -965,28 +965,35 @@ impl CubeGame {
                     }
                 }
             }
-            // Subtle warm firelight rim on The Cube's side facing any nearby ember (<42px) or torch (<48px)!
-            let mut heat_side: i32 = 0;
+            // Subtle warm firelight rim on The Cube's edge facing any nearby ember (<42px) or torch (<48px)!
+            let mut heat_dir: Option<(f32, f32)> = None;
             let p_cx = self.world.player.px;
             let p_cy = self.world.player.py - 12.0;
             for pr in &self.world.projectiles {
                 if !pr.friendly && (pr.x - p_cx).hypot(pr.y - p_cy) < 42.0 {
-                    heat_side = if pr.x >= p_cx { 1 } else { -1 };
+                    heat_dir = Some((pr.x - p_cx, pr.y - p_cy));
                     break;
                 }
             }
-            if heat_side == 0 {
+            if heat_dir.is_none() {
                 for &(tx, ty) in &room.torches {
-                    let (txf, tyf) = (tx as f32, ty as f32);
-                    if (txf - p_cx).hypot(tyf - p_cy) < 48.0 {
-                        heat_side = if txf >= p_cx { 1 } else { -1 };
+                    let (dx, dy) = (tx as f32 - p_cx, ty as f32 - p_cy);
+                    if dx.hypot(dy) < 48.0 {
+                        heat_dir = Some((dx, dy));
                         break;
                     }
                 }
             }
-            if heat_side != 0 && !hurt_blink {
-                let rim_x = if heat_side > 0 { cube_sx + 9 } else { cube_sx - 10 };
-                fill_rect_alpha(fb, rim_x, cube_sy - 20, 1, 17, 0xFF9F43, 155);
+            if let Some((hdx, hdy)) = heat_dir {
+                if !hurt_blink {
+                    if hdy.abs() > hdx.abs() * 1.15 {
+                        let rim_y = if hdy < 0.0 { cube_sy - 23 } else { cube_sy - 1 };
+                        fill_rect_alpha(fb, cube_sx - 8, rim_y, 16, 1, 0xFF9F43, 165);
+                    } else {
+                        let rim_x = if hdx >= 0.0 { cube_sx + 9 } else { cube_sx - 10 };
+                        fill_rect_alpha(fb, rim_x, cube_sy - 20, 1, 17, 0xFF9F43, 155);
+                    }
+                }
             }
             // Diegetic recharging frost bar under The Cube while Dash is on cooldown (`slide_cd > 0`).
             if self.world.mode == Mode::Playing && self.world.player.slide_cd > 0 {

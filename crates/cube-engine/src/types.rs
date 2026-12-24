@@ -408,7 +408,6 @@ pub struct PlayerState {
     pub parry_timer: u8,       // >0 during first 8 frames of Dash/Launch (MirrorShades reflect window)
     pub is_heavy_launch: bool, // true = aimed 360° launch (2 dmg)
     pub slide_cd: u8,
-    pub hold_charge: u8,       // unused legacy field kept for compatibility
     pub aiming: bool,
     pub aim_dx: f32,
     pub aim_dy: f32,

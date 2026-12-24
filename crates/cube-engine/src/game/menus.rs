@@ -514,7 +514,6 @@ impl CubeGame {
                 if escape_edge && self.world.player.aiming {
                     self.world.player.aiming = false;
                     self.world.player.aim_ticks = 0;
-                    self.world.player.hold_charge = 0;
                     self.world.player.dash_buf = 0;
                     self.audio.trigger(Sfx::UiCancel);
                     return None;
@@ -522,7 +521,6 @@ impl CubeGame {
                 if pause_edge || escape_edge {
                     self.world.player.aiming = false;
                     self.world.player.aim_ticks = 0;
-                    self.world.player.hold_charge = 0;
                     self.world.mode = Mode::PauseMenu;
                     self.world.menu.pause_cursor = 0;
                     self.audio.trigger(Sfx::UiConfirm);

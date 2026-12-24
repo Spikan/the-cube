@@ -30,8 +30,6 @@ pub(super) const MAX_FALL: f32 = 7.4;
 pub(super) const JUMP_VEL: f32 = -6.9;
 pub(super) const WALK_SPD: f32 = 3.45; // Snappy modern base run speed (no double-tap needed)
 pub(super) const SKATE_SPD: f32 = 4.25; // Upper push cap while holding Slick from rest
-pub(super) const TACKLE_SPD: f32 = 5.4;
-pub(super) const TACKLE_FRAMES: u8 = 14;
 pub(super) const SLIDE_SPD: f32 = 6.4;
 pub(super) const SLIDE_FRAMES: u8 = 26;
 pub(super) const HALF_W: f32 = 10.0;
@@ -231,7 +229,6 @@ impl CubeGame {
         self.world.player.dash_buf = 0;
         self.world.player.jump_launched = false;
         self.world.player.prism_cd = 0;
-        self.world.player.hold_charge = 0;
         self.world.player.aiming = false;
         self.world.player.bell_pitch_step = 0;
         self.world.player.last_launch_banked = false;
@@ -941,7 +938,6 @@ impl CubeGame {
         self.world.player.vy = 0.0;
         self.world.player.slide_timer = 0;
         self.world.player.aiming = false;
-        self.world.player.hold_charge = 0;
         self.world.player.skating = false;
         self.world.player.clinging_wall = 0;
         self.world.player.wall_coyote = 0;

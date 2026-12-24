@@ -57,9 +57,9 @@ impl DialogueBank {
         }
 
         if let Some(tabs) = root.get("tablets").and_then(|v| v.as_array()) {
-            for t in tabs {
+            for (idx, t) in tabs.iter().enumerate() {
                 let Some(room_key) = t.get("room_key").and_then(|v| v.as_str()) else {
-                    continue;
+                    return Err(format!("dialogue tablet #{idx} missing required \"room_key\""));
                 };
                 let flag_bit = t.get("flag_bit").and_then(|v| v.as_i32()).unwrap_or(0).max(0) as u8;
                 let inscription = t
@@ -194,7 +194,6 @@ impl CubeGame {
             p.vx = 0.0;
             p.skating = false;
             p.slide_timer = 0;
-            p.hold_charge = 0;
             p.aiming = false;
             p.aim_ticks = 0;
             p.facing_right = p.px <= ax;

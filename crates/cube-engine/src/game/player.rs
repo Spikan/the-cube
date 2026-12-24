@@ -196,7 +196,6 @@ impl CubeGame {
                 self.fire_slide(true, left_now, right_now);
             }
             self.world.player.aiming = false;
-            self.world.player.hold_charge = 0;
             self.world.player.jump_buf = 0;
             if self.world.player.coyote == 0 && active_wall == 2 {
                 // Jumping off a ceiling cling drops cleanly instead of bonking straight upward!
@@ -322,7 +321,6 @@ impl CubeGame {
         }
         if cancel_edge {
             self.world.player.dash_buf = 0;
-            self.world.player.hold_charge = 0;
         }
         let can_start_slide = self.world.player.on_ground
             || self.world.player.clinging_wall != 0
@@ -334,7 +332,6 @@ impl CubeGame {
             && can_start_slide
         {
             self.world.player.dash_buf = 0;
-            self.world.player.hold_charge = 0;
             let (ax, ay) = Self::resolve_aim_dir(
                 self.world.input.analog_x,
                 self.world.input.analog_y,

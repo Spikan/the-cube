@@ -1028,7 +1028,6 @@ impl CubeGame {
         self.world.player.wall_coyote = 0;
         self.world.player.jump_launched = false;
         self.world.player.vy = -3.8;
-        self.world.player.hold_charge = 0;
         self.world.player.aiming = false;
         self.world.player.skating = false;
         self.world.player.bell_pitch_step = 0;

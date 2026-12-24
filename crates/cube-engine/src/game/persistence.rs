@@ -311,7 +311,6 @@ impl CubeGame {
                 parry_timer: 0,
                 is_heavy_launch: false,
                 slide_cd: 0,
-                hold_charge: 0,
                 aiming: false,
                 aim_dx: 1.0,
                 aim_dy: 0.0,

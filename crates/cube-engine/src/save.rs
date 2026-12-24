@@ -127,7 +127,7 @@ impl MetaSave {
                 match k {
                     "save" => m.has_save = v == "1",
                     "shrine" => m.shrine_room = v.parse().unwrap_or(0),
-                    "vis" => m.visited_mask = v.parse().unwrap_or(1),
+                    "vis" => m.visited_mask = v.parse().unwrap_or(0),
                     "taken" => m.taken_rooms_mask = v.parse().unwrap_or(0),
                     "bar" => m.broken_crystals_mask = v.parse().unwrap_or(0),
                     "gates" => m.gates_open = v.parse().unwrap_or(0),

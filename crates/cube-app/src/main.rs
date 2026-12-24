@@ -332,8 +332,8 @@ fn main() {
     println!("THE CUBE — The Ashen Belfry [480×270] (seed {seed:016X})");
     println!("  Arrows/WASD/Stick    : Move (Hold Down on slopes/air to Dive-Pump & Glide!)");
     println!("  Z / Space / Cross    : Jump / Momentum Long-Jump / Wall-Kick");
-    println!("  Tap X / Square / R2  : Instant Ice Tackle (1 dmg)");
-    println!("  Hold X / L-Click     : 360 Bullet-Time Aimed Launch (2 dmg)");
+    println!("  Tap/Hold X / L-Click : Unified 360 Bullet-Time Aimed Launch (2 dmg)");
+    println!("  Esc / L-Shift / B    : Cancel Aim-Freeze");
     println!("  Hold C / Right-Click : Directional Triangular Frost Spikes (1 side)");
     println!("  UP                   : Read Stele / Speak / Rest at Cryo Font / Claim Relic");
     println!("  Enter: Pause Menu    | Tab / P: World Map | M: Music");
