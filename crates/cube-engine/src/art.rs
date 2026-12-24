@@ -231,10 +231,25 @@ pub fn draw_biome_backdrop(
                             draw_ring(fb, x, 70 + sy_off, 10, 2, 0x151126, 240);
                             draw_godray(fb, x, 132 + sy_off, 24, 58, 126, 30, 0xA8C6F0, 36);
                         }
-                        // Center hanging wrought-iron chain truss + bell/banner
+                        // Full-height wrought-iron chain truss + flanking bell ropes for true vertical belfry depth!
                         let cx = 240 + par_far;
-                        for link in (26..118).step_by(8) {
-                            fill_rect(fb, cx - 1, link + sy_off, 2, 5, if (link / 8) % 2 == 0 { 0x4A4461 } else { 0x221C33 });
+                        let chain_scroll = sy_off.rem_euclid(8);
+                        for link in (0..SCREEN_H as i32).step_by(8) {
+                            fill_rect(
+                                fb,
+                                cx - 1,
+                                link + chain_scroll - 4,
+                                2,
+                                5,
+                                if (link / 8) % 2 == 0 { 0x4A4461 } else { 0x221C33 },
+                            );
+                        }
+                        if room_id == 2 {
+                            for &rx in &[188, 292] {
+                                let x = rx + par_far;
+                                let sway = ((tick as f32 * 0.03 + rx as f32 * 0.02).sin() * 2.0).round() as i32;
+                                fill_rect_alpha(fb, x + sway, 0, 2, SCREEN_H as i32, 0x3A2E47, 135);
+                            }
                         }
                         draw_banner(fb, 60 + par_far, 36 + sy_off, 78, 0x4A2236, 0xA88856, tick, room_id as u32 + 1);
                         draw_banner(fb, 420 + par_far, 36 + sy_off, 78, 0x4A2236, 0xA88856, tick, room_id as u32 + 5);
@@ -291,6 +306,28 @@ pub fn draw_biome_backdrop(
             for m in 0..5i32 {
                 let mx = ((m * 112 + (tick as i32 / 4)) % (SCREEN_W as i32 + 120)) - 60;
                 fill_ellipse_alpha(fb, mx, 234 + sy_off, 68, 12, 0x2A3647, 68);
+            }
+            if room_id == 11 {
+                // Bottomless furnace-abyss glow + slow rising ash embers selling the stakes of R11!
+                let pulse = ((tick as f32 * 0.06).sin() * 8.0).round() as i32;
+                for row in 0..52i32 {
+                    let py = SCREEN_H as i32 - 1 - row;
+                    let a = ((52 - row) as u32 * (56 + pulse.max(0) as u32)) / 52;
+                    let col = if row < 12 { 0xA83A18 } else if row < 28 { 0x6E2216 } else { 0x381214 };
+                    fill_rect_alpha(fb, 0, py, SCREEN_W as i32, 1, col, a.min(92));
+                }
+                for e in 0..18u32 {
+                    let ex = ((e * 73 + 19 + (tick / 3)) % SCREEN_W as u32) as i32;
+                    let ey = SCREEN_H as i32 - 6 - (((tick + e * 37) % (SCREEN_H as u32 - 12)) as i32);
+                    let sway = ((tick as f32 * 0.04 + e as f32 * 1.4).sin() * 4.0).round() as i32;
+                    put_px(fb, ex + sway, ey, if e % 3 == 0 { 0xFFD27A } else { 0xFF7B3B });
+                }
+            } else if room_id == 8 {
+                // Subtle horizontal aqueduct tie-beams scrolling with vertical climb in R08!
+                let beam_off = sy_off.rem_euclid(64);
+                for by in (0..SCREEN_H as i32).step_by(64) {
+                    fill_rect_alpha(fb, 0, by + beam_off, SCREEN_W as i32, 4, 0x0F1520, 120);
+                }
             }
         }
         3 => {
