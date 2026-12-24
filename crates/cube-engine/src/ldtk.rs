@@ -433,11 +433,17 @@ pub fn apply_ldtk_overrides(rooms: &mut [WorldRoom], json: &str) -> Result<usize
                                 "Boss" => crate::rooms::RoomKind::Boss,
                                 _ => crate::rooms::RoomKind::Combat,
                             };
+                            room.cleared = matches!(
+                                room.kind,
+                                crate::rooms::RoomKind::Start
+                                    | crate::rooms::RoomKind::Shop
+                                    | crate::rooms::RoomKind::Treasure
+                            );
                         }
                     }
                     "boss_id" => {
                         if let Some(b) = val.and_then(|v| v.as_i32()) {
-                            room.boss_id = if b >= 0 { Some(b as u8) } else { None };
+                            room.boss_id = if (0..8).contains(&b) { Some(b as u8) } else { None };
                         }
                     }
                     _ => {}
@@ -478,7 +484,7 @@ pub fn apply_ldtk_overrides(rooms: &mut [WorldRoom], json: &str) -> Result<usize
                             _ => RoomTile::Air,
                         })
                         .collect();
-                    if parsed.len() == cw * ch {
+                    if cw.checked_mul(ch) == Some(parsed.len()) {
                         room.w = cw;
                         room.h = ch;
                         room.tiles = parsed;

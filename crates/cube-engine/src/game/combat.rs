@@ -691,7 +691,7 @@ impl CubeGame {
                         life: 48,
                     });
                 }
-                if refreshes_air {
+                if refreshes_air && !is_stomp {
                     self.trigger_bell_clapper_aoe(ex, ey);
                 }
             }
@@ -1069,6 +1069,7 @@ impl CubeGame {
         self.world.player.vy = -3.8;
         self.world.player.aiming = false;
         self.world.player.aim_lock_pt = None;
+        self.world.player.slide_timer = 0;
         self.world.player.skating = false;
         self.reset_chain();
         self.world.fx.shake = 6;

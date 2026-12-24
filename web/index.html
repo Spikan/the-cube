@@ -393,7 +393,11 @@
           procNode.connect(ac.destination);
         },
         push(l, r) {
-          if (!ac) return;
+          if (!ac || ac.state !== 'running') return;
+          if (queued() > 6144) {
+            rIdx = wIdx;
+            primed = false;
+          }
           const n = l.length;
           for (let i = 0; i < n; i++) {
             const next = (wIdx + 1) & MASK;
@@ -443,7 +447,13 @@
         if (!el.src) return;
         const p = el.play();
         if (p && typeof p.catch === 'function') {
-          p.catch((err) => console.warn('[BGM] play() rejected:', err && err.name, err && err.message));
+          p.catch((err) => {
+            if (err && err.name === 'NotAllowedError') {
+              unlocked = false;
+            } else {
+              console.warn('[BGM] play() rejected:', err && err.name, err && err.message);
+            }
+          });
         }
       };
       const sync = (id, enabled, vol) => {

@@ -368,10 +368,13 @@ impl CubeGame {
             }
             Mode::ConfirmOverwrite => {
                 self.world.tick = self.world.tick.wrapping_add(1);
-                if up_edge || down_edge {
+                if self.world.fx.fade_dir > 0 {
+                    // Fade-out to New Game is committed — ignore late back/nav presses so cancel can't race it.
+                } else if up_edge || down_edge {
                     self.world.menu.overwrite_cursor ^= 1;
                     self.audio.trigger(Sfx::UiMove);
                 } else if menu_back {
+                    self.world.menu.pending_start_new = false;
                     self.world.mode = Mode::Title;
                     self.audio.trigger(Sfx::UiCancel);
                 } else if menu_ok {
@@ -380,6 +383,7 @@ impl CubeGame {
                         self.world.fx.fade_dir = 1;
                         self.audio.trigger(Sfx::UiConfirm);
                     } else {
+                        self.world.menu.pending_start_new = false;
                         self.world.mode = Mode::Title;
                         self.audio.trigger(Sfx::UiCancel);
                     }
@@ -506,7 +510,9 @@ impl CubeGame {
             Mode::Won => {
                 self.world.tick = self.world.tick.wrapping_add(1);
                 self.update_particles();
-                if up_edge {
+                if self.world.fx.fade_dir > 0 {
+                    // Fade-out to New Game already in flight — prevent returning to Playing before wipe fires.
+                } else if up_edge {
                     self.world.menu.pending_start_new = true;
                     self.world.fx.fade_dir = 1;
                     self.audio.trigger(Sfx::UiConfirm);

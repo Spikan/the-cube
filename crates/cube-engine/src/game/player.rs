@@ -375,6 +375,10 @@ impl CubeGame {
                 self.world.player.aiming = false;
                 self.world.player.aim_ticks = 0;
                 self.world.player.aim_lock_pt = None;
+                // Brief cooldown on mid-air cancel prevents infinite SLIDE -> CANCEL gravity-reset stalls.
+                if !self.world.player.on_ground && self.world.player.clinging_wall == 0 {
+                    self.world.player.slide_cd = self.world.player.slide_cd.max(12);
+                }
                 self.audio.trigger(Sfx::UiCancel);
             } else {
                 self.world.player.aim_ticks = self.world.player.aim_ticks.saturating_add(1);

@@ -733,8 +733,8 @@ impl CubeGame {
                     let oy_s = (ey - 24) as f32;
                     if (self.world.tick / 3) % 2 == 0 {
                         if radial_ring {
-                            for k in 0..8 {
-                                let a = k as f32 * std::f32::consts::FRAC_PI_4;
+                            for k in 0..10 {
+                                let a = k as f32 * (std::f32::consts::TAU / 10.0);
                                 for step in 1..=5i32 {
                                     let dist = 16.0 + step as f32 * 14.0;
                                     let sx = (ox_s + a.cos() * dist) as i32;
@@ -1016,7 +1016,7 @@ impl CubeGame {
                             // Rotate back into Cube body-local space so sunglasses stay intact at every angle!
                             let bl_x = lx_from_ctr * cos_a + ly_from_ctr * sin_a;
                             let bl_y = -lx_from_ctr * sin_a + ly_from_ctr * cos_a;
-                            if (-4.0..=2.0).contains(&bl_y) && bl_x.abs() <= 7.0 {
+                            if (-5.0..=3.0).contains(&bl_y) && bl_x.abs() <= 9.5 {
                                 continue;
                             }
                             let cur_px = fb[row + sx as usize];
@@ -1029,7 +1029,7 @@ impl CubeGame {
                             let db = (cur_px & 0xFF) as i32 - (bg_px & 0xFF) as i32;
                             let is_solid_ice = dr.abs() + dg.abs() + db.abs() > 42;
                             let d = (sx as f32 - cx_l).hypot(sy as f32 - cy_l);
-                            if d <= r {
+                            if d <= r && is_solid_ice {
                                 fb[row + sx as usize] = bg_px;
                             } else if d <= r_outer && is_solid_ice {
                                 fb[row + sx as usize] = rim_col;

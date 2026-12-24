@@ -37,7 +37,7 @@ impl Iterator for StereoQueueSource {
     type Item = f32;
 
     fn next(&mut self) -> Option<Self::Item> {
-        if self.local.is_empty() {
+        if self.local.is_empty() && !self.next_is_right {
             if let Ok(mut q) = self.buffer.try_lock() {
                 let avail_pairs = (q.len() / 2).min(512);
                 for _ in 0..avail_pairs * 2 {
@@ -116,7 +116,7 @@ impl AudioOutput {
     }
 
     fn push_stereo(&self, interleaved: &[i16]) {
-        let Ok(mut q) = self.buffer.try_lock() else {
+        let Ok(mut q) = self.buffer.lock() else {
             return;
         };
         if q.len() + interleaved.len() > MAX_AUDIO_BUFFER_SAMPLES {

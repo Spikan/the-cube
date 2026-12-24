@@ -110,6 +110,7 @@ impl CubeGame {
         w.progress.spikes_unlocked = self.meta.spikes_unlocked;
         w.progress.max_chain = self.meta.max_chain;
         w.progress.powers.clear();
+        w.progress.powers.insert("aim_launch".to_string());
         for flag in &self.meta.named_flags {
             if let Some(p) = flag.strip_prefix("power:") {
                 w.progress.powers.insert(p.to_string());

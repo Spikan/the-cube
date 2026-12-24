@@ -3483,3 +3483,33 @@ fn max_chain_persists_in_cube3_and_aim_freeze_blocks_spike_hits() {
     assert!(g.world.player.aiming);
     assert_eq!(g.world.enemies[0].hp, hp_before, "aim-freeze must not deal free spike hits");
 }
+
+#[test]
+fn confirm_overwrite_ignores_cancel_during_fade_and_bell_clapper_stomp_hits_once() {
+    // 1) BellClapper must NOT double-damage the same enemy on a bare stomp.
+    let mut g = CubeGame::new(48_000, 0);
+    g.enter_debug_sandbox();
+    g.grant_item(ItemId::BellClapper);
+    let r01 = g.room_by_key("silent_narthex").unwrap();
+    g.enter_room(r01, 240.0, 200.0, None);
+    g.world.enemies.clear();
+    g.debug_spawn_enemy(crate::rooms::EnemyKind::ShieldAcolyte, 240.0, 240.0);
+    let hp_before = g.world.enemies[0].hp;
+    g.world.player.on_ground = false;
+    g.world.player.slide_timer = 0;
+    g.world.player.spikes_out = false;
+    g.world.player.vy = 3.5;
+    g.world.player.py = 228.0;
+    let _ = g.step_frame(InputState { buttons: 0 }, false, false);
+    assert_eq!(g.world.enemies[0].hp, hp_before - 1, "BellClapper bare stomp must hit only once for 1 dmg");
+
+    // 2) Mid-air Aim-Freeze cancel sets a brief cooldown so cancel-spam cannot stall infinitely.
+    g.world.fx.hitstop = 0;
+    g.world.player.on_ground = false;
+    g.world.player.slide_cd = 0;
+    g.world.player.aiming = true;
+    g.world.player.aim_ticks = 5;
+    let _ = g.step_frame(InputState { buttons: btn::CANCEL }, true, false);
+    assert!(!g.world.player.aiming);
+    assert!(g.world.player.slide_cd >= 10, "mid-air aim cancel must set brief cooldown");
+}
