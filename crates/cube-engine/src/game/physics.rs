@@ -321,6 +321,8 @@ impl CubeGame {
         self.world.player.prism_cd = 6;
         self.world.player.shade_glint = 12;
         self.world.player.squash = -0.32;
+        let p_dir = if nvx >= 0.0 { 1.0 } else { -1.0 };
+        self.world.player.ang_vel = (p_dir * (0.16 + nvx.hypot(nvy) * 0.038)).clamp(-0.52, 0.52);
         self.world.fx.hitstop = 2;
         self.world.fx.shake = 4;
         self.world.fx.shockwaves.push((p_cx, p_cy, 15, 0x9DEFFF));
@@ -428,6 +430,8 @@ impl CubeGame {
         self.world.player.prism_cd = 8;
         self.world.player.shade_glint = 10;
         self.world.player.squash = 0.44;
+        let k_dir = if nvx >= 0.0 { 1.0 } else { -1.0 };
+        self.world.player.ang_vel = (k_dir * (0.14 + nvx.hypot(nvy) * 0.032)).clamp(-0.48, 0.48);
         self.world.fx.shake = self.world.fx.shake.max(2);
         self.world.fx.shockwaves.push((self.world.player.px, self.world.player.py - 6.0, 12, 0x70FFDF));
         self.spawn_burst(self.world.player.px, self.world.player.py - 4.0, 0x9DEFFF, 12);
@@ -514,7 +518,8 @@ impl CubeGame {
         self.world.player.last_launch_banked = true;
         self.world.player.shade_glint = 10;
         self.world.player.squash = -0.34;
-        self.world.player.ang_vel = (dir * (0.22 + self.world.player.vx.abs() * 0.025)).clamp(-0.40, 0.40);
+        let spd = self.world.player.vx.hypot(self.world.player.vy);
+        self.world.player.ang_vel = (dir * (0.16 + spd * 0.038)).clamp(-0.52, 0.52);
         self.world.fx.hitstop = 2;
         self.world.fx.shake = 3;
         self.audio.trigger(Sfx::Bank);
@@ -894,8 +899,9 @@ impl CubeGame {
                         self.world.player.air_launches_left = self.max_air_launches();
                         self.world.player.squash = -0.35;
                         let spin_dir = if self.world.player.vx >= 0.0 { 1.0 } else { -1.0 };
+                        let spd = self.world.player.vx.hypot(self.world.player.vy);
                         self.world.player.ang_vel =
-                            (spin_dir * (0.18 + self.world.player.vx.abs() * 0.028)).clamp(-0.38, 0.38);
+                            (spin_dir * (0.16 + spd * 0.038)).clamp(-0.52, 0.52);
                         self.world.fx.shake = self.world.fx.shake.max(2);
                         self.world.fx.shockwaves.push((self.world.player.px, self.world.player.py - 2.0, 11, 0x9DEFFF));
                         self.spawn_burst(self.world.player.px, self.world.player.py - 2.0, 0x9DEFFF, 6);
@@ -1006,8 +1012,9 @@ impl CubeGame {
                             self.world.player.last_launch_banked = true;
                             self.world.player.squash = -0.32;
                             let spin_dir = if self.world.player.vx >= 0.0 { -1.0 } else { 1.0 };
+                            let spd = self.world.player.vx.hypot(self.world.player.vy);
                             self.world.player.ang_vel =
-                                (spin_dir * (0.20 + self.world.player.vx.abs() * 0.028)).clamp(-0.40, 0.40);
+                                (spin_dir * (0.16 + spd * 0.038)).clamp(-0.52, 0.52);
                             self.world.player.shade_glint = 10;
                             self.world.fx.shake = self.world.fx.shake.max(2);
                             self.world.fx.shockwaves.push((

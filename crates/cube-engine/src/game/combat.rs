@@ -114,7 +114,8 @@ impl CubeGame {
             self.world.player.shade_glint = 12;
             self.world.player.squash = 0.34;
             let spin_dir = if nvx >= 0.0 { 1.0 } else { -1.0 };
-            self.world.player.ang_vel = (spin_dir * (0.20 + nvx.abs() * 0.028)).clamp(-0.42, 0.42);
+            let spd = nvx.hypot(nvy);
+            self.world.player.ang_vel = (spin_dir * (0.16 + spd * 0.038)).clamp(-0.52, 0.52);
             self.world.fx.hitstop = 2;
             self.world.fx.shake = 3;
             self.world.fx.shockwaves.push((bx, by, 15, 0xFFF2A6));
