@@ -898,7 +898,7 @@ impl CubeGame {
                     self.world.player.on_ground,
                     self.world.player.skating,
                     self.world.player.slide_timer > 0 || self.world.player.aiming,
-                    self.world.player.is_heavy_launch || self.world.player.aiming,
+                    self.world.player.aiming,
                     self.world.player.spikes_out,
                     self.world.player.spike_face,
                     hurt_blink,
@@ -918,14 +918,14 @@ impl CubeGame {
                     let cx_l = cube_sx as f32 + rx;
                     let cy_l = (cube_sy - 12) as f32 + ry;
                     let r = mc.r;
-                    let r_outer = r + 1.25;
-                    let hot = mc.max_life.saturating_sub(mc.life) < 8;
+                    let r_outer = r + 0.85;
+                    let hot = mc.max_life.saturating_sub(mc.life) < 6;
                     let rim_col = if hot {
                         0xFFFFFF
-                    } else if (self.world.tick + mc.life as u32) % 3 == 0 {
+                    } else if (self.world.tick + mc.life as u32) % 4 == 0 {
                         0xE8FCFF
                     } else {
-                        0x7CF3FF
+                        0x9DEFFF
                     };
                     for dy in 0..28i32 {
                         let sy = snap_y0 + dy;
