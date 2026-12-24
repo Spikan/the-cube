@@ -3249,10 +3249,34 @@ fn render_tumble_bounce_demo_frames() {
                 raw.push(((px >> 8) & 0xFF) as u8);
                 raw.push((px & 0xFF) as u8);
             }
-            let path = out_dir.join(format!("f_{:04}.ppm", f - 32));
-            let mut file = std::fs::File::create(path).unwrap();
-            file.write_all(b"P6\n480 270\n255\n").unwrap();
-            file.write_all(&raw).unwrap();
+        let path = out_dir.join(format!("f_{:04}.ppm", f - 32));
+        let mut file = std::fs::File::create(path).unwrap();
+        file.write_all(b"P6\n480 270\n255\n").unwrap();
+        file.write_all(&raw).unwrap();
         }
     }
+}
+
+#[test]
+fn bullet_graze_stays_body_local_during_high_speed_spin() {
+    let mut g = CubeGame::new(48_000, 0);
+    g.enter_debug_sandbox();
+    let r01 = g.room_by_key("silent_narthex").unwrap();
+    g.enter_room(r01, 240.0, 200.0, None);
+    g.world.enemies.clear();
+    g.world.player.on_ground = false;
+    g.world.player.visual_angle = std::f32::consts::FRAC_PI_4;
+    g.world.player.ang_vel = 0.48;
+    // Place an ember grazing the Cube's outer top edge (misses ±6×±8 vitals).
+    g.debug_spawn_projectile(g.world.player.px + 10.0, g.world.player.py - 12.0 - 9.0, -0.5, 0.0, 0xFF7B29, 6);
+    for _ in 0..8 {
+        let _ = g.step_frame(InputState { buttons: 0 }, false, false);
+        assert_eq!(g.world.player.hurt_timer, 0, "corner graze during spin must not hurt vitals");
+    }
+    assert!(
+        !g.world.player.melt_carves.is_empty(),
+        "spinning Cube must still carve melt notches on outer-corner grazes"
+    );
+    let mut fb = vec![0u32; 480 * 270];
+    g.render_room_to(&mut fb);
 }

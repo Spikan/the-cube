@@ -898,20 +898,20 @@ impl CubeGame {
             let cube_sx = self.world.player.px as i32 + ox;
             let cube_sy = self.world.player.py as i32 + oy;
             let has_carves = !self.world.player.melt_carves.is_empty();
-            let mut bg_snap = [0u32; 28 * 28];
-            let snap_x0 = cube_sx - 14;
-            let snap_y0 = cube_sy - 26;
+            let mut bg_snap = [0u32; 34 * 34];
+            let snap_x0 = cube_sx - 17;
+            let snap_y0 = cube_sy - 29;
             if has_carves {
-                for dy in 0..28i32 {
+                for dy in 0..34i32 {
                     let sy = snap_y0 + dy;
                     if sy < 0 || sy >= SCREEN_H as i32 {
                         continue;
                     }
                     let row = sy as usize * SCREEN_W;
-                    for dx in 0..28i32 {
+                    for dx in 0..34i32 {
                         let sx = snap_x0 + dx;
                         if sx >= 0 && sx < SCREEN_W as i32 {
-                            bg_snap[(dy * 28 + dx) as usize] = fb[row + sx as usize];
+                            bg_snap[(dy * 34 + dx) as usize] = fb[row + sx as usize];
                         }
                     }
                 }
@@ -964,13 +964,13 @@ impl CubeGame {
                     } else {
                         0x9DEFFF
                     };
-                    for dy in 0..28i32 {
+                    for dy in 0..34i32 {
                         let sy = snap_y0 + dy;
                         if sy < 0 || sy >= SCREEN_H as i32 {
                             continue;
                         }
                         let row = sy as usize * SCREEN_W;
-                        for dx in 0..28i32 {
+                        for dx in 0..34i32 {
                             let sx = snap_x0 + dx;
                             if sx < 0 || sx >= SCREEN_W as i32 {
                                 continue;
@@ -984,7 +984,7 @@ impl CubeGame {
                                 continue;
                             }
                             let cur_px = fb[row + sx as usize];
-                            let bg_px = bg_snap[(dy * 28 + dx) as usize];
+                            let bg_px = bg_snap[(dy * 34 + dx) as usize];
                             if cur_px == bg_px {
                                 continue;
                             }
