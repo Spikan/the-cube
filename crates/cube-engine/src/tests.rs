@@ -3179,7 +3179,8 @@ fn render_kiln_vent_demo_frames() {
     let mut raw = Vec::with_capacity(480 * 270 * 3);
     for f in 0..95u32 {
         let _ = g.step_frame(InputState { buttons: 0 }, false, false);
-        g.render_room_to(&mut fb);
+        g.render();
+        fb.copy_from_slice(&g.fb);
         raw.clear();
         for &px in &fb {
             raw.push(((px >> 16) & 0xFF) as u8);
@@ -3372,4 +3373,57 @@ fn stomp_from_above_damages_enemy_bounces_and_keeps_combo() {
     assert_eq!(g.world.enemies[0].hp, hp_before - 1, "stomp must deal 1 damage");
     assert!(g.world.player.vy < -4.0, "stomp must bounce player upward");
     assert!(g.world.player.bell_pitch_step >= 3, "stomp must keep & advance combo chain");
+}
+
+#[test]
+#[ignore]
+fn render_combo_meter_demo_frames() {
+    use std::io::Write;
+    let out_dir = std::path::PathBuf::from(
+        r"C:\Users\thech\.gemini\antigravity\brain\3848f417-7ad8-4639-bdb0-bf2f4fe7c13c\scratch\combo_frames",
+    );
+    let _ = std::fs::create_dir_all(&out_dir);
+    let mut g = CubeGame::new(48_000, 0);
+    g.enter_debug_sandbox();
+    let r01 = g.room_by_key("silent_narthex").unwrap();
+    g.enter_room(r01, 200.0, 352.0, None);
+    g.world.mode = Mode::Playing;
+    g.world.fx.fade_alpha = 0;
+    g.world.fx.fade_dir = 0;
+    g.world.fx.room_toast = 0;
+    g.world.fx.biome_card = None;
+    g.world.enemies.clear();
+    g.world.player.on_ground = true;
+    g.world.player.facing_right = true;
+
+    let mut fb = vec![0u32; 480 * 270];
+    let mut raw = Vec::with_capacity(480 * 270 * 3);
+
+    // Step through real gameplay frames escalating the Style Meter across C/B/A/S/SS/SSS,
+    // then cash out with 10+ Bells on landing to verify the post-combo "YOU REALLY BELLED!" popup!
+    for f in 0..108u32 {
+        match f {
+            10 => { g.world.player.on_ground = false; g.world.player.py = 260.0; g.world.player.vy = -5.0; g.world.player.ang_vel = 0.34; g.world.player.bell_pitch_step = 2; g.world.player.bells_in_chain = 2; }
+            22 => { g.world.player.bell_pitch_step = 4; g.world.player.bells_in_chain = 4; g.world.player.vy = -4.6; }
+            34 => { g.world.player.bell_pitch_step = 7; g.world.player.bells_in_chain = 7; g.world.player.vy = -4.6; }
+            46 => { g.world.player.bell_pitch_step = 10; g.world.player.bells_in_chain = 10; g.world.player.vy = -4.6; }
+            58 => { g.world.player.bell_pitch_step = 15; g.world.player.bells_in_chain = 12; g.world.player.vy = -4.6; }
+            70 => { g.world.player.bell_pitch_step = 21; g.world.player.bells_in_chain = 12; g.world.player.vy = 2.0; }
+            80 => { g.world.player.py = 348.0; g.world.player.vy = 5.0; }
+            _ => {}
+        }
+        let _ = g.step_frame(InputState { buttons: 0 }, false, false);
+        g.render();
+        fb.copy_from_slice(&g.fb);
+        raw.clear();
+        for &px in &fb {
+            raw.push(((px >> 16) & 0xFF) as u8);
+            raw.push(((px >> 8) & 0xFF) as u8);
+            raw.push((px & 0xFF) as u8);
+        }
+        let path = out_dir.join(format!("f_{f:04}.ppm"));
+        let mut file = std::fs::File::create(path).unwrap();
+        file.write_all(b"P6\n480 270\n255\n").unwrap();
+        file.write_all(&raw).unwrap();
+    }
 }
