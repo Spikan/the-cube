@@ -13985,6 +13985,29 @@
                   "realEditorValues": []
                 }
               ]
+            },
+            {
+              "__identifier": "Ashton",
+              "__grid": [
+                20,
+                15
+              ],
+              "__pivot": [
+                0.5,
+                0.5
+              ],
+              "__tags": [],
+              "__tile": null,
+              "__smartColor": "#FFFFFF",
+              "iid": "r06_Ashton_320_240",
+              "width": 16,
+              "height": 16,
+              "defUid": 0,
+              "px": [
+                320,
+                240
+              ],
+              "fieldInstances": []
             }
           ]
         },

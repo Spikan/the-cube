@@ -2271,10 +2271,11 @@ fn r00_ashton_intro_and_live_radio_barks_are_third_person_and_fire_once() {
     let _ = g.step_frame(InputState::default(), false, false);
     assert!(g.world.dialogue.is_none(), "R00 intro must only fire once!");
 
-    // Non-blocking radio bark fires and does not pause gameplay
-    g.trigger_radio_bark("bell_combo_3", Some(23));
-    assert!(g.world.fx.radio_toast.is_some());
-    assert!(g.world.dialogue.is_none());
+    // Ashton is physically stationed in R03 (Cryo Sanctuary), R06 (Kiln Threshold), and R09 (High Spire Overlook).
+    for key in ["cryo_sanctuary", "kiln_threshold", "high_spire_overlook"] {
+        let idx = g.room_by_key(key).expect(key);
+        assert!(g.world.rooms[idx].ashton.is_some(), "Expected Ashton physically in {key}!");
+    }
 }
 
 #[test]

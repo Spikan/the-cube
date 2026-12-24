@@ -332,55 +332,6 @@ impl CubeGame {
             }
         }
 
-        // Non-blocking MGS Codec-style Radio Toast (anchored steadily in the upper band so it never jumps!)
-        if self.world.dialogue.is_none() {
-            if let Some(ref rt) = self.world.fx.radio_toast {
-                let is_ashton = rt.speaker == Speaker::Ashton;
-                let (hi_c, lo_c, bg_c, label, freq) = if is_ashton {
-                    (0xFF6B7D, 0x5C1E2A, 0x160912, "ASHTON", "104.7")
-                } else {
-                    (0x7CF3FF, 0x244B6E, 0x07121E, "THE CUBE", "104.7")
-                };
-                let elapsed = rt.max_timer.saturating_sub(rt.timer) as usize;
-                let shown = (elapsed * 2).min(rt.text.len());
-                let x = 28;
-                let y = 44;
-                let w = 328;
-                let h = 44;
-                crate::gfx::draw_bevel_panel(fb, x, y, w, h, 0x0B0816, 0x05030B, hi_c, lo_c);
-                // Recessed Codec portrait box on the left with subtle CRT scanlines
-                let px = x + 5;
-                let py = y + 5;
-                fill_rect(fb, px, py, 34, 34, bg_c);
-                crate::gfx::draw_bevel_panel(fb, px, py, 34, 34, bg_c, 0x030508, lo_c, hi_c);
-                if is_ashton {
-                    draw_ashton_portrait(fb, px + 3, py + 3);
-                } else {
-                    draw_cube_portrait(fb, px + 3, py + 3, rt.text.contains('?'));
-                }
-                // Codec CRT scanlines across the portrait frame
-                for sy in (py + 2..py + 33).step_by(3) {
-                    fill_rect_alpha(fb, px + 1, sy, 32, 1, 0x000000, 75);
-                }
-                // Blinking LIVE TX dot + frequency readout
-                fill_rect(
-                    fb,
-                    x + 45,
-                    y + 7,
-                    4,
-                    4,
-                    if (self.world.tick / 12) % 2 == 0 {
-                        if is_ashton { 0xFF4F5E } else { 0x7CF3FF }
-                    } else {
-                        lo_c
-                    },
-                );
-                draw_text_shadow(fb, x + 53, y + 5, label, hi_c, 1);
-                draw_text_shadow(fb, x + w - 36, y + 5, freq, lo_c, 1);
-                draw_wrapped_typewriter(fb, x + 45, y + 17, &rt.text, shown, w - 53, 0xF2F7FF);
-            }
-        }
-
         // Mixed-case Dialogue Box with Cube / Ashton / Stele formatting!
         if let Some(ref dlg) = self.world.dialogue {
             let player_screen_y = self.world.player.py - self.world.cam_y;

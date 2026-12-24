@@ -134,9 +134,6 @@ impl CubeGame {
                     0xFFD23F,
                     115,
                 );
-                if combo == 3 {
-                    self.trigger_radio_bark("bell_combo_3", Some(23));
-                }
             }
             self.audio.trigger_bounce(pitch);
             self.trigger_bell_clapper_aoe(bx, by);
@@ -603,7 +600,12 @@ impl CubeGame {
                 life: 52,
             });
             self.audio.trigger(Sfx::Shatter);
-            self.trigger_radio_bark("boss_phase2", None);
+            self.world.fx.banner.push_or_replace(
+                "PHASE II".into(),
+                "The big toaster turned up the dial!".into(),
+                0xFFD23F,
+                105,
+            );
         }
         self.world.fx.dmg_pops.push(DamagePop {
             x: ex,

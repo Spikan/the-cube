@@ -21,28 +21,17 @@
   },
   "scripted_events": {
     "r00_ashton_intro": [
-      ["ashton", "Whoa, hey! Stop—that's the First Kiln down there. Turn around."],
-      ["cube", "WAIT. Ashton from Prank'd?! An entire burning abbey just for The Cube?"],
-      ["ashton", "That show ended years ago. There are no cameras. Go home."],
-      ["ashton", "...Ugh. Take this radio so I can at least keep you out of the lava."],
-      ["cube", "Secret producer earpiece! The Cube is ready for cues, yeah!"]
+      ["ashton", "Whoa, hey! Hold it right there. You cannot go in there."],
+      ["cube", "WAIT. Hold everything. Is that Ashton from Prank'd?!"],
+      ["ashton", "That show ended years ago. The First Kiln is waking up down there. Turn around."],
+      ["cube", "An entire burning abbey just for The Cube? Huge budget, uh yeah."],
+      ["cube", "Where's the camera guy, behind that bell, yeah?"],
+      ["ashton", "...There are no cameras. Why am I talking to an ice cube."],
+      ["cube", "Because The Cube is the guest star? Come on, roll the tape, uh yeah!"],
+      ["ashton", "I am not your producer. Don't touch anything. Goodbye."]
     ]
   },
-  "radio_barks": {
-    "enter:silent_narthex": ["cube", "Whoa, huge bells! The Cube is pumped, uh yeah—nice ramp, Ashton!"],
-    "enter:silent_narthex_reply": ["ashton", "...Hello? Wait—is yours stuck ON? Oh no. I can hear literally everything you say."],
-    "enter:belfry_shaft": ["ashton", "Tall shaft ahead. There's a cold Font down-left if you start melting."],
-    "enter:bell_rope_nave": ["ashton", "Half the bells in there are rusted loose. Oh, great, you're aiming at them."],
-    "enter:soot_cistern": ["ashton", "Hear that dripping? That's the cooling engine. Stop splashing in it."],
-    "enter:kiln_threshold": ["ashton", "Warden's straight ahead. Grab that cold core past the pit to the right if you want more punch."],
-    "enter:cooling_flue": ["ashton", "Wait—you actually beat the Warden? That flue goes straight up. Dig those spikes in."],
-    "enter:prism_cloister": ["ashton", "Where did you go? The skylight wing? Those mirrors aren't toys, Cube."],
-    "enter:ember_gauntlet": ["ashton", "If you trip into that slag, I am NOT coming down there with a spatula."],
-    "relic_get": ["ashton", "Stop pocketing antique abbey relics. This isn't a gift bag."],
-    "bell_combo_3": ["ashton", "Stop ringing every bell in the abbey! You're waking the whole Keep!"],
-    "boss_intro": ["ashton", "That's the Kiln Warden. Ring the bells to rattle his furnace armor!"],
-    "boss_phase2": ["ashton", "Whoa—he's overheating! Keep bouncing off those bells!"]
-  },
+  "radio_barks": {},
   "tablets": [
     {
       "room_key": "frost_causeway",
@@ -108,11 +97,23 @@
       ]
     },
     {
+      "room_key": "kiln_threshold",
+      "flag_bit": null,
+      "cond": "always",
+      "lines": [
+        ["cube", "Um, Ashton, the big toaster guy is making this whole hallway real sweaty, yeah?"],
+        ["ashton", "He's not a toaster. If you're really going in, ring those bells to rattle his armor."],
+        ["ashton", "...And there's a cold core past that pit to the right if you want more punch."],
+        ["cube", "Ooh, a secret bonus prop! The Cube is definitely winning Prank'd today, uh yeah!"],
+        ["ashton", "There is no trophy. Please just survive."]
+      ]
+    },
+    {
       "room_key": "cryo_sanctuary",
       "flag_bit": 0,
       "cond": "always",
       "lines": [
-        ["cube", "Hey! The radio works down here too! Come on out, show's over, yeah?"],
+        ["cube", "Hey! Ashton! Nice little chilly corner you got here, yeah?"],
         ["ashton", "Oh no. You actually made it to the Font."],
         ["cube", "Setting a whole church on fire to prank The Cube? Wild budget, uh yeah."],
         ["ashton", "I didn't touch the Kilns. There are no cameras. Please leave me alone."]

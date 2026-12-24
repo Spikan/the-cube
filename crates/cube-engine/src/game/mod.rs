@@ -291,20 +291,6 @@ impl CubeGame {
             self.world.fx.boss_drop_timer = 0;
         }
 
-        let enter_bark = if room.id != 0 && room.ashton.is_none() {
-            match room.key {
-                "silent_narthex" => Some(("enter:silent_narthex", 17u8)),
-                "kiln_threshold"
-                    if !self.world.progress.items.contains(&ItemId::GlacierCore) =>
-                {
-                    Some(("enter:kiln_threshold", 20u8))
-                }
-                "cooling_flue" => Some(("enter:cooling_flue", 26u8)),
-                _ => None,
-            }
-        } else {
-            None
-        };
         if !room.cleared {
             for (ei, sp) in room.spawns.iter().enumerate() {
                 let hp = match sp.kind {
@@ -330,12 +316,6 @@ impl CubeGame {
                     hurt_flash: 0,
                     stagger: 0,
                 });
-            }
-        }
-        if let Some((key, bit)) = enter_bark {
-            self.trigger_radio_bark(key, Some(bit));
-            if key == "enter:silent_narthex" && self.world.fx.radio_toast.is_some() {
-                self.world.fx.pending_radio_reply = Some("enter:silent_narthex_reply");
             }
         }
     }
@@ -602,7 +582,12 @@ impl CubeGame {
             }
             if self.world.fx.boss_drop_timer == 0 && (self.world.progress.seen_flags & (1 << 11)) == 0 {
                 self.world.progress.seen_flags |= 1 << 11;
-                self.trigger_radio_bark("boss_intro", None);
+                self.world.fx.banner.push_or_replace(
+                    "THE KILN WARDEN".into(),
+                    "Big toaster inbound! Ring the Bells!".into(),
+                    0xFFD23F,
+                    125,
+                );
             }
             return self
                 .audio
