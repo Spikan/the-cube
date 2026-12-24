@@ -5000,81 +5000,6 @@
               "__worldY": 544
             },
             {
-              "__identifier": "Barrier",
-              "__grid": [
-                6,
-                46
-              ],
-              "__pivot": [
-                0.5,
-                0.5
-              ],
-              "__tags": [],
-              "__tile": null,
-              "__smartColor": "#FFFFFF",
-              "iid": "auto_Barrier_96_736",
-              "width": 16,
-              "height": 16,
-              "defUid": 0,
-              "px": [
-                96,
-                736
-              ],
-              "fieldInstances": [
-                {
-                  "__identifier": "id",
-                  "__value": 1,
-                  "__type": "Int"
-                }
-              ]
-            },
-            {
-              "__identifier": "Coin",
-              "__grid": [
-                2,
-                44
-              ],
-              "__pivot": [
-                0.5,
-                0.5
-              ],
-              "__tags": [],
-              "__tile": null,
-              "__smartColor": "#FFFFFF",
-              "iid": "auto_Coin_44_712",
-              "width": 16,
-              "height": 16,
-              "defUid": 0,
-              "px": [
-                44,
-                712
-              ],
-              "fieldInstances": []
-            },
-            {
-              "__identifier": "Coin",
-              "__grid": [
-                4,
-                44
-              ],
-              "__pivot": [
-                0.5,
-                0.5
-              ],
-              "__tags": [],
-              "__tile": null,
-              "__smartColor": "#FFFFFF",
-              "iid": "auto_Coin_68_712",
-              "width": 16,
-              "height": 16,
-              "defUid": 0,
-              "px": [
-                68,
-                712
-              ],
-              "fieldInstances": []
-            },
-            {
               "__identifier": "Bell",
               "__grid": [
                 8,
@@ -5088,8 +5013,8 @@
               "__tile": null,
               "__smartColor": "#FFFFFF",
               "iid": "r02z_Bell_128_720",
-              "width": 16,
-              "height": 16,
+              "width": 24,
+              "height": 24,
               "defUid": 0,
               "px": [
                 128,
@@ -5111,8 +5036,8 @@
               "__tile": null,
               "__smartColor": "#FFFFFF",
               "iid": "r02z_Bell_352_656",
-              "width": 16,
-              "height": 16,
+              "width": 24,
+              "height": 24,
               "defUid": 0,
               "px": [
                 352,
@@ -5134,8 +5059,8 @@
               "__tile": null,
               "__smartColor": "#FFFFFF",
               "iid": "r02z_Bell_128_592",
-              "width": 16,
-              "height": 16,
+              "width": 24,
+              "height": 24,
               "defUid": 0,
               "px": [
                 128,
@@ -5157,8 +5082,8 @@
               "__tile": null,
               "__smartColor": "#FFFFFF",
               "iid": "r02z_Bell_352_528",
-              "width": 16,
-              "height": 16,
+              "width": 24,
+              "height": 24,
               "defUid": 0,
               "px": [
                 352,
@@ -5180,8 +5105,8 @@
               "__tile": null,
               "__smartColor": "#FFFFFF",
               "iid": "r02z_Bell_128_464",
-              "width": 16,
-              "height": 16,
+              "width": 24,
+              "height": 24,
               "defUid": 0,
               "px": [
                 128,
@@ -5203,8 +5128,8 @@
               "__tile": null,
               "__smartColor": "#FFFFFF",
               "iid": "r02z_Bell_352_400",
-              "width": 16,
-              "height": 16,
+              "width": 24,
+              "height": 24,
               "defUid": 0,
               "px": [
                 352,
@@ -6849,15 +6774,15 @@
             0,
             1,
             1,
-            2,
-            2,
-            2,
-            2,
-            2,
-            2,
-            2,
-            2,
-            2,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
             0,
             0,
             0,
@@ -11433,8 +11358,8 @@
               "__tile": null,
               "__smartColor": "#FFFFFF",
               "iid": "r05r_Bell_440_324",
-              "width": 16,
-              "height": 16,
+              "width": 24,
+              "height": 24,
               "defUid": 0,
               "px": [
                 440,
@@ -11456,8 +11381,8 @@
               "__tile": null,
               "__smartColor": "#FFFFFF",
               "iid": "r05r_Bell_880_144",
-              "width": 16,
-              "height": 16,
+              "width": 24,
+              "height": 24,
               "defUid": 0,
               "px": [
                 880,
@@ -11479,8 +11404,8 @@
               "__tile": null,
               "__smartColor": "#FFFFFF",
               "iid": "r05r_Bell_784_216",
-              "width": 16,
-              "height": 16,
+              "width": 24,
+              "height": 24,
               "defUid": 0,
               "px": [
                 784,
@@ -11502,8 +11427,8 @@
               "__tile": null,
               "__smartColor": "#FFFFFF",
               "iid": "r05r_Bell_880_288",
-              "width": 16,
-              "height": 16,
+              "width": 24,
+              "height": 24,
               "defUid": 0,
               "px": [
                 880,
@@ -11571,8 +11496,8 @@
               "__tile": null,
               "__smartColor": "#FFFFFF",
               "iid": "r05r_Bell_208_256",
-              "width": 16,
-              "height": 16,
+              "width": 24,
+              "height": 24,
               "defUid": 0,
               "px": [
                 208,
@@ -11594,8 +11519,8 @@
               "__tile": null,
               "__smartColor": "#FFFFFF",
               "iid": "r05r_Bell_144_176",
-              "width": 16,
-              "height": 16,
+              "width": 24,
+              "height": 24,
               "defUid": 0,
               "px": [
                 144,
@@ -13545,7 +13470,7 @@
             {
               "__identifier": "Urn",
               "__grid": [
-                21,
+                25,
                 15
               ],
               "__pivot": [
@@ -13560,7 +13485,7 @@
               "height": 16,
               "defUid": 12,
               "px": [
-                348,
+                400,
                 240
               ],
               "fieldInstances": [],
@@ -13960,7 +13885,7 @@
               "__smartColor": "#FFFFFF",
               "iid": "r06_Ashton_320_240",
               "width": 16,
-              "height": 16,
+              "height": 28,
               "defUid": 0,
               "px": [
                 320,
@@ -14155,36 +14080,6 @@
             0,
             0,
             0,
-            2,
-            2,
-            2,
-            2,
-            2,
-            2,
-            2,
-            2,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            1,
-            1,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
             0,
             0,
             0,
@@ -14252,13 +14147,43 @@
             0,
             0,
             0,
-            2,
-            2,
-            2,
-            2,
-            2,
-            2,
-            2,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
             0,
             0,
             0,
@@ -16969,8 +16894,8 @@
               "__tile": null,
               "__smartColor": "#FFFFFF",
               "iid": "r08p_Bell_224_240",
-              "width": 16,
-              "height": 16,
+              "width": 24,
+              "height": 24,
               "defUid": 0,
               "px": [
                 224,
@@ -16992,8 +16917,8 @@
               "__tile": null,
               "__smartColor": "#FFFFFF",
               "iid": "r08p_Bell_328_192",
-              "width": 16,
-              "height": 16,
+              "width": 24,
+              "height": 24,
               "defUid": 0,
               "px": [
                 328,
@@ -17120,7 +17045,7 @@
             0,
             0,
             0,
-            0,
+            1,
             0,
             0,
             0,
@@ -17150,7 +17075,7 @@
             0,
             0,
             0,
-            0,
+            1,
             0,
             0,
             0,
@@ -17727,8 +17652,8 @@
             0,
             0,
             1,
-            0,
-            0,
+            1,
+            1,
             1,
             1,
             1,
@@ -18610,8 +18535,8 @@
               "__tile": null,
               "__smartColor": "#FFFFFF",
               "iid": "auto_Bell_160_176",
-              "width": 16,
-              "height": 16,
+              "width": 24,
+              "height": 24,
               "defUid": 0,
               "px": [
                 160,
@@ -18633,8 +18558,8 @@
               "__tile": null,
               "__smartColor": "#FFFFFF",
               "iid": "auto_Bell_624_176",
-              "width": 16,
-              "height": 16,
+              "width": 24,
+              "height": 24,
               "defUid": 0,
               "px": [
                 624,
@@ -19837,8 +19762,8 @@
               "__tile": null,
               "__smartColor": "#FFFFFF",
               "iid": "gen-r10-Bell-536-176",
-              "width": 16,
-              "height": 16,
+              "width": 24,
+              "height": 24,
               "defUid": 11,
               "px": [
                 536,
@@ -19860,8 +19785,8 @@
               "__tile": null,
               "__smartColor": "#FFFFFF",
               "iid": "gen-r10-Bell-464-144",
-              "width": 16,
-              "height": 16,
+              "width": 24,
+              "height": 24,
               "defUid": 11,
               "px": [
                 464,
@@ -19883,8 +19808,8 @@
               "__tile": null,
               "__smartColor": "#FFFFFF",
               "iid": "gen-r10-Bell-336-160",
-              "width": 16,
-              "height": 16,
+              "width": 24,
+              "height": 24,
               "defUid": 11,
               "px": [
                 336,
@@ -21492,8 +21417,8 @@
               "__tile": null,
               "__smartColor": "#FFFFFF",
               "iid": "r11e_Bell_408_136",
-              "width": 16,
-              "height": 16,
+              "width": 24,
+              "height": 24,
               "defUid": 0,
               "px": [
                 408,
@@ -21515,8 +21440,8 @@
               "__tile": null,
               "__smartColor": "#FFFFFF",
               "iid": "r11e_Bell_840_136",
-              "width": 16,
-              "height": 16,
+              "width": 24,
+              "height": 24,
               "defUid": 0,
               "px": [
                 840,
@@ -21538,8 +21463,8 @@
               "__tile": null,
               "__smartColor": "#FFFFFF",
               "iid": "r11e_Bell_1288_136",
-              "width": 16,
-              "height": 16,
+              "width": 24,
+              "height": 24,
               "defUid": 0,
               "px": [
                 1288,
@@ -21850,7 +21775,7 @@
               "__identifier": "Urn",
               "__grid": [
                 90,
-                15
+                14
               ],
               "__pivot": [
                 0.5,
@@ -21865,7 +21790,7 @@
               "defUid": 0,
               "px": [
                 1448,
-                240
+                224
               ],
               "fieldInstances": []
             }
@@ -23329,7 +23254,7 @@
             1,
             1,
             1,
-            0,
+            1,
             1,
             1,
             1,

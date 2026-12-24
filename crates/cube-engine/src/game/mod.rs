@@ -277,7 +277,7 @@ impl CubeGame {
         if is_boss_live {
             room.cleared = false;
             self.world.fx.boss_drop_timer = 46;
-            self.world.fx.boss_bar_trail = 28.0;
+            self.world.fx.boss_bar_trail = 26.0;
             // Frame the boss standing visibly in front of the kiln arch using its LDtk spawn position!
             let boss_x = room
                 .spawns
@@ -299,7 +299,7 @@ impl CubeGame {
                     EnemyKind::CenserWisp => 2,
                     EnemyKind::ShieldAcolyte => 4,
                     EnemyKind::KilnBrute => 7,
-                    EnemyKind::KilnWarden => 20,
+                    EnemyKind::KilnWarden => 26,
                 };
                 self.world.enemies.push(Enemy {
                     kind: sp.kind,

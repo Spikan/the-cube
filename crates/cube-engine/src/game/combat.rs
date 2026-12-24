@@ -137,11 +137,11 @@ impl CubeGame {
             }
             self.audio.trigger_bounce(pitch);
             self.trigger_bell_clapper_aoe(bx, by);
-            // Ringing a cathedral Bell in the Kiln staggers the Warden for a 2x punish window!
+            // Ringing a cathedral Bell while the Warden telegraphs interrupts him for a 2x punish window!
             let mut stunned_boss = None;
             for e in &mut self.world.enemies {
-                if e.alive && e.kind == EnemyKind::KilnWarden {
-                    e.stagger = e.stagger.max(110);
+                if e.alive && e.kind == EnemyKind::KilnWarden && e.telegraph && e.stagger == 0 {
+                    e.stagger = 96;
                     e.telegraph = false;
                     e.boss_intent = 0;
                     e.hurt_flash = 10;
@@ -563,6 +563,7 @@ impl CubeGame {
         let mut is_boss = false;
         let mut entered_p2 = false;
         let mut dead_kind = EnemyKind::AshHusk;
+        let mut shown_dmg = dmg;
         if let Some(e) = self.world.enemies.get_mut(ei) {
             if !e.alive {
                 return;
@@ -570,6 +571,7 @@ impl CubeGame {
             is_boss = e.kind == EnemyKind::KilnWarden;
             dead_kind = e.kind;
             let eff_dmg = if is_boss && e.stagger > 0 { dmg * 2 } else { dmg };
+            shown_dmg = eff_dmg;
             let prev_hp = e.hp;
             e.hp -= eff_dmg;
             e.hurt_flash = 6;
@@ -611,8 +613,8 @@ impl CubeGame {
         self.world.fx.dmg_pops.push(DamagePop {
             x: ex,
             y: ey - 18.0,
-            text: format!("{dmg}"),
-            color: if dmg >= 3 { 0xFFD23F } else { 0x9DEFFF },
+            text: format!("{shown_dmg}"),
+            color: if shown_dmg >= 4 { 0xFFD23F } else { 0x9DEFFF },
             life: 24,
         });
         if killed {

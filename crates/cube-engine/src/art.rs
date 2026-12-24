@@ -307,22 +307,7 @@ pub fn draw_biome_backdrop(
                 let mx = ((m * 112 + (tick as i32 / 4)) % (SCREEN_W as i32 + 120)) - 60;
                 fill_ellipse_alpha(fb, mx, 234 + sy_off, 68, 12, 0x2A3647, 68);
             }
-            if room_id == 11 {
-                // Bottomless furnace-abyss glow + slow rising ash embers selling the stakes of R11!
-                let pulse = ((tick as f32 * 0.06).sin() * 8.0).round() as i32;
-                for row in 0..52i32 {
-                    let py = SCREEN_H as i32 - 1 - row;
-                    let a = ((52 - row) as u32 * (56 + pulse.max(0) as u32)) / 52;
-                    let col = if row < 12 { 0xA83A18 } else if row < 28 { 0x6E2216 } else { 0x381214 };
-                    fill_rect_alpha(fb, 0, py, SCREEN_W as i32, 1, col, a.min(92));
-                }
-                for e in 0..18u32 {
-                    let ex = ((e * 73 + 19 + (tick / 3)) % SCREEN_W as u32) as i32;
-                    let ey = SCREEN_H as i32 - 6 - (((tick + e * 37) % (SCREEN_H as u32 - 12)) as i32);
-                    let sway = ((tick as f32 * 0.04 + e as f32 * 1.4).sin() * 4.0).round() as i32;
-                    put_px(fb, ex + sway, ey, if e % 3 == 0 { 0xFFD27A } else { 0xFF7B3B });
-                }
-            } else if room_id == 8 {
+            if room_id == 8 {
                 // Subtle horizontal aqueduct tie-beams scrolling with vertical climb in R08!
                 let beam_off = sy_off.rem_euclid(64);
                 for by in (0..SCREEN_H as i32).step_by(64) {
@@ -331,6 +316,28 @@ pub fn draw_biome_backdrop(
             }
         }
         3 => {
+            if room_id == 11 {
+                // R11 Ember Gauntlet (`biome: 4` -> `b.id == 3`): distant dark foundry piers + rising abyss glow!
+                for &ax in &[64, 200, 336, 472] {
+                    let x = ax + par;
+                    fill_rect_alpha(fb, x - 18, 0, 14, SCREEN_H as i32, 0x160C10, 180);
+                    fill_rect_alpha(fb, x - 4, 0, 2, SCREEN_H as i32, 0x2C171B, 140);
+                }
+                let pulse = ((tick as f32 * 0.06).sin() * 8.0).round() as i32;
+                for row in 0..56i32 {
+                    let py = SCREEN_H as i32 - 1 - row;
+                    let a = ((56 - row) as u32 * (64 + pulse.max(0) as u32)) / 56;
+                    let col = if row < 12 { 0xB83D18 } else if row < 30 { 0x7A2416 } else { 0x3D1214 };
+                    fill_rect_alpha(fb, 0, py, SCREEN_W as i32, 1, col, a.min(104));
+                }
+                for e in 0..22u32 {
+                    let ex = ((e * 73 + 19 + (tick / 3)) % SCREEN_W as u32) as i32;
+                    let ey = SCREEN_H as i32 - 6 - (((tick + e * 37) % (SCREEN_H as u32 - 12)) as i32);
+                    let sway = ((tick as f32 * 0.04 + e as f32 * 1.4).sin() * 4.0).round() as i32;
+                    put_px(fb, ex + sway, ey, if e % 3 == 0 { 0xFFD27A } else { 0xFF7B3B });
+                }
+                return;
+            }
             // The First Kiln: cooled charred-crimson grate so bright orange projectiles pop cleanly
             let kx = 240 + par_far;
             let pulse = ((tick as f32 * 0.08).sin() * 6.0) as u32;
