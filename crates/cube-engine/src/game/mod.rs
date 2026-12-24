@@ -549,16 +549,6 @@ impl CubeGame {
                 self.world.fx.biome_card = None;
             }
         }
-        if let Some(ref mut rt) = self.world.fx.radio_toast {
-            if rt.timer > 1 {
-                rt.timer -= 1;
-            } else {
-                self.world.fx.radio_toast = None;
-                if let Some(reply_key) = self.world.fx.pending_radio_reply.take() {
-                    self.trigger_radio_bark(reply_key, None);
-                }
-            }
-        }
         if self.step_r00_intro_cutscene() {
             self.update_particles();
             let track = self.current_music_track();

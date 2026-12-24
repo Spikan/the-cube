@@ -361,8 +361,6 @@ impl CubeGame {
                 shockwaves: Vec::new(),
                 banner: None,
                 biome_card: None,
-                radio_toast: None,
-                pending_radio_reply: None,
                 room_toast: 0,
                 hitstop: 0,
                 shake: 0,

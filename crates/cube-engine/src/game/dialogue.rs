@@ -320,32 +320,6 @@ impl CubeGame {
         }
     }
 
-    /// Shows a non-blocking bottom-corner radio toast while the player keeps moving.
-    pub(crate) fn trigger_radio_bark(&mut self, key: &str, once_flag_bit: Option<u8>) {
-        if self.world.dialogue.is_some() {
-            return;
-        }
-        if let Some(bit) = once_flag_bit {
-            let Some(mask) = 1u64.checked_shl(bit as u32) else {
-                return;
-            };
-            if (self.world.progress.seen_flags & mask) != 0 {
-                return;
-            }
-            self.world.progress.seen_flags |= mask;
-        }
-        let Some((speaker, text)) = self.dialogue_bank.radio_barks.get(key).cloned() else {
-            return;
-        };
-        let max_timer = 190u16;
-        self.world.fx.radio_toast = Some(crate::types::RadioToast {
-            speaker,
-            text,
-            timer: max_timer,
-            max_timer,
-        });
-        self.audio.trigger(Sfx::UiMove);
-    }
     /// Load world dialogue scripts from `dialogue/world.json`.
     pub fn load_dialogue_json(&mut self, json: &str) -> Result<usize, String> {
         let bank = DialogueBank::from_json(json)?;
@@ -364,8 +338,6 @@ impl CubeGame {
     }
 
     pub(super) fn start_dialogue(&mut self, speaker: Speaker, pages: Vec<String>) {
-        self.world.fx.radio_toast = None;
-        self.world.fx.pending_radio_reply = None;
         self.world.dialogue = Some(Dialogue {
             speaker,
             page_speakers: Vec::new(),
@@ -377,8 +349,6 @@ impl CubeGame {
     }
 
     pub(super) fn start_scripted_dialogue(&mut self, lines: Vec<(Speaker, &str)>) {
-        self.world.fx.radio_toast = None;
-        self.world.fx.pending_radio_reply = None;
         let first_speaker = lines.first().map(|l| l.0).unwrap_or(Speaker::Cube);
         let page_speakers = lines.iter().map(|l| l.0).collect();
         let pages = lines.into_iter().map(|l| l.1.to_string()).collect();

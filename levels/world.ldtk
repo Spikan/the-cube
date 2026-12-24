@@ -18358,7 +18358,7 @@
             {
               "__identifier": "Pedestal",
               "__grid": [
-                35,
+                39,
                 15
               ],
               "__pivot": [
@@ -18373,7 +18373,7 @@
               "height": 28,
               "defUid": 19,
               "px": [
-                560,
+                624,
                 240
               ],
               "fieldInstances": [
@@ -18524,8 +18524,8 @@
             {
               "__identifier": "Bell",
               "__grid": [
-                10,
-                11
+                17,
+                10
               ],
               "__pivot": [
                 0.5,
@@ -18539,16 +18539,16 @@
               "height": 24,
               "defUid": 0,
               "px": [
-                160,
-                176
+                280,
+                172
               ],
               "fieldInstances": []
             },
             {
               "__identifier": "Bell",
               "__grid": [
-                39,
-                11
+                33,
+                10
               ],
               "__pivot": [
                 0.5,
@@ -18562,8 +18562,8 @@
               "height": 24,
               "defUid": 0,
               "px": [
-                624,
-                176
+                528,
+                172
               ],
               "fieldInstances": []
             },
