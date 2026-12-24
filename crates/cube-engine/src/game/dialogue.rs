@@ -33,7 +33,6 @@ pub struct AshtonSceneOwned {
 pub struct DialogueBank {
     pub events: BTreeMap<String, Vec<String>>,
     pub scripted_events: BTreeMap<String, Vec<(Speaker, String)>>,
-    pub radio_barks: BTreeMap<String, (Speaker, String)>,
     pub tablets: Vec<TabletOverride>,
     pub ashton_scenes: Vec<AshtonSceneOwned>,
 }
@@ -159,30 +158,12 @@ impl DialogueBank {
             }
         }
 
-        if let Some(JsonValue::Object(rb_obj)) = root.get("radio_barks") {
-            for (k, v) in rb_obj {
-                if let Some(p) = v.as_array() {
-                    if p.len() >= 2 {
-                        if let (Some(spk), Some(txt)) = (p[0].as_str(), p[1].as_str()) {
-                            let speaker = match spk {
-                                "ashton" => Speaker::Ashton,
-                                "tablet" => Speaker::Tablet,
-                                _ => Speaker::Cube,
-                            };
-                            bank.radio_barks.insert(k.clone(), (speaker, txt.to_string()));
-                        }
-                    }
-                }
-            }
-        }
-
         Ok(bank)
     }
 
     pub fn entry_count(&self) -> usize {
         self.events.len()
             + self.scripted_events.len()
-            + self.radio_barks.len()
             + self.tablets.len()
             + self.ashton_scenes.len()
     }
@@ -216,7 +197,6 @@ impl CubeGame {
             p.hold_charge = 0;
             p.aiming = false;
             p.aim_ticks = 0;
-            p.spin_timer = 0;
             p.facing_right = p.px <= ax;
             // Smoothly settle rotation & squash back upright (`0.0`).
             let two_pi = std::f32::consts::TAU;
@@ -510,21 +490,6 @@ impl CubeGame {
                         (Speaker::Ashton, "Leave."),
                     ]);
                 }
-                self.audio.trigger(Sfx::UiConfirm);
-                return;
-            }
-        }
-        if let Some((mx, my)) = self.world.rooms[cur].merchant {
-            if (self.world.player.px - mx).abs() < 28.0 && (self.world.player.py - my).abs() < 34.0 {
-                let lines = self.dialogue_event(
-                    "merchant_greet",
-                    &[
-                        "Um, hey little boy or girl, are you a boy or a girl? The Cube can't really tell, uh yeah.",
-                        "Well, uh, The Cube supports your decision to be a boy and or a girl, yeah.",
-                        "Did Ashton pay you to set up shop down here? You take little yellow circles, right?",
-                    ],
-                );
-                self.start_dialogue(Speaker::Cube, lines);
                 self.audio.trigger(Sfx::UiConfirm);
                 return;
             }

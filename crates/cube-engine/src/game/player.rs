@@ -227,7 +227,6 @@ impl CubeGame {
                 self.world.player.jump_launched = true;
                 self.world.player.on_ground = false;
                 self.world.player.coyote = 0;
-                self.world.player.spin_timer = 0;
 
                 if self.world.player.slide_timer > 0 {
                     self.world.player.slide_timer = 0;
@@ -310,7 +309,6 @@ impl CubeGame {
                 self.compute_spike_face(left_now, right_now, up_now, down_now);
         }
         if self.world.player.spikes_out && !was_spikes {
-            self.world.player.spin_timer = 0;
             self.world.player.shade_glint = 10;
             self.spawn_burst(self.world.player.px, self.world.player.py - 12.0, 0xB8F8FF, 8);
             self.audio.trigger(Sfx::SpikesOut);

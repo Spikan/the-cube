@@ -10,7 +10,6 @@ pub enum Mode {
     Intro,
     Title,
     ConfirmOverwrite,
-    DashTutorial,
     Playing,
     PauseMenu,
     StatsView,
@@ -391,8 +390,6 @@ pub struct PlayerState {
     pub clinging_wall: i8, // -1=left wall, 1=right wall, 2=ceiling, 0=free
     // --- Hold-to-Slick Glide + Quick-Tap Dash + Hold 360° Aimed Launch (Ice Cube Power) ---
     pub skating: bool,
-    pub last_tap_dir: i8, // -1 = Left, 1 = Right
-    pub tap_window: u8,
     pub skid_timer: u8,
     pub slide_timer: u8,       // >0 while tackling or launching (armored collision body!)
     pub is_heavy_launch: bool, // false = quick tackle (1 dmg), true = aimed launch (2 dmg)
@@ -406,7 +403,6 @@ pub struct PlayerState {
     pub bell_pitch_step: u8,   // Musical ascending bell pitch only (no combo damage mechanic)
     pub squash: f32,
     pub visual_angle: f32,
-    pub spin_timer: u8,
     pub shade_glint: u8,
     pub enemy_hit_cd: u8,
     pub wall_hit_cd: u8,
@@ -478,15 +474,6 @@ pub struct InputTracker {
     pub mouse_x: f32,
     pub mouse_y: f32,
     pub mouse_visible: bool,
-}
-
-/// Non-blocking bottom-corner radio transmission toast (plays live while moving!).
-#[derive(Debug, Clone)]
-pub struct RadioToast {
-    pub speaker: Speaker,
-    pub text: String,
-    pub timer: u16,
-    pub max_timer: u16,
 }
 
 /// Screen transitions, juice timers & transient VFX pools.

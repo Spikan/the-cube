@@ -45,7 +45,7 @@ impl CubeGame {
         if self.meta.has_save
             && !matches!(
                 self.world.mode,
-                Mode::Intro | Mode::Title | Mode::ConfirmOverwrite | Mode::DashTutorial
+                Mode::Intro | Mode::Title | Mode::ConfirmOverwrite
             )
         {
             self.sync_save();
@@ -282,8 +282,6 @@ impl CubeGame {
                 spike_face: SpikeFace::Right,
                 clinging_wall: 0,
                 skating: false,
-                last_tap_dir: 0,
-                tap_window: 0,
                 skid_timer: 0,
                 slide_timer: 0,
                 is_heavy_launch: false,
@@ -297,7 +295,6 @@ impl CubeGame {
                 bell_pitch_step: 0,
                 squash: 0.0,
                 visual_angle: 0.0,
-                spin_timer: 0,
                 shade_glint: 0,
                 enemy_hit_cd: 0,
                 wall_hit_cd: 0,

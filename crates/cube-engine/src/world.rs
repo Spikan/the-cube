@@ -2,9 +2,8 @@
 //! All room tiles, doors & entity placements (enemies, bells, urns, levers, barriers, shrines,
 //! Ashton, torches) are loaded directly from **`levels/world.ldtk`** — the single source of truth!
 
-use crate::items::ItemId;
 use crate::ldtk::apply_ldtk_overrides;
-use crate::rooms::{Pedestal, PedestalKind, RoomKind, RoomTile, ROOM_H, ROOM_W};
+use crate::rooms::{Pedestal, RoomKind, RoomTile, ROOM_H, ROOM_W};
 use crate::types::RuneTablet;
 
 /// Embedded single source of truth for world tiles, doors & entities (shared by desktop, web & tests!).
@@ -209,12 +208,6 @@ pub fn build_world() -> Vec<WorldRoom> {
         ("high_spire_overlook", 240.0, 240.0, 4),
     ];
 
-    const PEDESTAL_DEFS: &[(&str, f32, f32, ItemId)] = &[
-        ("bell_rope_nave", 800.0, 192.0, ItemId::QuicksilverGlaze),
-        ("cooling_flue", 424.0, 352.0, ItemId::RimeHeart),
-        ("high_spire_overlook", 560.0, 240.0, ItemId::SpireKeystone),
-    ];
-
     const BOSS_DEFS: &[(&str, u8, &str)] = &[("first_kiln", 0, "THE KILN WARDEN")];
 
     for &(rkey, x, y, flag_bit) in TABLET_DEFS {
@@ -225,18 +218,6 @@ pub fn build_world() -> Vec<WorldRoom> {
                 flag_bit,
                 inscription: "",
                 cube_lines: Vec::new(),
-            });
-        }
-    }
-    for &(rkey, x, y, item) in PEDESTAL_DEFS {
-        if let Some(r) = rooms.iter_mut().find(|r| r.key == rkey) {
-            r.pedestals.push(Pedestal {
-                x,
-                y,
-                kind: PedestalKind::Relic(item),
-                price: 0,
-                taken: false,
-                shop_bit: None,
             });
         }
     }

@@ -187,7 +187,7 @@ impl CubeGame {
                     }
                 }
             }
-            Mode::Intro | Mode::StatsView | Mode::Paused | Mode::Dead | Mode::Won | Mode::DashTutorial => {
+            Mode::Intro | Mode::StatsView | Mode::Paused | Mode::Dead | Mode::Won => {
                 self.world.menu.pending_menu_confirm = true;
             }
             Mode::Playing => {}
@@ -365,22 +365,6 @@ impl CubeGame {
                             self.audio.trigger(Sfx::UiCancel);
                         }
                     }
-                }
-                let track = self.current_music_track();
-                return Some(self.audio.step_frame_stereo_track(true, track));
-            }
-            Mode::DashTutorial => {
-                self.world.tick = self.world.tick.wrapping_add(1);
-                self.world.menu.tutorial_tick = self.world.menu.tutorial_tick.saturating_add(1);
-                if (jump_edge || slide_edge || pause_edge || m_confirm) && self.world.menu.tutorial_tick > 18 {
-                    self.world.mode = Mode::Playing;
-                    self.world.progress.biomes_discovered = 1;
-                    self.world.fx.biome_card = Some((1, 165));
-                    self.world.fx.fade_alpha = 220;
-                    self.world.fx.fade_dir = -1;
-                    self.audio.trigger(Sfx::UiConfirm);
-                } else if self.world.menu.tutorial_tick >= 540 {
-                    self.world.menu.tutorial_tick = 0; // loop smoothly until player skips/begins
                 }
                 let track = self.current_music_track();
                 return Some(self.audio.step_frame_stereo_track(true, track));

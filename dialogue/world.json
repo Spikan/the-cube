@@ -12,11 +12,6 @@
     "spikes_unlocked": [
       "Whoa... pointy frost triangles? Coming right out of The Cube's side?",
       "Hold C to stick to sheer walls and smash frozen iron, uh yeah?"
-    ],
-    "merchant_greet": [
-      "Um, hey little boy or girl, are you a boy or a girl? The Cube can't really tell, uh yeah.",
-      "Well, uh, The Cube supports your decision to be a boy and or a girl, yeah.",
-      "Did Ashton pay you to set up shop down here? You take little yellow circles, right?"
     ]
   },
   "scripted_events": {
@@ -31,7 +26,6 @@
       ["ashton", "I am not your producer. Don't touch anything. Goodbye."]
     ]
   },
-  "radio_barks": {},
   "tablets": [
     {
       "room_key": "frost_causeway",

@@ -223,8 +223,6 @@ impl CubeGame {
         self.world.player.wall_coyote = 0;
         self.world.player.last_wall = 0;
         self.world.player.dash_buf = 0;
-        self.world.player.last_tap_dir = 0;
-        self.world.player.tap_window = 0;
         self.world.player.jump_launched = false;
         self.world.player.prism_cd = 0;
         self.world.player.hold_charge = 0;
@@ -376,7 +374,7 @@ impl CubeGame {
         use crate::audio::MusicTrack;
         if matches!(
             self.world.mode,
-            Mode::Intro | Mode::Title | Mode::ConfirmOverwrite | Mode::DashTutorial
+            Mode::Intro | Mode::Title | Mode::ConfirmOverwrite
         ) {
             return MusicTrack::TitleIntro;
         }
@@ -537,7 +535,6 @@ impl CubeGame {
         self.world.player.wall_hit_cd = self.world.player.wall_hit_cd.saturating_sub(1);
         self.world.player.prism_cd = self.world.player.prism_cd.saturating_sub(1);
         self.world.player.dash_buf = self.world.player.dash_buf.saturating_sub(1);
-        self.world.player.tap_window = self.world.player.tap_window.saturating_sub(1);
         self.world.player.skid_timer = self.world.player.skid_timer.saturating_sub(1);
         self.world.player.squash *= 0.80;
         if self.world.fx.shake > 0 {
@@ -698,14 +695,9 @@ impl CubeGame {
                     }
                     _ => 0.0,
                 };
-                if self.world.player.spin_timer > 0 {
-                    self.world.player.spin_timer -= 1;
-                    self.world.player.visual_angle += self.world.player.vx.signum() * 0.48;
-                } else {
-                    self.world.player.visual_angle += (target_angle - self.world.player.visual_angle) * 0.24;
-                    if self.world.player.visual_angle.abs() < 0.01 && target_angle == 0.0 {
-                        self.world.player.visual_angle = 0.0;
-                    }
+                self.world.player.visual_angle += (target_angle - self.world.player.visual_angle) * 0.24;
+                if self.world.player.visual_angle.abs() < 0.01 && target_angle == 0.0 {
+                    self.world.player.visual_angle = 0.0;
                 }
             }
             if !was_ground && self.world.player.on_ground && fall_v > 2.2 {
@@ -827,8 +819,6 @@ impl CubeGame {
         self.world.player.wall_coyote = 0;
         self.world.player.last_wall = 0;
         self.world.player.dash_buf = 0;
-        self.world.player.last_tap_dir = 0;
-        self.world.player.tap_window = 0;
         self.world.player.jump_launched = false;
         self.world.player.prism_cd = 0;
         self.world.player.on_ground = true;

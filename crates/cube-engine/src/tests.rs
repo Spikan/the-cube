@@ -495,7 +495,6 @@ fn input_device_switches_prompts_cleanly_across_modes() {
         g.set_input_device(InputDevice::from_id(id));
         for mode in [
             Mode::Title,
-            Mode::DashTutorial,
             Mode::Playing,
             Mode::PauseMenu,
             Mode::StatsView,
@@ -2228,7 +2227,7 @@ fn cube3_named_flags_round_trip_beyond_4kb_and_ignore_room_index_shifts() {
 #[test]
 fn r00_ashton_intro_and_live_radio_barks_are_third_person_and_fire_once() {
     let mut g = CubeGame::new(48_000, 0);
-    // Verify every Cube line in scripted_events and radio_barks is strictly third-person
+    // Verify every Cube line in scripted_events is strictly third-person.
     for (k, lines) in &g.dialogue_bank.scripted_events {
         for (spk, txt) in lines {
             if *spk == Speaker::Cube {
@@ -2237,14 +2236,6 @@ fn r00_ashton_intro_and_live_radio_barks_are_third_person_and_fire_once() {
                     "scripted_events[{k}] Cube line must be third-person: {txt}"
                 );
             }
-        }
-    }
-    for (k, (spk, txt)) in &g.dialogue_bank.radio_barks {
-        if *spk == Speaker::Cube {
-            assert!(
-                !txt.contains(" I ") && !txt.starts_with("I ") && !txt.contains("I'm"),
-                "radio_barks[{k}] Cube line must be third-person: {txt}"
-            );
         }
     }
 

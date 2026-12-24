@@ -620,78 +620,83 @@ impl CubeGame {
                 EnemyKind::KilnBrute => SpriteKey::KilnBrute,
                 EnemyKind::KilnWarden => SpriteKey::KilnWarden,
             };
+            // Always draw attack telegraphs even when PNG sprite overrides are loaded!
+            match e.kind {
+                EnemyKind::ShieldAcolyte if e.telegraph => {
+                    let dir = if e.facing_right { 1 } else { -1 };
+                    let mx = ex + dir * 11;
+                    let my = ey - 14;
+                    radial_glow(fb, mx, my, 10 + ((self.world.tick / 2) % 4) as i32, 0xFF9F43, 85);
+                    if (self.world.tick / 3) % 2 == 0 {
+                        for step in 1..=4i32 {
+                            let sx = mx + dir * (step * 12);
+                            let col = if step == 1 { 0xFFF2A6 } else { 0xFF9F43 };
+                            fill_circle_alpha(fb, sx, my, 1, col, 210);
+                        }
+                    }
+                }
+                EnemyKind::KilnBrute if e.telegraph => {
+                    let pulse_r = 16 + ((self.world.tick / 3) % 8) as i32;
+                    draw_ring(fb, ex, ey - 2, pulse_r, 1, 0xFFD23F, 195);
+                    let off = 18 + ((self.world.tick / 3) % 10) as i32;
+                    let cy_s = ey - 6;
+                    for dir in [-1i32, 1i32] {
+                        let ax = ex + dir * off;
+                        draw_line(fb, ax - dir * 4, cy_s - 3, ax, cy_s, 1, 0xFF6B2B);
+                        draw_line(fb, ax - dir * 4, cy_s + 3, ax, cy_s, 1, 0xFF6B2B);
+                    }
+                }
+                EnemyKind::KilnWarden if e.boss_intent == 1 => {
+                    let pulse_r = 22 + ((self.world.tick / 3) % 8) as i32;
+                    draw_ring(fb, ex, ey - 2, pulse_r, 1, 0xFFD23F, 190);
+                    let cy_arr = ey - 46 - ((self.world.tick / 4) % 6) as i32;
+                    draw_line(fb, ex - 6, cy_arr + 4, ex, cy_arr, 1, 0xFFF2A6);
+                    draw_line(fb, ex + 6, cy_arr + 4, ex, cy_arr, 1, 0xFFF2A6);
+                }
+                EnemyKind::KilnWarden if e.boss_intent == 2 => {
+                    let enrage = e.hp <= e.max_hp / 2;
+                    let ox_s = ex as f32;
+                    let oy_s = (ey - 24) as f32;
+                    let px_s = (self.world.player.px as i32 + ox) as f32;
+                    let py_s = (self.world.player.py as i32 - 12 + oy) as f32;
+                    let ang = (py_s - oy_s).atan2(px_s - ox_s);
+                    let spread: &[f32] = if enrage {
+                        &[-0.30, 0.0, 0.30]
+                    } else {
+                        &[-0.22, 0.22]
+                    };
+                    if (self.world.tick / 3) % 2 == 0 {
+                        for &off in spread {
+                            let a = ang + off;
+                            for step in 1..=5i32 {
+                                let dist = 16.0 + step as f32 * 14.0;
+                                let sx = (ox_s + a.cos() * dist) as i32;
+                                let sy = (oy_s + a.sin() * dist) as i32;
+                                fill_circle_alpha(
+                                    fb,
+                                    sx,
+                                    sy,
+                                    1,
+                                    if enrage { 0xFFD23F } else { 0xFF7B29 },
+                                    205,
+                                );
+                            }
+                        }
+                    }
+                }
+                _ => {}
+            }
             if !self.sprites.blit_bottom_center(sp_key, fb, ex, ey, !e.facing_right, hurt) {
                 match e.kind {
                     EnemyKind::AshHusk => draw_ash_husk(fb, ex, ey, e.facing_right, hurt, self.world.tick),
                     EnemyKind::CenserWisp => draw_censer_wisp(fb, ex, ey, hurt, self.world.tick),
                     EnemyKind::ShieldAcolyte => {
-                        if e.telegraph {
-                            let dir = if e.facing_right { 1 } else { -1 };
-                            let mx = ex + dir * 11;
-                            let my = ey - 14;
-                            radial_glow(fb, mx, my, 10 + ((self.world.tick / 2) % 4) as i32, 0xFF9F43, 85);
-                            if (self.world.tick / 3) % 2 == 0 {
-                                for step in 1..=4i32 {
-                                    let sx = mx + dir * (step * 12);
-                                    let col = if step == 1 { 0xFFF2A6 } else { 0xFF9F43 };
-                                    fill_circle_alpha(fb, sx, my, 1, col, 210);
-                                }
-                            }
-                        }
                         draw_shield_acolyte(fb, ex, ey, e.facing_right, hurt, e.telegraph, self.world.tick);
                     }
                     EnemyKind::KilnBrute => {
-                        if e.telegraph {
-                            let pulse_r = 16 + ((self.world.tick / 3) % 8) as i32;
-                            draw_ring(fb, ex, ey - 2, pulse_r, 1, 0xFFD23F, 195);
-                            let off = 18 + ((self.world.tick / 3) % 10) as i32;
-                            let cy_s = ey - 6;
-                            for dir in [-1i32, 1i32] {
-                                let ax = ex + dir * off;
-                                draw_line(fb, ax - dir * 4, cy_s - 3, ax, cy_s, 1, 0xFF6B2B);
-                                draw_line(fb, ax - dir * 4, cy_s + 3, ax, cy_s, 1, 0xFF6B2B);
-                            }
-                        }
                         draw_kiln_brute(fb, ex, ey, hurt, e.telegraph, self.world.tick);
                     }
                     EnemyKind::KilnWarden => {
-                        if e.boss_intent == 1 {
-                            let pulse_r = 22 + ((self.world.tick / 3) % 8) as i32;
-                            draw_ring(fb, ex, ey - 2, pulse_r, 1, 0xFFD23F, 190);
-                            let cy_arr = ey - 46 - ((self.world.tick / 4) % 6) as i32;
-                            draw_line(fb, ex - 6, cy_arr + 4, ex, cy_arr, 1, 0xFFF2A6);
-                            draw_line(fb, ex + 6, cy_arr + 4, ex, cy_arr, 1, 0xFFF2A6);
-                        } else if e.boss_intent == 2 {
-                            let enrage = e.hp <= e.max_hp / 2;
-                            let ox_s = ex as f32;
-                            let oy_s = (ey - 24) as f32;
-                            let px_s = (self.world.player.px as i32 + ox) as f32;
-                            let py_s = (self.world.player.py as i32 - 12 + oy) as f32;
-                            let ang = (py_s - oy_s).atan2(px_s - ox_s);
-                            let spread: &[f32] = if enrage {
-                                &[-0.30, 0.0, 0.30]
-                            } else {
-                                &[-0.22, 0.22]
-                            };
-                            if (self.world.tick / 3) % 2 == 0 {
-                                for &off in spread {
-                                    let a = ang + off;
-                                    for step in 1..=5i32 {
-                                        let dist = 16.0 + step as f32 * 14.0;
-                                        let sx = (ox_s + a.cos() * dist) as i32;
-                                        let sy = (oy_s + a.sin() * dist) as i32;
-                                        fill_circle_alpha(
-                                            fb,
-                                            sx,
-                                            sy,
-                                            1,
-                                            if enrage { 0xFFD23F } else { 0xFF7B29 },
-                                            205,
-                                        );
-                                    }
-                                }
-                            }
-                        }
                         draw_kiln_warden(fb, ex, ey, hurt, e.telegraph || e.stagger > 0, self.world.tick);
                     }
                 }
@@ -943,19 +948,6 @@ impl CubeGame {
             }
             self.draw_mouse_cursor(&mut t_fb);
             self.fb = t_fb;
-            return;
-        }
-        if self.world.mode == Mode::DashTutorial {
-            let mut tut_fb = std::mem::take(&mut self.fb);
-            if tut_fb.len() != SCREEN_W * SCREEN_H {
-                tut_fb.resize(SCREEN_W * SCREEN_H, 0);
-            }
-            self.render_dash_tutorial(&mut tut_fb);
-            if self.world.fx.fade_alpha > 0 {
-                fill_rect_alpha(&mut tut_fb, 0, 0, SCREEN_W as i32, SCREEN_H as i32, 0x05030A, self.world.fx.fade_alpha as u32);
-            }
-            self.draw_mouse_cursor(&mut tut_fb);
-            self.fb = tut_fb;
             return;
         }
 

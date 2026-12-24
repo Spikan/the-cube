@@ -171,6 +171,7 @@ impl CubeGame {
     }
 
     /// Short 9-second live-rendered 3-beat animated dash tutorial shown on New Game!
+    #[allow(dead_code)]
     pub(super) fn render_dash_tutorial(&self, fb: &mut [u32]) {
         let t = self.world.menu.tutorial_tick as i32;
         let phase = (t / 180).clamp(0, 2);
