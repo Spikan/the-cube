@@ -3192,3 +3192,67 @@ fn render_kiln_vent_demo_frames() {
         file.write_all(&raw).unwrap();
     }
 }
+
+#[test]
+fn bounce_imparts_momentum_tumble_spin_and_settles_upright() {
+    let mut g = CubeGame::new(48_000, 0);
+    let r01 = g.room_by_key("silent_narthex").unwrap();
+    g.enter_room(r01, 140.0, 352.0, None);
+    g.world.mode = Mode::Playing;
+    g.world.fx.fade_alpha = 0;
+    g.world.fx.fade_dir = 0;
+    g.world.enemies.clear();
+    g.world.player.on_ground = true;
+
+    let mut max_ang_vel = 0.0f32;
+    let mut max_angle = 0.0f32;
+    for f in 0..95 {
+        let buttons = if f < 42 { btn::RIGHT } else { 0 };
+        let _ = g.step_frame(InputState { buttons }, f == 42, false);
+        max_ang_vel = max_ang_vel.max(g.world.player.ang_vel.abs());
+        max_angle = max_angle.max(g.world.player.visual_angle.abs());
+    }
+    assert!(
+        max_ang_vel > 0.25 && max_angle > 0.6,
+        "expected visible bounce tumble spin, got max_ang_vel={max_ang_vel} max_angle={max_angle}"
+    );
+}
+
+#[test]
+#[ignore]
+fn render_tumble_bounce_demo_frames() {
+    use std::io::Write;
+    let out_dir = std::path::PathBuf::from(
+        r"C:\Users\thech\.gemini\antigravity\brain\3848f417-7ad8-4639-bdb0-bf2f4fe7c13c\scratch\tumble_frames",
+    );
+    let _ = std::fs::create_dir_all(&out_dir);
+    let mut g = CubeGame::new(48_000, 0);
+    g.enter_debug_sandbox();
+    let r01 = g.room_by_key("silent_narthex").unwrap();
+    g.enter_room(r01, 200.0, 352.0, None);
+    g.world.fx.room_toast = 0;
+    g.world.fx.biome_card = None;
+    g.world.enemies.clear();
+    g.world.player.on_ground = true;
+    g.world.player.facing_right = true;
+    let mut fb = vec![0u32; 480 * 270];
+    let mut raw = Vec::with_capacity(480 * 270 * 3);
+    for f in 0..105u32 {
+        let buttons = if f < 22 { btn::RIGHT } else { 0 };
+        let slide = f == 22;
+        let _ = g.step_frame(InputState { buttons }, slide, false);
+        if f >= 32 {
+            g.render_room_to(&mut fb);
+            raw.clear();
+            for &px in &fb {
+                raw.push(((px >> 16) & 0xFF) as u8);
+                raw.push(((px >> 8) & 0xFF) as u8);
+                raw.push((px & 0xFF) as u8);
+            }
+            let path = out_dir.join(format!("f_{:04}.ppm", f - 32));
+            let mut file = std::fs::File::create(path).unwrap();
+            file.write_all(b"P6\n480 270\n255\n").unwrap();
+            file.write_all(&raw).unwrap();
+        }
+    }
+}

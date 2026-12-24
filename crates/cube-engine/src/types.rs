@@ -430,6 +430,8 @@ pub struct PlayerState {
     pub bell_pitch_step: u8,   // Musical ascending bell pitch only (no combo damage mechanic)
     pub squash: f32,
     pub visual_angle: f32,
+    /// Visual-only tumble spin rate (radians/frame) imparted by Bell, Prism, and stone bounces.
+    pub ang_vel: f32,
     pub shade_glint: u8,
     pub enemy_hit_cd: u8,
     pub wall_hit_cd: u8,

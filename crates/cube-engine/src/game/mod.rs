@@ -231,6 +231,7 @@ impl CubeGame {
         self.world.player.prism_cd = 0;
         self.world.player.aiming = false;
         self.world.player.bell_pitch_step = 0;
+        self.world.player.ang_vel = 0.0;
         self.world.player.last_launch_banked = false;
         self.world.player.melt_carves.clear();
         self.world.player.air_launches_left = self.max_air_launches();
@@ -873,9 +874,29 @@ impl CubeGame {
                     }
                     _ => 0.0,
                 };
-                self.world.player.visual_angle += (target_angle - self.world.player.visual_angle) * 0.24;
-                if self.world.player.visual_angle.abs() < 0.01 && target_angle == 0.0 {
-                    self.world.player.visual_angle = 0.0;
+                if !self.world.player.on_ground
+                    && self.world.player.clinging_wall == 0
+                    && self.world.player.ang_vel.abs() > 0.015
+                {
+                    self.world.player.visual_angle += self.world.player.ang_vel;
+                    self.world.player.ang_vel *= 0.968;
+                    if self.world.player.ang_vel.abs() <= 0.015 {
+                        self.world.player.ang_vel = 0.0;
+                    }
+                } else {
+                    self.world.player.ang_vel = 0.0;
+                    // Wrap via shortest angular delta so multi-turn tumbles settle upright smoothly!
+                    let two_pi = std::f32::consts::TAU;
+                    let mut diff = (target_angle - self.world.player.visual_angle) % two_pi;
+                    if diff > std::f32::consts::PI {
+                        diff -= two_pi;
+                    } else if diff < -std::f32::consts::PI {
+                        diff += two_pi;
+                    }
+                    self.world.player.visual_angle += diff * 0.24;
+                    if diff.abs() < 0.02 && target_angle == 0.0 {
+                        self.world.player.visual_angle = 0.0;
+                    }
                 }
             }
             if !was_ground && self.world.player.on_ground && fall_v > 2.2 {
@@ -1024,6 +1045,7 @@ impl CubeGame {
         self.world.player.visual_angle = 0.0;
         self.world.player.squash = 0.0;
         self.world.player.bell_pitch_step = 0;
+        self.world.player.ang_vel = 0.0;
         self.world.player.last_launch_banked = false;
         self.world.player.melt_carves.clear();
         self.world.player.on_ground = true;

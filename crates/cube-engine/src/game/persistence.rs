@@ -319,6 +319,7 @@ impl CubeGame {
                 bell_pitch_step: 0,
                 squash: 0.0,
                 visual_angle: 0.0,
+                ang_vel: 0.0,
                 shade_glint: 0,
                 enemy_hit_cd: 0,
                 wall_hit_cd: 0,

@@ -203,6 +203,7 @@ impl CubeGame {
         self.world.player.air_launches_left = self.max_air_launches();
         self.world.player.shade_glint = 10;
         self.world.player.squash = -0.2;
+        self.world.player.ang_vel = 0.0;
         self.spawn_burst(
             if wall == 2 {
                 self.world.player.px
@@ -513,6 +514,7 @@ impl CubeGame {
         self.world.player.last_launch_banked = true;
         self.world.player.shade_glint = 10;
         self.world.player.squash = -0.34;
+        self.world.player.ang_vel = (dir * (0.22 + self.world.player.vx.abs() * 0.025)).clamp(-0.40, 0.40);
         self.world.fx.hitstop = 2;
         self.world.fx.shake = 3;
         self.audio.trigger(Sfx::Bank);
@@ -891,6 +893,9 @@ impl CubeGame {
                         self.world.player.last_launch_banked = true;
                         self.world.player.air_launches_left = self.max_air_launches();
                         self.world.player.squash = -0.35;
+                        let spin_dir = if self.world.player.vx >= 0.0 { 1.0 } else { -1.0 };
+                        self.world.player.ang_vel =
+                            (spin_dir * (0.18 + self.world.player.vx.abs() * 0.028)).clamp(-0.38, 0.38);
                         self.world.fx.shake = self.world.fx.shake.max(2);
                         self.world.fx.shockwaves.push((self.world.player.px, self.world.player.py - 2.0, 11, 0x9DEFFF));
                         self.spawn_burst(self.world.player.px, self.world.player.py - 2.0, 0x9DEFFF, 6);
@@ -1000,6 +1005,9 @@ impl CubeGame {
                             self.world.player.slide_timer = bst;
                             self.world.player.last_launch_banked = true;
                             self.world.player.squash = -0.32;
+                            let spin_dir = if self.world.player.vx >= 0.0 { -1.0 } else { 1.0 };
+                            self.world.player.ang_vel =
+                                (spin_dir * (0.20 + self.world.player.vx.abs() * 0.028)).clamp(-0.40, 0.40);
                             self.world.player.shade_glint = 10;
                             self.world.fx.shake = self.world.fx.shake.max(2);
                             self.world.fx.shockwaves.push((
@@ -1138,6 +1146,7 @@ impl CubeGame {
                     (self.world.player.vx + downhill_dir * 1.45).clamp(-8.4, 8.4);
                 self.world.player.skating = true;
                 self.world.player.squash = -0.34;
+                self.world.player.ang_vel = 0.0;
                 self.world.player.shade_glint = 12;
                 self.world.fx.shake = self.world.fx.shake.max(2);
                 self.world
