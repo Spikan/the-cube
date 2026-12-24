@@ -121,24 +121,25 @@ impl CubeGame {
             self.world.fx.shockwaves.push((bx, by, 15, 0xFFF2A6));
             self.spawn_burst(bx, by, 0x9DEFFF, 10);
             let pitch = self.world.player.bell_pitch_step.min(8);
-            self.world.player.bell_pitch_step = (self.world.player.bell_pitch_step + 1).min(8);
+            self.world.player.bell_pitch_step = self.world.player.bell_pitch_step.saturating_add(1).min(99);
             let combo = self.world.player.bell_pitch_step;
             if combo >= 2 {
                 self.world.fx.dmg_pops.push(DamagePop {
                     x: bx,
                     y: by - 20.0,
                     text: format!("BELL COMBO x{combo}"),
-                    color: if combo >= 3 { 0xFFD23F } else { 0x9DEFFF },
-                    life: 52,
+                    color: if combo >= 10 { 0xFFD23F } else { 0x9DEFFF },
+                    life: 44,
                 });
             }
-            if combo == 3 {
-                self.world.fx.banner.push_or_replace(
-                    "YOU REALLY BELLED".into(),
-                    format!("BELL COMBO x{combo}! Ding dong, yeah?"),
-                    0xFFD23F,
-                    115,
-                );
+            if combo == 10 {
+                self.world.fx.dmg_pops.push(DamagePop {
+                    x: bx,
+                    y: by - 32.0,
+                    text: "YOU REALLY BELLED!".into(),
+                    color: 0xFFF8D6,
+                    life: 62,
+                });
             }
             self.audio.trigger_bounce(pitch);
             self.trigger_bell_clapper_aoe(bx, by);
@@ -625,7 +626,8 @@ impl CubeGame {
                 self.world.player.squash = 0.34;
                 let spd = self.world.player.vx.hypot(self.world.player.vy);
                 self.world.player.ang_vel = (dir * (0.16 + spd * 0.036)).clamp(-0.48, 0.48);
-                self.world.player.bell_pitch_step = (self.world.player.bell_pitch_step + 1).min(8);
+                self.world.player.bell_pitch_step =
+                    self.world.player.bell_pitch_step.saturating_add(1).min(99);
             } else {
                 let will_kill = dmg > 0
                     && self
@@ -670,7 +672,7 @@ impl CubeGame {
                 self.damage_enemy(ei, final_dmg, ex, ey);
                 if is_bank_shot {
                     self.world.player.bell_pitch_step =
-                        (self.world.player.bell_pitch_step + 1).min(8);
+                        self.world.player.bell_pitch_step.saturating_add(1).min(99);
                     self.world.fx.dmg_pops.push(DamagePop {
                         x: ex,
                         y: ey - 28.0,
@@ -929,7 +931,7 @@ impl CubeGame {
                 if touched_any && !pr.grazed {
                     pr.grazed = true;
                     self.world.player.bell_pitch_step =
-                        (self.world.player.bell_pitch_step + 1).min(8);
+                        self.world.player.bell_pitch_step.saturating_add(1).min(99);
                     // Modest reward: shave 5f (~0.08s) off Dash cooldown without granting free stalls.
                     self.world.player.slide_cd = self.world.player.slide_cd.saturating_sub(5);
                     self.world.player.shade_glint = self.world.player.shade_glint.max(8);

@@ -232,33 +232,46 @@ impl CubeGame {
             }
         }
 
-        // Flow State escalation: subtle screen-edge speedlines + pulsing CHAIN xN stamp
+        // Flow State escalation: subtle screen-edge speedlines + compact right-side DMC-style Style Meter!
         let chain = self.world.player.bell_pitch_step;
         if chain >= 2
             && !self.world.player.aiming
             && self.world.mode == Mode::Playing
             && self.world.dialogue.is_none()
         {
-            let line_col = if chain >= 4 { 0xFFF8D6 } else { 0xFFD23F };
-            let speed_alpha: u32 = if chain >= 4 { 115 } else { 70 };
+            let line_col = if chain >= 10 { 0xFFF8D6 } else { 0xFFD23F };
+            let speed_alpha: u32 = if chain >= 10 { 115 } else { 65 };
             for i in 0..4i32 {
                 let y = 54 + ((self.world.tick as i32 * 7 + i * 53) % (SCREEN_H as i32 - 92));
-                let len = 12 + ((i * 9 + self.world.tick as i32) % 14);
+                let len = 10 + ((i * 9 + self.world.tick as i32) % 12);
                 fill_rect_alpha(fb, 0, y, len, 1, line_col, speed_alpha);
                 fill_rect_alpha(fb, SCREEN_W as i32 - len, y + 11, len, 1, line_col, speed_alpha);
             }
             if self.world.fx.room_toast == 0 {
-                let pulse_on = chain >= 4 && (self.world.tick / 5) % 2 == 0;
-                let chain_col = if pulse_on { 0xFFF8D6 } else { 0xFFD23F };
-                let bob = if (self.world.tick / 6) % 2 == 0 { 0 } else { -1 };
-                draw_text_centered(
-                    fb,
-                    SCREEN_W as i32 / 2,
-                    14 + bob,
-                    &format!("CHAIN x{chain}"),
-                    chain_col,
-                    1,
-                );
+                let (rank, label, base_col, floor_c, ceil_c) = match chain {
+                    2..=3 => ("C", "CHILL", 0x9DEFFF, 2u8, 4u8),
+                    4..=6 => ("B", "BELLING!", 0x7CF3FF, 4, 7),
+                    7..=9 => ("A", "ALRIGHT!", 0xFFE27A, 7, 10),
+                    10..=14 => ("S", "REALLY BELLED", 0xFFD23F, 10, 15),
+                    15..=19 => ("SS", "SO STUNTED", 0xFF9F43, 15, 20),
+                    _ => ("SSS", "SUPER SICK!", 0xFFF8D6, 20, 30),
+                };
+                let pulse_on = chain >= 10 && (self.world.tick / 5) % 2 == 0;
+                let col = if pulse_on { 0xFFFFFF } else { base_col };
+                let bob = if (self.world.tick / 7) % 2 == 0 { 0 } else { -1 };
+                let px = SCREEN_W as i32 - 90;
+                let py = if self.room_boss_locked() { 10 } else { 48 };
+                // Subtle translucent dark backing so the meter reads crisply without hiding the room.
+                fill_rect_alpha(fb, px - 4, py - 2, 86, 34, 0x090612, 165);
+                fill_rect_alpha(fb, px - 4, py - 2, 86, 1, col, 180);
+                draw_text_shadow(fb, px, py + bob, rank, col, 2);
+                draw_text_shadow(fb, px + 78 - (format!("x{chain}").len() as i32 * 6), py + 4, &format!("x{chain}"), 0xFFFFFF, 1);
+                draw_text_shadow(fb, px, py + 19, label, base_col, 1);
+                let prog = ((chain.saturating_sub(floor_c)) as i32 * 78
+                    / (ceil_c.saturating_sub(floor_c)).max(1) as i32)
+                    .clamp(4, 78);
+                fill_rect(fb, px, py + 28, 78, 2, 0x1F1830);
+                fill_rect(fb, px, py + 28, prog, 2, col);
             }
         }
 

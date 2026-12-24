@@ -328,7 +328,7 @@ impl CubeGame {
         self.world.fx.shake = 4;
         self.world.fx.shockwaves.push((p_cx, p_cy, 15, 0x9DEFFF));
         self.spawn_burst(p_cx, p_cy, 0xE8FCFF, 12);
-        self.world.player.bell_pitch_step = (self.world.player.bell_pitch_step + 1).min(8);
+        self.world.player.bell_pitch_step = self.world.player.bell_pitch_step.saturating_add(1).min(99);
         let chain = self.world.player.bell_pitch_step;
         if chain >= 2 {
             self.world.fx.dmg_pops.push(DamagePop {
