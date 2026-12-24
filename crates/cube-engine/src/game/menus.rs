@@ -498,6 +498,13 @@ impl CubeGame {
                     self.world.player.wall_hit_cd = 0;
                     self.world.player.parry_timer = 0;
                     self.world.player.aim_lock_pt = None;
+                    self.world.player.aim_ticks = 0;
+                    self.world.player.jump_buf = 0;
+                    self.world.player.coyote = 0;
+                    self.world.player.spikes_out = false;
+                    self.world.player.skid_timer = 0;
+                    self.world.player.squash = 0.0;
+                    self.world.fx.hitstop = 0;
                     self.world.fx.fade_alpha = 220;
                     self.world.fx.fade_dir = -1;
                     self.reset_regular_enemies_on_rest();

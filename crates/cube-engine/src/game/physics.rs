@@ -727,7 +727,7 @@ impl CubeGame {
             }
             if let Some((clamped_x, push_dir)) = self.find_solid_wall_x(px, py, prev_y, vx, vy) {
                 px = clamped_x;
-                if self.world.player.spikes_out {
+                if self.world.player.spikes_out && !on_ground {
                     if bounce_pt.is_none() {
                         bounce_pt = Some((px - push_dir * HALF_W, py - 12.0));
                     }
@@ -835,32 +835,31 @@ impl CubeGame {
                 pts.push((b.x, b.y, true));
                 continue;
             }
-            if !bounced {
-                if sim_enemy_cd == 0 {
-                    let base_dmg = 2 + self.world.progress.stats.bonus_damage;
-                    let mut hit = None;
-                    for e in &self.world.enemies {
-                        if !e.alive {
-                            continue;
-                        }
-                        let (ehw, eh) = Self::enemy_hitbox(e.kind);
-                        let ey_mid = if e.kind == crate::rooms::EnemyKind::CenserWisp {
-                            e.y
-                        } else {
-                            e.y - eh * 0.5
-                        };
-                        if (px - e.x).abs() < HALF_W + ehw && (cy - ey_mid).abs() < 12.0 + eh * 0.5 {
-                            let dx_foe = e.x - px;
-                            let dy_foe = ey_mid - cy;
-                            let spike_aligned = self.world.player.spikes_out
-                                && match self.world.player.spike_face {
-                                    SpikeFace::Right => dx_foe >= -4.0,
-                                    SpikeFace::Left => dx_foe <= 4.0,
-                                    SpikeFace::Down => dy_foe >= -4.0,
-                                    SpikeFace::Up => dy_foe <= 4.0,
-                                };
-                            let b_dir = if px < e.x { -1.0 } else { 1.0 };
-                            let from_above = (py - 5.0) < (e.y - eh + 6.0) && vy > 0.2;
+            if sim_enemy_cd == 0 {
+                let base_dmg = 2 + self.world.progress.stats.bonus_damage;
+                let mut hit = None;
+                for e in &self.world.enemies {
+                    if !e.alive {
+                        continue;
+                    }
+                    let (ehw, eh) = Self::enemy_hitbox(e.kind);
+                    let ey_mid = if e.kind == crate::rooms::EnemyKind::CenserWisp {
+                        e.y
+                    } else {
+                        e.y - eh * 0.5
+                    };
+                    if (px - e.x).abs() < HALF_W + ehw && (cy - ey_mid).abs() < 12.0 + eh * 0.5 {
+                        let dx_foe = e.x - px;
+                        let dy_foe = ey_mid - cy;
+                        let spike_aligned = self.world.player.spikes_out
+                            && match self.world.player.spike_face {
+                                SpikeFace::Right => dx_foe >= -4.0,
+                                SpikeFace::Left => dx_foe <= 4.0,
+                                SpikeFace::Down => dy_foe >= -4.0,
+                                SpikeFace::Up => dy_foe <= 4.0,
+                            };
+                        let b_dir = if px < e.x { -1.0 } else { 1.0 };
+                        let from_above = vy > 0.2 && !on_ground && (py - 4.0) < ey_mid + 4.0;
                             let blocked_by_shield =
                                 e.kind == crate::rooms::EnemyKind::ShieldAcolyte
                                     && ((px >= e.x) == e.facing_right)
@@ -900,7 +899,6 @@ impl CubeGame {
                         continue;
                     }
                 }
-            }
 
             if frame % 2 == 0 {
                 pts.push((px, py - 12.0, bounced));

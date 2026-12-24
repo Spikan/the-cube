@@ -37,6 +37,7 @@ impl CubeGame {
         self.meta = MetaSave::decode(encoded);
         self.audio.music_volume = (self.meta.music_vol.min(10) as f32) / 10.0;
         self.audio.sfx_volume = (self.meta.sfx_vol.min(10) as f32) / 10.0;
+        self.audio.music_enabled = self.meta.music_vol > 0;
     }
 
     pub fn export_meta(&self) -> String {
@@ -161,6 +162,14 @@ impl CubeGame {
                         w.progress.bosses_defeated |= m;
                     }
                 }
+            }
+        }
+        if let Some(ref json) = self.custom_ldtk {
+            let _ = crate::ldtk::apply_ldtk_overrides(&mut w.rooms, json);
+        }
+        if (w.progress.bosses_defeated & 1) != 0 {
+            if let Some(r6) = w.rooms.iter_mut().find(|r| r.key == "kiln_threshold") {
+                r6.ashton = None;
             }
         }
         let spawn_room = w.progress.shrine_room;

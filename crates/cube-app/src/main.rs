@@ -492,7 +492,11 @@ fn main() {
         } else {
             read_keyboard(&win, &binds)
         };
-        let pad = pads.poll();
+        let pad = if win.is_active() {
+            pads.poll()
+        } else {
+            gamepad::GamepadActions::default()
+        };
         let (mut aim_x, mut aim_y) = (pad.aim_x, pad.aim_y);
         let mouse_slide = win.get_mouse_down(MouseButton::Left);
         let mouse_spikes = win.get_mouse_down(MouseButton::Right);

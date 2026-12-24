@@ -222,6 +222,8 @@ impl CubeGame {
         self.world.fx.afterimages.clear();
         self.world.fx.shockwaves.clear();
         self.world.fx.frost_marks.clear();
+        self.world.fx.dmg_pops.clear();
+        self.world.fx.particles.clear();
         self.world.enemies.clear();
         self.world.player.clinging_wall = 0;
         self.world.player.wall_coyote = 0;

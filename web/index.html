@@ -297,7 +297,7 @@
         canvas.classList.remove('cursor-hidden');
         if (wasmSetMousePos) wasmSetMousePos(mouseCanvasX, mouseCanvasY, 1);
         if (wasmIsInMenu() && wasmMouseClick) {
-          wasmMouseClick(mouseCanvasX, mouseCanvasY, e.button === 2 ? 1 : 0);
+          wasmMouseClick(mouseCanvasX, mouseCanvasY, e.button === 2 || e.button === 1 ? 1 : 0);
           return;
         }
         if (e.button === 2) { mousePrismHeld = true; }
