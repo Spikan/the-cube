@@ -346,10 +346,11 @@ impl CubeGame {
     /// Cash out a high air-chain (`bell_pitch_step >= 3`) on landing with a crisp pop & chime.
     fn cash_out_air_chain(&mut self) {
         let chain = self.world.player.bell_pitch_step;
+        let bells = self.world.player.bells_in_chain;
         if chain >= 3 {
             let px = self.world.player.px;
             let py = self.world.player.py;
-            let col = if chain >= 4 { 0xFFF8D6 } else { 0xFFD23F };
+            let col = if chain >= 10 { 0xFFF8D6 } else { 0xFFD23F };
             self.world.fx.dmg_pops.push(DamagePop {
                 x: px,
                 y: py - 30.0,
@@ -357,11 +358,21 @@ impl CubeGame {
                 color: col,
                 life: 58,
             });
+            if bells >= 10 {
+                self.world.fx.dmg_pops.push(DamagePop {
+                    x: px,
+                    y: py - 44.0,
+                    text: format!("YOU REALLY BELLED! ({bells})"),
+                    color: 0xFFD23F,
+                    life: 84,
+                });
+            }
             self.world.fx.shockwaves.push((px, py - 2.0, 14, col));
-            self.spawn_burst(px, py - 4.0, col, if chain >= 4 { 10 } else { 6 });
+            self.spawn_burst(px, py - 4.0, col, if chain >= 10 { 14 } else { 8 });
             self.audio.trigger(Sfx::Pickup);
         }
         self.world.player.bell_pitch_step = 0;
+        self.world.player.bells_in_chain = 0;
     }
 
     /// Pure Ice Kicker launch calculation shared by live physics and `simulate_aim_preview`.

@@ -122,6 +122,7 @@ impl CubeGame {
             self.spawn_burst(bx, by, 0x9DEFFF, 10);
             let pitch = self.world.player.bell_pitch_step.min(8);
             self.world.player.bell_pitch_step = self.world.player.bell_pitch_step.saturating_add(1).min(99);
+            self.world.player.bells_in_chain = self.world.player.bells_in_chain.saturating_add(1).min(99);
             let combo = self.world.player.bell_pitch_step;
             if combo >= 2 {
                 self.world.fx.dmg_pops.push(DamagePop {
@@ -130,15 +131,6 @@ impl CubeGame {
                     text: format!("BELL COMBO x{combo}"),
                     color: if combo >= 10 { 0xFFD23F } else { 0x9DEFFF },
                     life: 44,
-                });
-            }
-            if combo == 10 {
-                self.world.fx.dmg_pops.push(DamagePop {
-                    x: bx,
-                    y: by - 32.0,
-                    text: "YOU REALLY BELLED!".into(),
-                    color: 0xFFF8D6,
-                    life: 62,
                 });
             }
             self.audio.trigger_bounce(pitch);
@@ -1061,6 +1053,7 @@ impl CubeGame {
         self.world.player.aiming = false;
         self.world.player.skating = false;
         self.world.player.bell_pitch_step = 0;
+        self.world.player.bells_in_chain = 0;
         self.world.fx.shake = 6;
         if self.world.player.soul_hp > 0 {
             self.world.player.soul_hp -= 1;

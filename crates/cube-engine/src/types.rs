@@ -429,7 +429,8 @@ pub struct PlayerState {
     /// Last Aim-Preview bounce/lock point so the subtle lock-on tick fires once per new target.
     pub aim_lock_pt: Option<(i32, i32)>,
     pub air_launches_left: u8, // 1 per ground/wall touch; refreshed by Tarnished Bells & Censer Wisps!
-    pub bell_pitch_step: u8,   // Musical ascending bell pitch only (no combo damage mechanic)
+    pub bell_pitch_step: u8,   // Active Style/Flow chain count (0..=99 across Bells/Prisms/Stomps/Grazes)
+    pub bells_in_chain: u8,    // Tarnished Bells rung in the current air chain (10+ triggers post-combo popup!)
     pub squash: f32,
     pub visual_angle: f32,
     /// Visual-only tumble spin rate (radians/frame) imparted by Bell, Prism, and stone bounces.

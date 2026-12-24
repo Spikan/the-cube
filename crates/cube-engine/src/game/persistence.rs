@@ -318,6 +318,7 @@ impl CubeGame {
                 aim_lock_pt: None,
                 air_launches_left: 1,
                 bell_pitch_step: 0,
+                bells_in_chain: 0,
                 squash: 0.0,
                 visual_angle: 0.0,
                 ang_vel: 0.0,

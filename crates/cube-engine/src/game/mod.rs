@@ -231,6 +231,7 @@ impl CubeGame {
         self.world.player.prism_cd = 0;
         self.world.player.aiming = false;
         self.world.player.bell_pitch_step = 0;
+        self.world.player.bells_in_chain = 0;
         self.world.player.ang_vel = 0.0;
         self.world.player.last_launch_banked = false;
         self.world.player.melt_carves.clear();
@@ -1049,6 +1050,7 @@ impl CubeGame {
         self.world.player.visual_angle = 0.0;
         self.world.player.squash = 0.0;
         self.world.player.bell_pitch_step = 0;
+        self.world.player.bells_in_chain = 0;
         self.world.player.ang_vel = 0.0;
         self.world.player.last_launch_banked = false;
         self.world.player.melt_carves.clear();

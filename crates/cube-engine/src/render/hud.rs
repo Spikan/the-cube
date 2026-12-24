@@ -250,10 +250,10 @@ impl CubeGame {
             if self.world.fx.room_toast == 0 {
                 let (rank, label, base_col, floor_c, ceil_c) = match chain {
                     2..=3 => ("C", "CHILL", 0x9DEFFF, 2u8, 4u8),
-                    4..=6 => ("B", "BELLING!", 0x7CF3FF, 4, 7),
-                    7..=9 => ("A", "ALRIGHT!", 0xFFE27A, 7, 10),
-                    10..=14 => ("S", "REALLY BELLED", 0xFFD23F, 10, 15),
-                    15..=19 => ("SS", "SO STUNTED", 0xFF9F43, 15, 20),
+                    4..=6 => ("B", "BREEZY", 0x7CF3FF, 4, 7),
+                    7..=9 => ("A", "ARCTIC", 0xFFE27A, 7, 10),
+                    10..=14 => ("S", "SUBZERO", 0xFFD23F, 10, 15),
+                    15..=19 => ("SS", "SHATTER", 0xFF9F43, 15, 20),
                     _ => ("SSS", "SUPER SICK!", 0xFFF8D6, 20, 30),
                 };
                 let pulse_on = chain >= 10 && (self.world.tick / 5) % 2 == 0;
