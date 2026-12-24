@@ -230,8 +230,7 @@ impl CubeGame {
         self.world.player.jump_launched = false;
         self.world.player.prism_cd = 0;
         self.world.player.aiming = false;
-        self.world.player.bell_pitch_step = 0;
-        self.world.player.bells_in_chain = 0;
+        self.reset_chain();
         self.world.player.ang_vel = 0.0;
         self.world.player.last_launch_banked = false;
         self.world.player.melt_carves.clear();
@@ -415,7 +414,21 @@ impl CubeGame {
         self.audio.sfx_volume.clamp(0.0, 1.0)
     }
 
-    fn update_kiln_vents(&mut self) {
+    pub(super) fn advance_chain(&mut self) -> u8 {
+        self.world.player.bell_pitch_step = self.world.player.bell_pitch_step.saturating_add(1).min(99);
+        self.world.player.bell_pitch_step
+    }
+
+    pub(super) fn reset_chain(&mut self) {
+        self.world.player.bell_pitch_step = 0;
+        self.world.player.bells_in_chain = 0;
+    }
+
+    pub(super) fn apply_bounce_spin(&mut self, dir: f32, vx: f32, vy: f32) {
+        self.world.player.ang_vel = (dir * (0.16 + vx.hypot(vy) * 0.038)).clamp(-0.52, 0.52);
+    }
+
+    pub(super) fn update_kiln_vents(&mut self) {
         let cur = self.world.cur_room;
         let mut fired = Vec::new();
         let mut sparks = Vec::new();
@@ -1069,8 +1082,7 @@ impl CubeGame {
         self.world.player.visual_angle = 0.0;
         self.world.player.squash = 0.45;
         self.world.player.shade_glint = 12;
-        self.world.player.bell_pitch_step = 0;
-        self.world.player.bells_in_chain = 0;
+        self.reset_chain();
         self.world.player.ang_vel = 0.0;
         self.world.player.last_launch_banked = false;
         self.world.player.melt_carves.clear();

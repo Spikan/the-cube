@@ -118,16 +118,14 @@ impl CubeGame {
             self.world.player.shade_glint = 12;
             self.world.player.squash = 0.34;
             let spin_dir = if nvx >= 0.0 { 1.0 } else { -1.0 };
-            let spd = nvx.hypot(nvy);
-            self.world.player.ang_vel = (spin_dir * (0.16 + spd * 0.038)).clamp(-0.52, 0.52);
+            self.apply_bounce_spin(spin_dir, nvx, nvy);
             self.world.fx.hitstop = 2;
             self.world.fx.shake = 3;
             self.world.fx.shockwaves.push((bx, by, 15, 0xFFF2A6));
             self.spawn_burst(bx, by, 0x9DEFFF, 10);
             let pitch = self.world.player.bell_pitch_step.min(8);
-            self.world.player.bell_pitch_step = self.world.player.bell_pitch_step.saturating_add(1).min(99);
+            let combo = self.advance_chain();
             self.world.player.bells_in_chain = self.world.player.bells_in_chain.saturating_add(1).min(99);
-            let combo = self.world.player.bell_pitch_step;
             if combo >= 2 {
                 self.world.fx.dmg_pops.push(DamagePop {
                     x: bx,
@@ -640,8 +638,7 @@ impl CubeGame {
                 self.world.player.squash = 0.34;
                 let spd = self.world.player.vx.hypot(self.world.player.vy);
                 self.world.player.ang_vel = (dir * (0.16 + spd * 0.036)).clamp(-0.48, 0.48);
-                self.world.player.bell_pitch_step =
-                    self.world.player.bell_pitch_step.saturating_add(1).min(99);
+                self.advance_chain();
             } else {
                 let will_kill = dmg > 0
                     && self
@@ -685,8 +682,7 @@ impl CubeGame {
                 let final_dmg = if is_bank_shot { dmg + 1 } else { dmg };
                 self.damage_enemy(ei, final_dmg, ex, ey);
                 if is_bank_shot {
-                    self.world.player.bell_pitch_step =
-                        self.world.player.bell_pitch_step.saturating_add(1).min(99);
+                    self.advance_chain();
                     self.world.fx.dmg_pops.push(DamagePop {
                         x: ex,
                         y: ey - 28.0,
@@ -944,8 +940,7 @@ impl CubeGame {
                 }
                 if touched_any && !pr.grazed {
                     pr.grazed = true;
-                    self.world.player.bell_pitch_step =
-                        self.world.player.bell_pitch_step.saturating_add(1).min(99);
+                    self.advance_chain();
                     // Modest reward: shave 5f (~0.08s) off Dash cooldown without granting free stalls.
                     self.world.player.slide_cd = self.world.player.slide_cd.saturating_sub(5);
                     self.world.player.shade_glint = self.world.player.shade_glint.max(8);
@@ -1074,8 +1069,7 @@ impl CubeGame {
         self.world.player.vy = -3.8;
         self.world.player.aiming = false;
         self.world.player.skating = false;
-        self.world.player.bell_pitch_step = 0;
-        self.world.player.bells_in_chain = 0;
+        self.reset_chain();
         self.world.fx.shake = 6;
         if self.world.player.soul_hp > 0 {
             self.world.player.soul_hp -= 1;

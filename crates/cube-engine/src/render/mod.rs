@@ -32,6 +32,16 @@ use crate::world::{DoorSide, WorldRoom};
 pub const TRANS_FRAMES: u8 = 12;
 const INK: u32 = 0x120A18;
 
+#[inline]
+fn bell_sway_px(sway_timer: u8) -> i32 {
+    if sway_timer > 0 {
+        let s = sway_timer as f32;
+        ((s * 0.45).sin() * (s / 72.0) * 4.0).round() as i32
+    } else {
+        0
+    }
+}
+
 
 impl CubeGame {
     pub fn live_completion_pct(&self) -> u32 {
@@ -560,12 +570,7 @@ impl CubeGame {
         }
 
         for b in &room.bumpers {
-            let sway = if b.sway_timer > 0 {
-                let s = b.sway_timer as f32;
-                ((s * 0.45).sin() * (s / 72.0) * 4.0).round() as i32
-            } else {
-                0
-            };
+            let sway = bell_sway_px(b.sway_timer);
             draw_tarnished_bell(fb, b.x as i32 + ox + sway, b.y as i32 + oy, b.r as i32, b.hit_flash, self.world.tick);
         }
         for bar in &room.barriers {
@@ -833,7 +838,8 @@ impl CubeGame {
                 );
             }
             for b in &room.bumpers {
-                draw_tarnished_bell(fb, b.x as i32 + ox, b.y as i32 + oy, b.r as i32, b.hit_flash, self.world.tick);
+                let sway = bell_sway_px(b.sway_timer);
+                draw_tarnished_bell(fb, b.x as i32 + ox + sway, b.y as i32 + oy, b.r as i32, b.hit_flash, self.world.tick);
             }
             let (pts, bounce_pt) = self.simulate_aim_preview();
             for (i, &(px, py, post)) in pts.iter().enumerate() {

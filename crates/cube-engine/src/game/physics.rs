@@ -323,13 +323,12 @@ impl CubeGame {
         self.world.player.shade_glint = 12;
         self.world.player.squash = -0.32;
         let p_dir = if nvx >= 0.0 { 1.0 } else { -1.0 };
-        self.world.player.ang_vel = (p_dir * (0.16 + nvx.hypot(nvy) * 0.038)).clamp(-0.52, 0.52);
+        self.apply_bounce_spin(p_dir, nvx, nvy);
         self.world.fx.hitstop = 2;
         self.world.fx.shake = 4;
         self.world.fx.shockwaves.push((p_cx, p_cy, 15, 0x9DEFFF));
         self.spawn_burst(p_cx, p_cy, 0xE8FCFF, 12);
-        self.world.player.bell_pitch_step = self.world.player.bell_pitch_step.saturating_add(1).min(99);
-        let chain = self.world.player.bell_pitch_step;
+        let chain = self.advance_chain();
         if chain >= 2 {
             self.world.fx.dmg_pops.push(DamagePop {
                 x: p_cx,
@@ -395,8 +394,7 @@ impl CubeGame {
             self.spawn_burst(px, py - 4.0, col, if chain >= 10 { 14 } else { 8 });
             self.audio.trigger(Sfx::Pickup);
         }
-        self.world.player.bell_pitch_step = 0;
-        self.world.player.bells_in_chain = 0;
+        self.reset_chain();
     }
 
     /// Pure Ice Kicker launch calculation shared by live physics and `simulate_aim_preview`.
@@ -554,8 +552,7 @@ impl CubeGame {
         self.world.player.last_launch_banked = true;
         self.world.player.shade_glint = 10;
         self.world.player.squash = -0.34;
-        let spd = self.world.player.vx.hypot(self.world.player.vy);
-        self.world.player.ang_vel = (dir * (0.16 + spd * 0.038)).clamp(-0.52, 0.52);
+        self.apply_bounce_spin(dir, self.world.player.vx, self.world.player.vy);
         self.world.fx.hitstop = 2;
         self.world.fx.shake = 3;
         self.audio.trigger(Sfx::Bank);
@@ -935,9 +932,7 @@ impl CubeGame {
                         self.world.player.air_launches_left = self.max_air_launches();
                         self.world.player.squash = -0.35;
                         let spin_dir = if self.world.player.vx >= 0.0 { 1.0 } else { -1.0 };
-                        let spd = self.world.player.vx.hypot(self.world.player.vy);
-                        self.world.player.ang_vel =
-                            (spin_dir * (0.16 + spd * 0.038)).clamp(-0.52, 0.52);
+                        self.apply_bounce_spin(spin_dir, self.world.player.vx, self.world.player.vy);
                         self.world.fx.shake = self.world.fx.shake.max(2);
                         self.world.fx.shockwaves.push((self.world.player.px, self.world.player.py - 2.0, 11, 0x9DEFFF));
                         self.spawn_burst(self.world.player.px, self.world.player.py - 2.0, 0x9DEFFF, 6);
@@ -1048,9 +1043,7 @@ impl CubeGame {
                             self.world.player.last_launch_banked = true;
                             self.world.player.squash = -0.32;
                             let spin_dir = if self.world.player.vx >= 0.0 { -1.0 } else { 1.0 };
-                            let spd = self.world.player.vx.hypot(self.world.player.vy);
-                            self.world.player.ang_vel =
-                                (spin_dir * (0.16 + spd * 0.038)).clamp(-0.52, 0.52);
+                            self.apply_bounce_spin(spin_dir, self.world.player.vx, self.world.player.vy);
                             self.world.player.shade_glint = 10;
                             self.world.fx.shake = self.world.fx.shake.max(2);
                             self.world.fx.shockwaves.push((
