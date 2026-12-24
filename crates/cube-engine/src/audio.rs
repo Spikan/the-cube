@@ -245,6 +245,23 @@ impl ChiptuneEngine {
         self.trigger_param(if rising { Sfx::VoiceUp } else { Sfx::VoiceMid }, 0);
     }
 
+    /// Signature 3-note lone-wanderer whistle motif played when Ashton appears (Proto Man vibe!).
+    pub fn play_ashton_whistle(&mut self) {
+        for &(midi, dur, delay) in &[(76, 0.16, 0u16), (71, 0.18, 11), (69, 0.34, 24)] {
+            let hz = Self::midi_hz(midi);
+            self.seq_queue.push(SeqEvent {
+                patch: PATCH_SOFT_WOOD,
+                start_hz: hz * 0.985,
+                end_hz: hz,
+                sweep: 18.0,
+                gate_dur: dur,
+                vol: 0.24,
+                pan: 0,
+                delay_frames: delay,
+            });
+        }
+    }
+
     fn trigger_param(&mut self, kind: Sfx, param: u8) {
         if let Some(clip) = self.wav_slots[kind as usize] {
             let vol = match kind {

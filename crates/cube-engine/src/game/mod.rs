@@ -291,6 +291,7 @@ impl CubeGame {
             self.world.fx.boss_drop_timer = 0;
         }
 
+        let ashton_arrival = room.ashton;
         if !room.cleared {
             for (ei, sp) in room.spawns.iter().enumerate() {
                 let hp = match sp.kind {
@@ -317,6 +318,11 @@ impl CubeGame {
                     stagger: 0,
                 });
             }
+        }
+        if let Some((ax, ay)) = ashton_arrival {
+            self.audio.play_ashton_whistle();
+            self.spawn_burst(ax, ay - 14.0, 0xFF4458, 10);
+            self.spawn_burst(ax, ay - 10.0, 0x6E6478, 8);
         }
     }
 

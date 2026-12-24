@@ -230,9 +230,10 @@ impl CubeGame {
                     self.audio.trigger(Sfx::UiConfirm);
                 } else {
                     self.world.dialogue = None;
-                    // Dramatic exit: after Ashton's R00 intro bit, he vanishes in ash & red-scarf embers!
+                    // Dramatic exit: after Ashton's R00 & R06 cameos, he vanishes in ash & red-scarf embers!
                     let cur = self.world.cur_room;
-                    if self.world.rooms[cur].key == "frost_causeway" {
+                    let rkey = self.world.rooms[cur].key;
+                    if rkey == "frost_causeway" || rkey == "kiln_threshold" {
                         if let Some((ax, ay)) = self.world.rooms[cur].ashton.take() {
                             self.world.fx.shockwaves.push((ax, ay - 14.0, 14, 0xFF5A6E));
                             self.spawn_burst(ax, ay - 14.0, 0x6E6478, 16);

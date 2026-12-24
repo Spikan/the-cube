@@ -272,6 +272,7 @@ impl CubeGame {
                     self.spawn_burst(ax, ground_y - 16.0, 0xFF4458, 8);
                     self.world.fx.shake = 5;
                     self.audio.trigger(Sfx::Land);
+                    self.audio.play_ashton_whistle();
                     self.world.menu.r00_intro_stage = 2;
                 }
                 true
