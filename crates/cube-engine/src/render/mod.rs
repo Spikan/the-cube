@@ -192,6 +192,17 @@ impl CubeGame {
             sx_off,
             sy_off,
         );
+        // Subtle "friendly spy plane" paper glider drifting across the moonlit sky in R00 / R09!
+        if room.id == 0 || room.id == 9 {
+            let cycle = (self.world.tick % 900) as i32;
+            if cycle < 320 {
+                let gx = -12 + cycle * 2;
+                let gy = 34 + ((cycle as f32 * 0.06).sin() * 5.0).round() as i32;
+                draw_line(fb, gx, gy, gx + 7, gy + 1, 1, 0xD8F8FF);
+                draw_line(fb, gx + 2, gy - 2, gx + 5, gy, 1, 0x9DEFFF);
+                put_px(fb, gx - 1, gy, 0x7CF3FF);
+            }
+        }
 
         for &(tx, ty) in &room.torches {
             let phase = tx as f32 * 0.13 + ty as f32 * 0.07;

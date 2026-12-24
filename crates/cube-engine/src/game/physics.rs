@@ -374,6 +374,22 @@ impl CubeGame {
                     color: 0xFFD23F,
                     life: 84,
                 });
+            } else if chain >= 10 {
+                const QUIPS: [&str; 5] = [
+                    "Um, The Cube does not even know how The Cube did that.",
+                    "Enemy gravity eliminated, yeah.",
+                    "Tactical bell ready for launch, yeah.",
+                    "Friendly Cube spy plane above.",
+                    "Um, Ashton better have gotten that.",
+                ];
+                let line = QUIPS[(self.world.tick as usize) % QUIPS.len()];
+                self.world.fx.dmg_pops.push(DamagePop {
+                    x: px,
+                    y: py - 44.0,
+                    text: line.into(),
+                    color: 0x9DEFFF,
+                    life: 78,
+                });
             }
             self.world.fx.shockwaves.push((px, py - 2.0, 14, col));
             self.spawn_burst(px, py - 4.0, col, if chain >= 10 { 14 } else { 8 });
