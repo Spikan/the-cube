@@ -8321,8 +8321,8 @@
             {
               "__identifier": "Bell",
               "__grid": [
-                18,
-                16
+                25,
+                15
               ],
               "__pivot": [
                 0.5,
@@ -8336,8 +8336,8 @@
               "height": 24,
               "defUid": 11,
               "px": [
-                296,
-                256
+                408,
+                248
               ],
               "fieldInstances": [],
               "__worldX": 288,
@@ -8383,31 +8383,6 @@
               ],
               "__worldX": 200,
               "__worldY": 656
-            },
-            {
-              "__identifier": "Bell",
-              "__grid": [
-                24,
-                12
-              ],
-              "__pivot": [
-                0.5,
-                1
-              ],
-              "__tags": [],
-              "__tile": null,
-              "__smartColor": "#FFFFFF",
-              "iid": "00000000-0000-4000-8000-0000000003fd",
-              "width": 24,
-              "height": 24,
-              "defUid": 11,
-              "px": [
-                384,
-                192
-              ],
-              "fieldInstances": [],
-              "__worldX": 288,
-              "__worldY": 568
             },
             {
               "__identifier": "Enemy",
@@ -21297,7 +21272,7 @@
               "__identifier": "Bell",
               "__grid": [
                 80,
-                8
+                9
               ],
               "__pivot": [
                 0.5,
@@ -21312,7 +21287,7 @@
               "defUid": 0,
               "px": [
                 1288,
-                136
+                152
               ],
               "fieldInstances": []
             },

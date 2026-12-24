@@ -2393,3 +2393,101 @@ fn r11_passive_kicker_touches_nothing_and_aim_launch_hits_bell() {
     }
     assert!(hit_bell, "KickerRight + Aim-Launch at apex must cleanly ring Bell 1 (408, 136)! final=({:.1},{:.1})", g2.world.player.px, g2.world.player.py);
 }
+
+#[test]
+fn math_check_r02_zigzag_r04_kicker_and_r11_bay3_prism() {
+    // 1) R02 zig-zag: Bell 1 (128,720) -> Aim-Launch right-up -> Bell 2 (352,656)
+    let mut g = CubeGame::new(48_000, 0);
+    g.restart(0, true);
+    g.world.fx.fade_alpha = 0;
+    g.world.fx.fade_dir = 0;
+    let r2 = g.room_by_key("belfry_shaft").unwrap();
+    g.enter_room(r2, 128.0, 720.0, None);
+    g.world.enemies.clear();
+    g.world.progress.seen_flags = u64::MAX;
+    g.world.dialogue = None;
+    g.world.fx.room_grace = 0;
+    g.world.player.on_ground = false;
+    g.set_analog_aim(0.95, -0.32);
+    let mut r2_hits = 0u8;
+    for f in 0..110 {
+        let slide_held = (10..20).contains(&f);
+        let _ = g.step_frame(InputState { buttons: btn::RIGHT }, slide_held, false);
+        r2_hits = r2_hits.max(g.world.player.bell_pitch_step);
+    }
+    eprintln!("R02 zigzag Bell1->Bell2: hits={r2_hits} final=({:.1},{:.1})", g.world.player.px, g.world.player.py);
+
+    // 2) R04 KickerRight (10,21) -> passive vs Aim-Launch -> Bell 1 (296,256)
+    let mut g4p = CubeGame::new(48_000, 0);
+    g4p.restart(0, true);
+    g4p.world.fx.fade_alpha = 0;
+    g4p.world.fx.fade_dir = 0;
+    let r4 = g4p.room_by_key("bell_rope_nave").unwrap();
+    g4p.enter_room(r4, 112.0, 352.0, None);
+    g4p.world.enemies.clear();
+    g4p.world.progress.seen_flags = u64::MAX;
+    g4p.world.dialogue = None;
+    g4p.world.fx.room_grace = 0;
+    g4p.world.player.vx = 3.45;
+    g4p.world.player.on_ground = true;
+    let mut r4_pass_hits = 0u8;
+    for _ in 0..80 {
+        let _ = g4p.step_frame(InputState { buttons: btn::RIGHT }, false, false);
+        r4_pass_hits = r4_pass_hits.max(g4p.world.player.bell_pitch_step);
+    }
+    let mut g4a = CubeGame::new(48_000, 0);
+    g4a.restart(0, true);
+    g4a.world.fx.fade_alpha = 0;
+    g4a.world.fx.fade_dir = 0;
+    g4a.enter_room(r4, 112.0, 352.0, None);
+    g4a.world.enemies.clear();
+    g4a.world.progress.seen_flags = u64::MAX;
+    g4a.world.dialogue = None;
+    g4a.world.fx.room_grace = 0;
+    g4a.world.player.vx = 3.45;
+    g4a.world.player.on_ground = true;
+    g4a.set_analog_aim(0.98, -0.18);
+    let mut r4_aim_hits = 0u8;
+    for f in 0..140 {
+        let slide_held = (30..42).contains(&f);
+        let _ = g4a.step_frame(InputState { buttons: btn::RIGHT }, slide_held, false);
+        r4_aim_hits = r4_aim_hits.max(g4a.world.player.bell_pitch_step);
+    }
+    eprintln!("R04 passive={r4_pass_hits} ({:.1},{:.1}) | aim={r4_aim_hits} ({:.1},{:.1})", g4p.world.player.px, g4p.world.player.py, g4a.world.player.px, g4a.world.player.py);
+
+    // 3) R11 Bay 3: Island 2 (992,240) -> KickerRight (65,14) -> Aim-Launch -> Bell 3 (1288,136) -> Vault (x>=1376)
+    let mut g11 = CubeGame::new(48_000, 0);
+    g11.restart(0, true);
+    g11.world.fx.fade_alpha = 0;
+    g11.world.fx.fade_dir = 0;
+    let r11 = g11.room_by_key("ember_gauntlet").unwrap();
+    g11.enter_room(r11, 992.0, 240.0, None);
+    g11.world.progress.seen_flags = u64::MAX;
+    g11.world.dialogue = None;
+    g11.world.fx.room_grace = 0;
+    g11.world.player.vx = 3.45;
+    g11.world.player.on_ground = true;
+    g11.set_analog_aim(1.0, -0.18);
+    let mut r11_hits = 0u8;
+    let mut reached_vault = false;
+    let mut b3_trace = Vec::new();
+    for f in 0..160 {
+        let slide_held = (32..46).contains(&f);
+        let _ = g11.step_frame(InputState { buttons: btn::RIGHT }, slide_held, false);
+        r11_hits = r11_hits.max(g11.world.player.bell_pitch_step);
+        if f % 8 == 0 {
+            b3_trace.push(format!("({:.0},{:.0})", g11.world.player.px, g11.world.player.py));
+        }
+        if g11.world.player.on_ground && g11.world.player.px >= 1376.0 {
+            reached_vault = true;
+            break;
+        }
+        if g11.world.player.py > 384.0 {
+            break;
+        }
+    }
+    assert!(r2_hits >= 2, "R02 zig-zag Bell 1 -> Bell 2 must chain cleanly! hits={r2_hits}");
+    assert_eq!(r4_pass_hits, 0, "R04 passive hold-Right off Kicker must miss Bell 1 (true Aim-Launch check)!");
+    assert!(r4_aim_hits >= 1, "R04 KickerRight + Aim-Launch must ring Bell 1! aim={r4_aim_hits}");
+    assert!(r11_hits >= 1 && reached_vault, "R11 Bay 3 Aim-Launch must ring Bell 3 and land on Vault! hits={r11_hits} reached={reached_vault}");
+}
