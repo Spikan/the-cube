@@ -751,6 +751,7 @@
       if (keys.has('KeyX') || keys.has('KeyJ')) m |= BTN.B;
       if (keys.has('Enter') || menuPulse > 0) { m |= BTN.START; if (menuPulse > 0) menuPulse--; }
       if (keys.has('Escape')) { m |= BTN.ESCAPE; }
+      if (keys.has('ShiftLeft') || keys.has('KeyB')) { m |= BTN.CANCEL; }
       if (keys.has('Tab') || keys.has('KeyP') || mapPulse > 0) { m |= BTN.SELECT; if (mapPulse > 0) mapPulse--; }
       if (cancelPulse > 0) { m |= BTN.CANCEL; cancelPulse--; }
       let slide = touchSlide || dashTapPulse > 0 || mouseSlideHeld || canvasAimActive || keys.has('KeyK') || keys.has('KeyX') || keys.has('KeyJ');
@@ -831,7 +832,7 @@
       if (document.visibilityState === 'visible') requestWakeLock();
     });
 
-      const WASM_URL = './cube_web.wasm?v=20261223ag';
+      const WASM_URL = './cube_web.wasm?v=20261224a';
       let res = await fetch(WASM_URL);
       let instance;
       if (WebAssembly.instantiateStreaming) {

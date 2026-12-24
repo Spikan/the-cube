@@ -123,8 +123,8 @@ impl WavMixer {
         }
     }
 
-    /// Mix all active WAV voices directly into an interleaved stereo `i16` buffer.
-    pub fn mix_into(&mut self, dst: &mut [i16]) {
+    /// Mix all active WAV voices linearly into an interleaved stereo `f32` buffer.
+    pub fn mix_into_f32(&mut self, dst: &mut [f32]) {
         if self.active.is_empty() {
             return;
         }
@@ -156,10 +156,8 @@ impl WavMixer {
                 i += 1;
             }
             let o = f * 2;
-            let mix_l = dst[o] as f32 / 32767.0 + l;
-            let mix_r = dst[o + 1] as f32 / 32767.0 + r;
-            dst[o] = (mix_l.tanh() * 32000.0).clamp(-32767.0, 32767.0) as i16;
-            dst[o + 1] = (mix_r.tanh() * 32000.0).clamp(-32767.0, 32767.0) as i16;
+            dst[o] += l;
+            dst[o + 1] += r;
         }
     }
 }

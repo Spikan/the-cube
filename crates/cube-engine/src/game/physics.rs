@@ -69,6 +69,7 @@ impl CubeGame {
         if heavy {
             let spd = SLIDE_SPD + boost;
             self.world.player.slide_timer = SLIDE_FRAMES;
+            self.world.player.parry_timer = 8;
             self.world.player.slide_cd = 10;
             self.world.player.vx = self.world.player.aim_dx * spd;
             self.world.player.vy = self.world.player.aim_dy * spd;
@@ -444,9 +445,11 @@ impl CubeGame {
     }
 
     /// Shared floor bounce calculation for live physics and aim preview.
+    /// Requires a fresh, intentional steep downward launch (`slide_timer >= 10 && vy > 4.2`)
+    /// so shallow late-droop landings on narrow islands never bounce players into pits.
     pub(super) fn compute_floor_bounce(vy: f32, slide_timer: u8) -> Option<(f32, u8)> {
-        if slide_timer > 0 && vy > 3.2 {
-            Some(((-vy * 0.74).min(-3.2), slide_timer.max(12).min(20)))
+        if slide_timer >= 10 && vy > 4.2 {
+            Some(((-vy * 0.74).min(-3.4), slide_timer.min(10)))
         } else {
             None
         }
@@ -469,14 +472,23 @@ impl CubeGame {
         mut slide_timer: u8,
         skating: bool,
     ) -> (f32, f32, u8) {
+        let was_sliding = slide_timer > 0;
         if slide_timer > 0 {
             slide_timer -= 1;
         }
-        let grav = if slide_timer > 0 {
+        // Horizontal cardinal Prism laser rail: zero gravity while zipping cleanly between 45° mirrors!
+        if slide_timer > SLIDE_FRAMES.saturating_sub(18) && vy.abs() < 0.05 && vx.abs() > 7.5 {
+            return (vx, 0.0, slide_timer);
+        }
+        let grav = if was_sliding {
             if on_ground {
                 vx *= 0.985;
             }
-            GRAVITY * 0.58
+            if slide_timer > 0 {
+                GRAVITY * 0.58
+            } else {
+                GRAVITY
+            }
         } else {
             if on_ground {
                 vx *= 0.68;
@@ -570,6 +582,7 @@ impl CubeGame {
         let mut bounced = false;
         let mut prism_bounces = 0u8;
         let mut sim_prism_cd = self.world.player.prism_cd;
+        let mut sim_wall_cd = self.world.player.wall_hit_cd;
         let mut sim_enemy_cd = 0u8;
         let cur = self.world.cur_room;
         let bumpers = &self.world.rooms[cur].bumpers;
@@ -595,6 +608,7 @@ impl CubeGame {
             let prev_y = py;
             py += vy;
             sim_prism_cd = sim_prism_cd.saturating_sub(1);
+            sim_wall_cd = sim_wall_cd.saturating_sub(1);
             sim_enemy_cd = sim_enemy_cd.saturating_sub(1);
             for cd in &mut bell_cds {
                 *cd = cd.saturating_sub(1);
@@ -682,16 +696,17 @@ impl CubeGame {
                     }
                     pts.push((px, py - 12.0, true));
                     break;
-                } else if !bounced && sim_slide_timer > 0 {
+                } else if sim_slide_timer > 0 && sim_wall_cd == 0 {
                     vx = Self::compute_wall_ricochet(push_dir, vx);
                     sim_facing_right = push_dir > 0.0;
                     sim_slide_timer = (sim_slide_timer + 6).min(SLIDE_FRAMES);
+                    sim_wall_cd = 6;
                     bounced = true;
                     if bounce_pt.is_none() {
                         bounce_pt = Some((px - push_dir * HALF_W, py - 12.0));
                     }
                 } else {
-                    break;
+                    vx = 0.0;
                 }
             }
 
@@ -876,6 +891,7 @@ impl CubeGame {
                         self.world.player.vy = bvy;
                         self.world.player.jump_launched = false;
                         self.world.player.slide_timer = bst;
+                        self.world.player.air_launches_left = self.max_air_launches();
                         self.world.player.squash = -0.35;
                         self.world.fx.shake = self.world.fx.shake.max(2);
                         self.world.fx.shockwaves.push((self.world.player.px, self.world.player.py - 2.0, 11, 0x9DEFFF));
@@ -1136,10 +1152,11 @@ impl CubeGame {
     pub(super) fn update_closed_gates(&mut self) {
         let cur = self.world.cur_room;
         let rw = self.world.rooms[cur].w as f32 * 16.0;
+        let boss_locked = self.room_boss_locked();
         let closed_doors: Vec<(DoorSide, usize)> = self.world.rooms[cur]
             .doors
             .iter()
-            .filter(|d| self.is_door_link_closed(d))
+            .filter(|d| self.is_door_link_closed(d) || boss_locked)
             .map(|d| (d.side, d.pos))
             .collect();
 

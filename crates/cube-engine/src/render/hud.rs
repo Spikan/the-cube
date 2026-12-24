@@ -262,7 +262,8 @@ impl CubeGame {
             }
         }
 
-        // Top-right corner radar driven by real LDtk world coords (centered on current room!)
+        // Top-right corner radar driven by real LDtk world coords (hidden during boss fights to frame top Bell!)
+        if !self.room_boss_locked() {
         let cur_r = &self.world.rooms[self.world.cur_room];
         let mm_x0 = SCREEN_W as i32 - 64;
         let mm_y0 = 8;
@@ -319,6 +320,7 @@ impl CubeGame {
                 }
             }
         }
+        }
 
         if self.world.fx.boss_drop_timer == 0 && self.world.dialogue.is_none() && self.world.mode == Mode::Playing {
             let room = &self.world.rooms[self.world.cur_room];
@@ -334,6 +336,7 @@ impl CubeGame {
             }
         }
 
+        if !self.world.player.aiming {
         if self.world.fx.room_toast > 0 {
             let r = &self.world.rooms[self.world.cur_room];
             draw_gothic_header(fb, 240, 14, r.name, floor_biome(r.biome).mote_color, 1, 2);
@@ -360,6 +363,7 @@ impl CubeGame {
                 draw_gothic_header(fb, 240, cy - 10, b.name, 0xF4F8FF, 2, 3);
                 draw_text_centered(fb, 240, cy + 10, b.sub, b.mote_color, 1);
             }
+        }
         }
 
         // Mixed-case Dialogue Box with Cube / Ashton / Stele formatting!

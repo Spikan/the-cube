@@ -87,6 +87,7 @@ fn room_supports_multiple_doors_on_same_wall_with_independent_gates() {
     g.world.fx.fade_dir = 0;
     g.world.fx.fade_alpha = 0;
     g.world.fx.room_grace = 0;
+    g.world.menu.pending_r00_intro = false;
 
     // Add a second Right exit high on Room 0 (row 3 -> Room 2) and keep a gated Right exit at row 11 (-> Room 1).
     g.world.rooms[0].doors[0].gate_flag = Some(0);
@@ -174,12 +175,12 @@ fn quick_tap_tackle_hold_aim_360_preview_and_grounded_mouse_upward_dash() {
     g.world.fx.fade_dir = 0;
     g.world.fx.fade_alpha = 0;
 
-    // 1. Aimed Launch is unlocked from the start: Quick-Tap (< 8f) enters hold_charge and fires on release!
+    // 1. Unified Frame-1 Aim/Launch: pressing Dash freezes on Frame 1; releasing fires 360° Launch!
     assert!(g.has_power("aim_launch"));
     let _ = g.step_frame(InputState { buttons: btn::RIGHT }, true, false);
-    assert!(!g.world.player.aiming && g.world.player.hold_charge == 1);
+    assert!(g.world.player.aiming && g.world.player.aim_ticks == 0);
     let _ = g.step_frame(InputState { buttons: btn::RIGHT }, false, false);
-    assert!(g.world.player.slide_timer > 0 && !g.world.player.is_heavy_launch && g.world.player.vx > 5.0);
+    assert!(g.world.player.slide_timer > 0 && g.world.player.is_heavy_launch && g.world.player.vx > 5.0);
 
     // 2. Hold (>= 8f): Bullet-Time Aim & pixel-exact 360° preview parity!
     g.restart(0, true);
@@ -217,8 +218,7 @@ fn quick_tap_tackle_hold_aim_360_preview_and_grounded_mouse_upward_dash() {
     let _ = g.step_frame(InputState::default(), false, false);
     assert!(!g.world.player.on_ground && g.world.player.vy < -5.0 && g.world.player.py < 236.0);
 
-    // Normal quick-tap Dash always fires horizontally in the Cube's facing direction
-    // (ignoring tilted stick / mouse aim — 360° aiming is strictly for held Aimed Launch)!
+    // Unified Frame-1 Aim/Launch: even a 1-frame tap/flick fires 360° along the active aim vector!
     g.restart(0, true);
     g.world.fx.fade_dir = 0;
     g.world.fx.fade_alpha = 0;
@@ -228,10 +228,17 @@ fn quick_tap_tackle_hold_aim_360_preview_and_grounded_mouse_upward_dash() {
     g.world.player.facing_right = false;
     g.set_analog_aim(0.8, -0.6);
     let _ = g.step_frame(InputState::default(), true, false);
+    assert!(g.world.player.aiming);
+    // Pressing Esc while aiming cancels Aim-Freeze instead of pausing!
+    let _ = g.step_frame(InputState { buttons: btn::ESCAPE }, true, false);
+    assert!(!g.world.player.aiming && g.world.mode == Mode::Playing);
+    // Re-enter and fire cleanly along (0.8, -0.6):
+    let _ = g.step_frame(InputState::default(), false, false);
+    let _ = g.step_frame(InputState::default(), true, false);
     let _ = g.step_frame(InputState::default(), false, false);
     assert!(
-        g.world.player.vx < -5.0 && g.world.player.vy >= 0.0,
-        "Grounded quick-tap Dash must fire horizontally in facing direction! vx={}, vy={}",
+        g.world.player.vx > 4.5 && g.world.player.vy < -3.0,
+        "Unified 1-frame Aim/Launch flick must fire along aim vector! vx={}, vy={}",
         g.world.player.vx, g.world.player.vy
     );
 
@@ -246,8 +253,8 @@ fn quick_tap_tackle_hold_aim_360_preview_and_grounded_mouse_upward_dash() {
     let _ = g.step_frame(InputState::default(), true, false);
     let _ = g.step_frame(InputState::default(), false, false);
     assert!(
-        g.world.player.vx > 5.0 && g.world.player.vy.abs() < 0.5,
-        "Airborne quick-tap Dash must fire horizontally in facing direction! vx={}, vy={}",
+        g.world.player.vx < -3.0 && g.world.player.vy < -4.0,
+        "Airborne 1-frame Aim/Launch flick must fire along aim vector! vx={}, vy={}",
         g.world.player.vx, g.world.player.vy
     );
 }
@@ -1274,7 +1281,7 @@ fn dash_buffers_across_cooldown_and_wavedash_works_inside_hold_window() {
     g.world.player.py = 240.0;
     g.world.player.on_ground = true;
     g.step_frame(InputState { buttons: btn::RIGHT }, true, false);
-    assert_eq!(g.world.player.hold_charge, 1);
+    assert!(g.world.player.aiming);
     g.step_frame(InputState { buttons: btn::RIGHT | btn::JUMP }, true, false);
     assert!(
         !g.world.player.on_ground && g.world.player.skating && g.world.player.vx > 4.5,
@@ -2024,9 +2031,10 @@ fn projectile_reflection_is_gated_on_mirror_shades_while_base_dash_extinguishes(
         "Late Dash frames must not parry even with MirrorShades!"
     );
 
-    // Inside the first 8 startup frames with MirrorShades, Dash reflects cleanly (4 dmg, friendly)!
+    // Inside the first 8 startup frames (`parry_timer > 0`) with MirrorShades, Dash reflects cleanly (4 dmg, friendly)!
     g.world.player.hurt_timer = 0;
     g.world.player.slide_timer = 24;
+    g.world.player.parry_timer = 8;
     g.world.projectiles.clear();
     g.world.projectiles.push(crate::types::Projectile {
         x: 262.0,
@@ -2490,7 +2498,7 @@ fn math_check_r02_zigzag_r04_kicker_and_r11_bay3_prism() {
     let mut reached_vault = false;
     let mut b3_trace = Vec::new();
     for f in 0..160 {
-        let slide_held = (32..46).contains(&f);
+        let slide_held = (35..46).contains(&f);
         let _ = g11.step_frame(InputState { buttons: btn::RIGHT }, slide_held, false);
         r11_hits = r11_hits.max(g11.world.player.bell_pitch_step);
         if f % 8 == 0 {
@@ -2622,26 +2630,26 @@ fn r01_r04_and_r05_stone_bounce_setups_compel_wall_and_ceiling_banks() {
         (live_hit, preview_hit)
     };
 
-    let (r1_straight, _) = run_room_shot("silent_narthex", 612.0, 304.0, true, -112.0, (580.0, 216.0));
-    let (r1_bank, r1_prev) = run_room_shot("silent_narthex", 612.0, 304.0, true, -66.0, (580.0, 216.0));
+    let (r1_straight, _) = run_room_shot("silent_narthex", 612.0, 304.0, true, -112.0, (604.0, 204.0));
+    let (r1_bank, r1_prev) = run_room_shot("silent_narthex", 612.0, 304.0, true, -66.0, (604.0, 204.0));
     assert!(!r1_straight, "R01 direct shot must be blocked by overhang!");
     assert!(r1_bank && r1_prev, "R01 backboard wall bank must lock preview & ring Bell 3! live={r1_bank} prev={r1_prev}");
 
     // 2) R04 Symmetric Ceiling-Bank Arch: direct shot hits center divider (cols 28..29),
     // while ceiling bank (-58 deg L->R and -122 deg R->L) rebounds off y=176 ceiling into opposite Bell!
     let (r4_dir_lr, _) = run_room_shot("bell_rope_nave", 408.0, 234.0, false, 0.0, (520.0, 234.0));
-    let (r4_cb_lr, r4_prev_lr) = run_room_shot("bell_rope_nave", 408.0, 234.0, false, -58.0, (520.0, 234.0));
-    let (r4_cb_rl, r4_prev_rl) = run_room_shot("bell_rope_nave", 520.0, 234.0, false, -122.0, (408.0, 234.0));
+    let (r4_cb_lr, r4_prev_lr) = run_room_shot("bell_rope_nave", 408.0, 234.0, false, -54.0, (520.0, 234.0));
+    let (r4_cb_rl, r4_prev_rl) = run_room_shot("bell_rope_nave", 520.0, 234.0, false, -126.0, (408.0, 234.0));
     assert!(!r4_dir_lr, "R04 direct horizontal shot must be blocked by center divider pillar!");
     assert!(r4_cb_lr && r4_prev_lr, "R04 L->R ceiling bank must lock preview & ring Bell 2! live={r4_cb_lr} prev={r4_prev_lr}");
     assert!(r4_cb_rl && r4_prev_rl, "R04 R->L ceiling bank must lock preview & ring Bell 1! live={r4_cb_rl} prev={r4_prev_rl}");
 
     // 3) R05 East 2-Beat Switchback Chimney: Step 1 left-wall bank -> Bell A (924,232),
-    // Step 2 right-wall bank -> Bell B (884,152)!
+    // Step 2 right-wall bank -> Bell B (868,152)!
     let (r5_s1_str, _) = run_room_shot("soot_cistern", 900.0, 320.0, true, -68.0, (924.0, 232.0));
     let (r5_s1_bank, r5_s1_prev) = run_room_shot("soot_cistern", 900.0, 320.0, true, -115.0, (924.0, 232.0));
-    let (r5_s2_str, _) = run_room_shot("soot_cistern", 924.0, 232.0, false, -118.0, (884.0, 152.0));
-    let (r5_s2_bank, r5_s2_prev) = run_room_shot("soot_cistern", 924.0, 232.0, false, -66.0, (884.0, 152.0));
+    let (r5_s2_str, _) = run_room_shot("soot_cistern", 924.0, 232.0, false, -118.0, (868.0, 152.0));
+    let (r5_s2_bank, r5_s2_prev) = run_room_shot("soot_cistern", 924.0, 232.0, false, -66.0, (868.0, 152.0));
     assert!(!r5_s1_str && !r5_s2_str, "R05 switchback shelves must block straight shots!");
     assert!(r5_s1_bank && r5_s1_prev, "R05 Step 1 left-wall bank must lock & ring Bell A! live={r5_s1_bank} prev={r5_s1_prev}");
     assert!(r5_s2_bank && r5_s2_prev, "R05 Step 2 right-wall bank must lock & ring Bell B! live={r5_s2_bank} prev={r5_s2_prev}");

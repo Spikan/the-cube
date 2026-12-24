@@ -511,7 +511,18 @@ impl CubeGame {
                 );
             }
             Mode::Playing => {
+                if escape_edge && self.world.player.aiming {
+                    self.world.player.aiming = false;
+                    self.world.player.aim_ticks = 0;
+                    self.world.player.hold_charge = 0;
+                    self.world.player.dash_buf = 0;
+                    self.audio.trigger(Sfx::UiCancel);
+                    return None;
+                }
                 if pause_edge || escape_edge {
+                    self.world.player.aiming = false;
+                    self.world.player.aim_ticks = 0;
+                    self.world.player.hold_charge = 0;
                     self.world.mode = Mode::PauseMenu;
                     self.world.menu.pause_cursor = 0;
                     self.audio.trigger(Sfx::UiConfirm);
@@ -519,6 +530,8 @@ impl CubeGame {
                     return Some(self.audio.step_frame_stereo_track(false, track));
                 }
                 if map_edge {
+                    self.world.player.aiming = false;
+                    self.world.player.aim_ticks = 0;
                     self.world.mode = Mode::Paused;
                     self.audio.trigger(Sfx::UiConfirm);
                     let track = self.current_music_track();

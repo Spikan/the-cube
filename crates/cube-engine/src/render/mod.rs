@@ -652,33 +652,57 @@ impl CubeGame {
                     draw_line(fb, ex - 6, cy_arr + 4, ex, cy_arr, 1, 0xFFF2A6);
                     draw_line(fb, ex + 6, cy_arr + 4, ex, cy_arr, 1, 0xFFF2A6);
                 }
+                EnemyKind::CenserWisp if e.telegraph => {
+                    radial_glow(fb, ex, ey, 14 + ((self.world.tick / 2) % 4) as i32, 0xFF9F43, 95);
+                    if (self.world.tick / 3) % 2 == 0 {
+                        for k in 0..4 {
+                            let a = std::f32::consts::FRAC_PI_4 + k as f32 * std::f32::consts::FRAC_PI_2;
+                            for step in 1..=3i32 {
+                                let dist = 10.0 + step as f32 * 9.0;
+                                let sx = (ex as f32 + a.cos() * dist) as i32;
+                                let sy = (ey as f32 + a.sin() * dist) as i32;
+                                fill_circle_alpha(fb, sx, sy, 1, if step == 1 { 0xFFF2A6 } else { 0xFF9F43 }, 215);
+                            }
+                        }
+                    }
+                }
                 EnemyKind::KilnWarden if e.boss_intent == 2 => {
                     let enrage = e.hp <= e.max_hp / 2;
+                    let period = if enrage { 152 } else { 176 };
+                    let radial_ring = enrage && (e.timer / period) % 2 == 1;
                     let ox_s = ex as f32;
                     let oy_s = (ey - 24) as f32;
-                    let px_s = (self.world.player.px as i32 + ox) as f32;
-                    let py_s = (self.world.player.py as i32 - 12 + oy) as f32;
-                    let ang = (py_s - oy_s).atan2(px_s - ox_s);
-                    let spread: &[f32] = if enrage {
-                        &[-0.30, 0.0, 0.30]
-                    } else {
-                        &[-0.22, 0.22]
-                    };
                     if (self.world.tick / 3) % 2 == 0 {
-                        for &off in spread {
-                            let a = ang + off;
-                            for step in 1..=5i32 {
-                                let dist = 16.0 + step as f32 * 14.0;
-                                let sx = (ox_s + a.cos() * dist) as i32;
-                                let sy = (oy_s + a.sin() * dist) as i32;
-                                fill_circle_alpha(
-                                    fb,
-                                    sx,
-                                    sy,
-                                    1,
-                                    if enrage { 0xFFD23F } else { 0xFF7B29 },
-                                    205,
-                                );
+                        if radial_ring {
+                            for k in 0..8 {
+                                let a = k as f32 * std::f32::consts::FRAC_PI_4;
+                                for step in 1..=5i32 {
+                                    let dist = 16.0 + step as f32 * 14.0;
+                                    let sx = (ox_s + a.cos() * dist) as i32;
+                                    let sy = (oy_s + a.sin() * dist) as i32;
+                                    fill_circle_alpha(fb, sx, sy, 1, 0xFFD23F, 205);
+                                }
+                            }
+                        } else {
+                            let px_s = (self.world.player.px as i32 + ox) as f32;
+                            let py_s = (self.world.player.py as i32 - 12 + oy) as f32;
+                            let ang = (py_s - oy_s).atan2(px_s - ox_s);
+                            let spread: &[f32] = &[-0.56, -0.28, 0.0, 0.28, 0.56];
+                            for &off in spread {
+                                let a = ang + off;
+                                for step in 1..=5i32 {
+                                    let dist = 16.0 + step as f32 * 14.0;
+                                    let sx = (ox_s + a.cos() * dist) as i32;
+                                    let sy = (oy_s + a.sin() * dist) as i32;
+                                    fill_circle_alpha(
+                                        fb,
+                                        sx,
+                                        sy,
+                                        1,
+                                        if enrage { 0xFFD23F } else { 0xFF7B29 },
+                                        205,
+                                    );
+                                }
                             }
                         }
                     }
@@ -726,18 +750,23 @@ impl CubeGame {
         }
 
         if self.world.player.aiming && self.world.mode == Mode::Playing {
-            fill_rect_alpha(fb, 0, 0, SCREEN_W as i32, SCREEN_H as i32, 0x06081A, 128);
-            // Steady pulsing bullet-time aura ring (no auto-fire timer — fire on release or cancel with Circle/B).
+            let show_dim = self.world.player.aim_ticks >= 3;
+            if show_dim {
+                fill_rect_alpha(fb, 0, 0, SCREEN_W as i32, SCREEN_H as i32, 0x06081A, 128);
+            }
+            // Steady pulsing bullet-time aura ring (no auto-fire timer — fire on release or cancel with Esc/Circle/B).
             let pulse = ((self.world.tick as f32 * 0.14).sin() * 2.0).round() as i32;
-            draw_ring(
-                fb,
-                self.world.player.px as i32 + ox,
-                self.world.player.py as i32 - 12 + oy,
-                19 + pulse,
-                1,
-                0x7CF3FF,
-                195,
-            );
+            if show_dim {
+                draw_ring(
+                    fb,
+                    self.world.player.px as i32 + ox,
+                    self.world.player.py as i32 - 12 + oy,
+                    19 + pulse,
+                    1,
+                    0x7CF3FF,
+                    195,
+                );
+            }
             for b in &room.bumpers {
                 draw_tarnished_bell(fb, b.x as i32 + ox, b.y as i32 + oy, b.r as i32, b.hit_flash, self.world.tick);
             }

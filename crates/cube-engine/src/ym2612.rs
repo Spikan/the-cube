@@ -461,7 +461,7 @@ impl Ym2612 {
         self.note_on(11, patch, hz, hz, 0.0, gate_dur, vol, pan, 0.12, 52.0, 0.22);
     }
 
-    pub fn render_stereo(&mut self, frames: usize, warm_model1: bool) -> Vec<i16> {
+    pub fn render_stereo_f32(&mut self, frames: usize, warm_model1: bool) -> Vec<f32> {
         let dt = 1.0 / (self.sample_rate.max(8000) as f32);
         // Smooth Genesis Model 1 analog low-pass (~3.8 kHz 2-pole)
         let fc = if warm_model1 { 3800.0 } else { 6200.0 };
@@ -503,12 +503,17 @@ impl Ym2612 {
             self.lp_r1 += alpha * (mr - self.lp_r1);
             self.lp_r2 += alpha * (self.lp_r1 - self.lp_r2);
 
-            let ol = (self.lp_l2 * 0.78).tanh() * 0.90;
-            let or = (self.lp_r2 * 0.78).tanh() * 0.90;
-            out.push((ol * 32767.0).clamp(-32767.0, 32767.0) as i16);
-            out.push((or * 32767.0).clamp(-32767.0, 32767.0) as i16);
+            out.push(self.lp_l2 * 0.78);
+            out.push(self.lp_r2 * 0.78);
         }
         out
+    }
+
+    pub fn render_stereo(&mut self, frames: usize, warm_model1: bool) -> Vec<i16> {
+        self.render_stereo_f32(frames, warm_model1)
+            .into_iter()
+            .map(|s| ((s.tanh() * 0.90) * 32767.0).clamp(-32767.0, 32767.0) as i16)
+            .collect()
     }
 }
 

@@ -465,15 +465,13 @@ impl ChiptuneEngine {
         }
 
         let frames = (self.sample_rate as usize) / 60;
-        let mut out = self.ym.render_stereo(frames.max(64), self.stereo_warm);
-        self.wav.mix_into(&mut out);
+        let mut mix = self.ym.render_stereo_f32(frames.max(64), self.stereo_warm);
+        self.wav.mix_into_f32(&mut mix);
         let sv = self.sfx_volume.clamp(0.0, 1.0);
-        if (sv - 1.0).abs() > 1e-3 {
-            for s in &mut out {
-                *s = (*s as f32 * sv).clamp(-32767.0, 32767.0) as i16;
-            }
-        }
-        out
+        // Single master tanh() soft-limiter prevents double-tanh distortion and WAV-end step clicks!
+        mix.into_iter()
+            .map(|s| ((s.tanh() * 0.90) * sv * 32767.0).clamp(-32767.0, 32767.0) as i16)
+            .collect()
     }
 
     #[inline]

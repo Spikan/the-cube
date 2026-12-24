@@ -2,7 +2,7 @@
 //! jump/wall-kick, Frost Spikes, and 360° bullet-time aimed launch.
 
 use crate::audio::Sfx;
-use super::{CubeGame, AIM_HOLD_THRESHOLD, GRAVITY, JUMP_VEL, MAX_FALL, SKATE_SPD, WALK_SPD};
+use super::{CubeGame, GRAVITY, JUMP_VEL, MAX_FALL, SKATE_SPD, WALK_SPD};
 
 impl CubeGame {
     #[allow(clippy::too_many_arguments)]
@@ -190,10 +190,10 @@ impl CubeGame {
         };
         if self.world.player.jump_buf > 0 && (self.world.player.coyote > 0 || active_wall != 0) {
             self.world.progress.seen_flags |= 1 << 13;
-            // Pressing Jump during the Dash tap-vs-hold window fires a wavedash instead of eating the Dash!
-            if self.world.player.hold_charge > 0 && self.world.player.coyote > 0 {
-                self.world.player.hold_charge = 0;
-                self.fire_slide(false, left_now, right_now);
+            // Pressing Jump while grounded in Bullet-Time Aim fires a wavedash!
+            if self.world.player.aiming && self.world.player.coyote > 0 {
+                self.world.player.aiming = false;
+                self.fire_slide(true, left_now, right_now);
             }
             self.world.player.aiming = false;
             self.world.player.hold_charge = 0;
@@ -316,7 +316,7 @@ impl CubeGame {
             self.audio.trigger(Sfx::UiCancel);
         }
 
-        // --- QUICK-TAP ICE TACKLE (0f pre-unlock / < 8f once unlocked) vs. HOLD AIM (>= 8f) ---
+        // --- UNIFIED FRAME-1 360° AIM / LAUNCH (no Quick Tackle split!) ---
         if slide_edge && !self.world.player.aiming && !cancel_edge {
             self.world.player.dash_buf = 8;
         }
@@ -331,10 +331,10 @@ impl CubeGame {
         if self.world.player.dash_buf > 0
             && self.world.player.slide_cd == 0
             && !self.world.player.aiming
-            && self.world.player.hold_charge == 0
             && can_start_slide
         {
             self.world.player.dash_buf = 0;
+            self.world.player.hold_charge = 0;
             let (ax, ay) = Self::resolve_aim_dir(
                 self.world.input.analog_x,
                 self.world.input.analog_y,
@@ -347,43 +347,23 @@ impl CubeGame {
             self.world.player.aim_dx = ax;
             self.world.player.aim_dy = ay;
             if self.has_power("aim_launch") {
-                self.world.player.hold_charge = 1;
-            } else {
-                // Before unlocking Aimed Launch, fire Ice Tackle immediately on press (0-frame latency)!
-                self.fire_slide(false, left_now, right_now);
-            }
-        } else if self.world.player.hold_charge > 0 && !self.world.player.aiming {
-            if slide_now {
-                let (ax, ay) = Self::resolve_aim_dir(
-                    self.world.input.analog_x,
-                    self.world.input.analog_y,
-                    left_now,
-                    right_now,
-                    up_now,
-                    down_now,
-                    self.world.player.facing_right,
-                );
-                self.world.player.aim_dx = ax;
-                self.world.player.aim_dy = ay;
-                self.world.player.hold_charge += 1;
-                if self.world.player.hold_charge >= 3 {
-                    self.world.player.shade_glint = self.world.player.shade_glint.max(2);
-                }
-                if self.world.player.hold_charge >= AIM_HOLD_THRESHOLD {
-                    self.world.player.hold_charge = 0;
-                    self.world.player.aiming = true;
-                    self.world.player.aim_ticks = 0;
-                    self.world.player.slide_timer = 0;
-                    self.world.player.is_heavy_launch = false;
-                    self.world.player.vx = 0.0;
-                    self.world.player.vy = 0.0;
-                    self.world.player.squash = -0.25;
-                    self.world.player.shade_glint = 6;
-                    self.audio.trigger(Sfx::UiMove);
+                // Frame-1 instant Bullet-Time Aim freeze (0ms panic-save)!
+                self.world.player.aiming = true;
+                self.world.player.aim_ticks = 0;
+                self.world.player.slide_timer = 0;
+                self.world.player.parry_timer = 0;
+                self.world.player.is_heavy_launch = false;
+                self.world.player.vx = 0.0;
+                self.world.player.vy = 0.0;
+                self.world.player.squash = -0.22;
+                self.world.player.shade_glint = 6;
+                if !slide_now {
+                    // 1-frame tap/flick fires the real 360° Launch immediately with no screen flash!
+                    self.world.player.aiming = false;
+                    self.fire_slide(true, left_now, right_now);
                 }
             } else {
-                self.world.player.hold_charge = 0;
-                self.fire_slide(false, left_now, right_now);
+                self.fire_slide(true, left_now, right_now);
             }
         } else if self.world.player.aiming {
             if cancel_edge {
@@ -392,6 +372,10 @@ impl CubeGame {
                 self.audio.trigger(Sfx::UiCancel);
             } else {
                 self.world.player.aim_ticks = self.world.player.aim_ticks.saturating_add(1);
+                if self.world.player.aim_ticks == 3 {
+                    // Anti-strobe: only chime when actually holding into Bullet-Time Aim!
+                    self.audio.trigger(Sfx::UiMove);
+                }
                 if slide_now {
                     let (ax, ay) = Self::resolve_aim_dir(
                         self.world.input.analog_x,

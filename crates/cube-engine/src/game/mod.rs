@@ -34,7 +34,6 @@ pub(super) const TACKLE_SPD: f32 = 5.4;
 pub(super) const TACKLE_FRAMES: u8 = 14;
 pub(super) const SLIDE_SPD: f32 = 6.4;
 pub(super) const SLIDE_FRAMES: u8 = 26;
-pub(super) const AIM_HOLD_THRESHOLD: u8 = 3;
 pub(super) const HALF_W: f32 = 10.0;
 pub(super) const CUBE_H: f32 = 24.0;
 
@@ -52,6 +51,7 @@ pub struct CubeGame {
     pub(crate) cur_room_fb: Vec<u32>,
     pub(crate) vignette_lut: Vec<u8>,
     pub(crate) transition: Option<Transition>,
+    pub(crate) custom_ldtk: Option<String>,
     #[cfg(debug_assertions)]
     pub debug_overlay: bool,
 }
@@ -73,6 +73,7 @@ impl CubeGame {
             cur_room_fb: vec![0; SCREEN_W * SCREEN_H],
             vignette_lut: bake_vignette_lut(162),
             transition: None,
+            custom_ldtk: None,
             #[cfg(debug_assertions)]
             debug_overlay: false,
         };
@@ -182,10 +183,10 @@ impl CubeGame {
         let max_cx = (r.w as f32 * TILE as f32 - WORLD_W).max(0.0);
         let max_cy = (r.h as f32 * TILE as f32 - WORLD_H).max(0.0);
         let (lead_x, lead_y) = if self.world.player.aiming {
-            // Look ahead along the Bullet-Time Aim vector so distant Bells & Prisms stay framed!
+            // Generous lookahead along the Bullet-Time Aim vector so landing islands & upper Bells stay framed!
             (
-                (self.world.player.aim_dx * 44.0).clamp(-56.0, 56.0),
-                (self.world.player.aim_dy * 26.0).clamp(-32.0, 32.0),
+                (self.world.player.aim_dx * 84.0).clamp(-92.0, 92.0),
+                (self.world.player.aim_dy * 44.0).clamp(-48.0, 48.0),
             )
         } else {
             let facing_bias = if self.world.player.facing_right { 12.0 } else { -12.0 };
@@ -196,7 +197,7 @@ impl CubeGame {
         };
         let target_x = (self.world.player.px + lead_x - WORLD_W * 0.5).clamp(0.0, max_cx);
         let target_y = (self.world.player.py + lead_y - WORLD_H * 0.56).clamp(0.0, max_cy);
-        let lerp = if self.world.player.aiming { 0.14 } else { 0.16 };
+        let lerp = if self.world.player.aiming { 0.20 } else { 0.16 };
         self.world.cam_x += (target_x - self.world.cam_x) * lerp;
         self.world.cam_y += (target_y - self.world.cam_y) * lerp;
         self.world.cam_x = self.world.cam_x.clamp(0.0, max_cx);
@@ -535,9 +536,7 @@ impl CubeGame {
         self.world.run_ticks = self.world.run_ticks.wrapping_add(1);
         if !self.world.player.aiming {
             self.world.fx.room_grace = self.world.fx.room_grace.saturating_sub(1);
-            self.world.player.enemy_hit_cd = self.world.player.enemy_hit_cd.saturating_sub(1);
             self.world.player.wall_hit_cd = self.world.player.wall_hit_cd.saturating_sub(1);
-            self.world.player.prism_cd = self.world.player.prism_cd.saturating_sub(1);
         }
         self.world.fx.room_toast = self.world.fx.room_toast.saturating_sub(1);
         self.world.player.shade_glint = self.world.player.shade_glint.saturating_sub(1);
@@ -567,6 +566,12 @@ impl CubeGame {
             return self.audio.step_frame_stereo_track(true, track);
         }
         if self.world.fx.hitstop > 0 {
+            if jump_edge {
+                self.world.player.jump_buf = 8;
+            }
+            if slide_edge && !cancel_edge {
+                self.world.player.dash_buf = 8;
+            }
             self.world.fx.hitstop -= 1;
             self.update_particles();
             let track = self.current_music_track();
@@ -604,9 +609,6 @@ impl CubeGame {
         }
 
         if !self.world.player.aiming {
-            if self.world.player.hurt_timer > 0 {
-                self.world.player.hurt_timer -= 1;
-            }
             if self.world.player.slide_cd > 0 {
                 self.world.player.slide_cd -= 1;
                 if self.world.player.slide_cd == 0 {
@@ -672,6 +674,14 @@ impl CubeGame {
         );
 
         let slow_step = !self.world.player.aiming || (self.world.tick % 4) == 0;
+        if slow_step {
+            self.world.player.enemy_hit_cd = self.world.player.enemy_hit_cd.saturating_sub(1);
+            self.world.player.prism_cd = self.world.player.prism_cd.saturating_sub(1);
+            self.world.player.parry_timer = self.world.player.parry_timer.saturating_sub(1);
+            if self.world.player.hurt_timer > 0 {
+                self.world.player.hurt_timer -= 1;
+            }
+        }
 
         self.step_horizontal_and_jump(
             left_now,
@@ -748,7 +758,22 @@ impl CubeGame {
         }
 
         if slow_step {
+            let had_alive_enemies = self.world.enemies.iter().any(|e| e.alive);
             self.update_enemies();
+            if had_alive_enemies && self.world.enemies.iter().all(|e| !e.alive) {
+                let mut cleared = Vec::new();
+                self.world.projectiles.retain(|p| {
+                    if p.friendly {
+                        true
+                    } else {
+                        cleared.push((p.x, p.y));
+                        false
+                    }
+                });
+                for (px, py) in cleared {
+                    self.spawn_burst(px, py, 0x9DEFFF, 4);
+                }
+            }
             self.update_projectiles();
         }
         if let Some(boss) = self.world.enemies.iter().find(|e| e.alive && e.kind == EnemyKind::KilnWarden) {
@@ -778,6 +803,9 @@ impl CubeGame {
 
 
     fn check_room_clear_and_boss_unlock(&mut self) {
+        if self.world.mode != Mode::Playing {
+            return;
+        }
         let cur = self.world.cur_room;
         if self.world.rooms[cur].cleared || !self.world.enemies.iter().all(|e| !e.alive) {
             return;

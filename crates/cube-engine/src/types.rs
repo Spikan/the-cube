@@ -86,7 +86,7 @@ impl InputDevice {
 
     pub fn back(self) -> &'static str {
         match self {
-            Self::KeyboardMouse => "X",
+            Self::KeyboardMouse => "Esc",
             Self::Xbox => "B",
             Self::PlayStation => "Circle",
             Self::Touch => "Back",
@@ -392,10 +392,11 @@ pub struct PlayerState {
     // --- Hold-to-Slick Glide + Quick-Tap Dash + Hold 360° Aimed Launch (Ice Cube Power) ---
     pub skating: bool,
     pub skid_timer: u8,
-    pub slide_timer: u8,       // >0 while tackling or launching (armored collision body!)
-    pub is_heavy_launch: bool, // false = quick tackle (1 dmg), true = aimed launch (2 dmg)
+    pub slide_timer: u8,       // >0 while launching (armored collision body!)
+    pub parry_timer: u8,       // >0 during first 8 frames of Dash/Launch (MirrorShades reflect window)
+    pub is_heavy_launch: bool, // true = aimed 360° launch (2 dmg)
     pub slide_cd: u8,
-    pub hold_charge: u8,       // <8f on release = instant Quick-Tap Tackle; >=8f = enters Bullet-Time Aim!
+    pub hold_charge: u8,       // unused legacy field kept for compatibility
     pub aiming: bool,
     pub aim_dx: f32,
     pub aim_dy: f32,

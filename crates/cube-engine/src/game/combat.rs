@@ -129,7 +129,7 @@ impl CubeGame {
                     life: 52,
                 });
             }
-            if combo >= 3 {
+            if combo == 3 {
                 self.world.fx.banner.push_or_replace(
                     "YOU REALLY BELLED".into(),
                     format!("BELL COMBO x{combo}! Ding dong, yeah?"),
@@ -143,7 +143,7 @@ impl CubeGame {
             let mut stunned_boss = None;
             for e in &mut self.world.enemies {
                 if e.alive && e.kind == EnemyKind::KilnWarden && e.telegraph && e.stagger == 0 {
-                    e.stagger = 96;
+                    e.stagger = 120;
                     e.timer = 0;
                     e.telegraph = false;
                     e.boss_intent = 0;
@@ -162,6 +162,8 @@ impl CubeGame {
                 });
                 self.spawn_burst(ex, ey - 20.0, 0x7CF3FF, 14);
                 self.audio.trigger(Sfx::Deflect);
+                // Reward ringing a cathedral Bell by clearing active hostile fireballs!
+                self.world.projectiles.retain(|p| p.friendly);
             }
         }
     }
@@ -451,10 +453,10 @@ impl CubeGame {
                 }
                 EnemyKind::KilnWarden => {
                     let enrage = e.hp <= e.max_hp / 2;
-                    let period = if enrage { 122 } else { 146 };
+                    let period = if enrage { 152 } else { 176 };
                     let cyc = e.timer % period;
                     let jump_at = if enrage { 44 } else { 52 };
-                    let fire_at = if enrage { 96 } else { 114 };
+                    let fire_at = if enrage { 124 } else { 138 };
                     e.facing_right = px >= e.x;
                     e.boss_intent = if (jump_at - 30..jump_at).contains(&cyc) {
                         1
@@ -771,10 +773,10 @@ impl CubeGame {
         let px = self.world.player.px;
         let py = self.world.player.py - 12.0;
         // Bullet-hell rule: no free Dash/Skate bullet extinguishing!
-        // Only MirrorShades grants a tight startup parry window on the first 8 frames of Dash.
+        // Only MirrorShades grants a tight 8-frame startup parry window (`parry_timer > 0`).
         let parry_window = !self.world.player.aiming
             && self.world.progress.stats.mirror_parry
-            && self.world.player.slide_timer >= super::SLIDE_FRAMES.saturating_sub(8);
+            && self.world.player.parry_timer > 0;
         for mut pr in std::mem::take(&mut self.world.projectiles) {
             if pr.life == 0 {
                 continue;
@@ -814,22 +816,20 @@ impl CubeGame {
                 if !hit {
                     keep.push(pr);
                 }
+            } else if parry_window && (pr.x - px).abs() < 13.0 && (pr.y - py).abs() < 13.0 {
+                pr.friendly = true;
+                pr.vx = -pr.vx * 1.75;
+                pr.vy = -pr.vy * 1.75;
+                pr.damage = 4;
+                pr.life = pr.life.max(120);
+                pr.color = 0xE2C8FF;
+                self.world.player.soul_hp = (self.world.player.soul_hp + 1).min(6);
+                self.world.player.shade_glint = 12;
+                self.audio.trigger(Sfx::Deflect);
+                self.spawn_burst(pr.x, pr.y, 0x9DEFFF, 6);
+                keep.push(pr);
             } else if (pr.x - px).abs() < 6.0 && (pr.y - py).abs() < 8.0 {
-                if parry_window {
-                    pr.friendly = true;
-                    pr.vx = -pr.vx * 1.75;
-                    pr.vy = -pr.vy * 1.75;
-                    pr.damage = 4;
-                    pr.life = pr.life.max(120);
-                    pr.color = 0xE2C8FF;
-                    self.world.player.soul_hp = (self.world.player.soul_hp + 1).min(6);
-                    self.world.player.shade_glint = 12;
-                    self.audio.trigger(Sfx::Deflect);
-                    self.spawn_burst(pr.x, pr.y, 0x9DEFFF, 6);
-                    keep.push(pr);
-                } else {
-                    hurt = true;
-                }
+                hurt = true;
             } else {
                 keep.push(pr);
             }

@@ -157,6 +157,9 @@ fn read_keyboard(win: &Window, binds: &KeyBindings) -> (u16, bool, bool) {
     if win.is_key_down(Key::Escape) {
         m |= btn::ESCAPE;
     }
+    if win.is_key_down(Key::LeftShift) || win.is_key_down(Key::B) {
+        m |= btn::CANCEL;
+    }
     if win.is_key_down(binds.map) || win.is_key_down(Key::P) {
         m |= btn::MAP;
     }
@@ -552,7 +555,13 @@ fn main() {
         }
 
         let input = InputState {
-            buttons: kb_mask | pad.buttons,
+            buttons: kb_mask
+                | pad.buttons
+                | if win.get_mouse_down(MouseButton::Middle) {
+                    btn::CANCEL
+                } else {
+                    0
+                },
         };
         let play_mouse_slide = !in_menu && mouse_slide;
         let play_mouse_spikes = !in_menu && mouse_spikes;

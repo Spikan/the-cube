@@ -14,6 +14,7 @@ impl CubeGame {
     /// Hot-reload Act I room tiles & entities from an LDtk 1.5.3 JSON string.
     pub fn load_ldtk_json(&mut self, json: &str) -> Result<usize, String> {
         let n = apply_ldtk_overrides(&mut self.world.rooms, json)?;
+        self.custom_ldtk = Some(json.to_string());
         let broken_mask = self.world.progress.broken_crystals_mask;
         for r in &mut self.world.rooms {
             for b in &mut r.barriers {
@@ -69,6 +70,10 @@ impl CubeGame {
         } else {
             Mode::Title
         });
+        if let Some(ref custom) = self.custom_ldtk {
+            let _ = apply_ldtk_overrides(&mut self.world.rooms, custom);
+        }
+        self.world.menu.pending_r00_intro = start_playing;
         self.world.menu.rebind_supported = prev_rebind;
         self.world.menu.key_bind_labels = prev_labels;
         self.world.input.input_device = prev_dev;
@@ -303,6 +308,7 @@ impl CubeGame {
                 skating: false,
                 skid_timer: 0,
                 slide_timer: 0,
+                parry_timer: 0,
                 is_heavy_launch: false,
                 slide_cd: 0,
                 hold_charge: 0,
