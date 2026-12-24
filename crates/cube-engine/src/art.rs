@@ -244,12 +244,36 @@ pub fn draw_biome_backdrop(
                                 if (link / 8) % 2 == 0 { 0x4A4461 } else { 0x221C33 },
                             );
                         }
+                        if room_id == 4 {
+                            // Landmark: grand stained-glass rose window crowning the Bell Rope Nave!
+                            draw_rose_window(fb, 240 + par, 84 + sy_off, 30, 0x151126, 0x4A5E9E, 0x9CD0FF);
+                            draw_godray(fb, 240 + par, 114 + sy_off, 30, 74, 126, 40, 0xB8D8F8, 34);
+                        }
                         if room_id == 2 {
                             for &rx in &[188, 292] {
                                 let x = rx + par_far;
                                 let sway = ((tick as f32 * 0.03 + rx as f32 * 0.02).sin() * 2.0).round() as i32;
                                 fill_rect_alpha(fb, x + sway, 0, 2, SCREEN_H as i32, 0x3A2E47, 135);
                             }
+                            // Landmark: colossal dormant cracked cathedral bell swaying behind the shaft!
+                            let bsway = ((tick as f32 * 0.014).sin() * 4.0).round() as i32;
+                            let bx = 240 + par_far + bsway;
+                            let by = 112 + sy_off;
+                            radial_glow(fb, bx, by, 72, 0x4A5F99, 28);
+                            // Crown hanger + heavy arched bronze silhouette
+                            fill_rect_alpha(fb, bx - 10, by - 44, 20, 10, 0x1E1A2E, 235);
+                            fill_circle(fb, bx, by - 16, 26, 0x181526);
+                            fill_rect_alpha(fb, bx - 30, by - 18, 60, 28, 0x181526, 240);
+                            fill_rect_alpha(fb, bx - 38, by + 8, 76, 12, 0x181526, 245);
+                            fill_rect_alpha(fb, bx - 42, by + 18, 84, 6, 0x26213B, 240);
+                            // Rim highlight & dormant crack across the bell skirt
+                            fill_rect_alpha(fb, bx - 36, by + 8, 3, 12, 0x5E72A8, 130);
+                            fill_rect_alpha(fb, bx - 22, by - 22, 2, 26, 0x5E72A8, 95);
+                            fill_rect_alpha(fb, bx + 10, by - 6, 2, 10, 0x0B0812, 235);
+                            fill_rect_alpha(fb, bx + 12, by + 2, 2, 10, 0x0B0812, 235);
+                            fill_rect_alpha(fb, bx + 14, by + 10, 2, 10, 0x0B0812, 235);
+                            // Heavy clapper hanging quiet underneath
+                            fill_circle(fb, bx + bsway / 2, by + 28, 7, 0x120E1D);
                         }
                         draw_banner(fb, 60 + par_far, 36 + sy_off, 78, 0x4A2236, 0xA88856, tick, room_id as u32 + 1);
                         draw_banner(fb, 420 + par_far, 36 + sy_off, 78, 0x4A2236, 0xA88856, tick, room_id as u32 + 5);
@@ -306,6 +330,15 @@ pub fn draw_biome_backdrop(
             for m in 0..5i32 {
                 let mx = ((m * 112 + (tick as i32 / 4)) % (SCREEN_W as i32 + 120)) - 60;
                 fill_ellipse_alpha(fb, mx, 234 + sy_off, 68, 12, 0x2A3647, 68);
+            }
+            if room_id == 5 {
+                // Warming furnace-approach ash motes drifting up from the Kiln below
+                for e in 0..14u32 {
+                    let ex = ((e * 83 + 11 + (tick / 4)) % SCREEN_W as u32) as i32;
+                    let ey = SCREEN_H as i32 - 8 - (((tick / 2 + e * 43) % (SCREEN_H as u32 - 16)) as i32);
+                    let sway = ((tick as f32 * 0.03 + e as f32 * 1.1).sin() * 3.0).round() as i32;
+                    put_px(fb, ex + sway, ey, if e % 4 == 0 { 0xFF9F5A } else { 0x6E5D70 });
+                }
             }
             if room_id == 8 {
                 // Subtle horizontal aqueduct tie-beams scrolling with vertical climb in R08!
@@ -371,8 +404,15 @@ pub fn draw_biome_backdrop(
                     fill_rect(fb, kx - span, py, span * 2, 3, 0x0E0609);
                 }
             }
-            // Subtle dim ember bed at bottom of grate
+            // Subtle dim ember bed at bottom of grate + sparse rising soot embers
             fill_rect_alpha(fb, kx - 48, 224 + sy_off, 96, 8, 0x6E241C, 65 + pulse);
+            for e in 0..10u32 {
+                let ex = kx - 42 + ((e * 19 + (tick / 5)) % 84) as i32;
+                let ey = 222 + sy_off - (((tick / 2 + e * 29) % 120) as i32);
+                if (0..SCREEN_H as i32).contains(&ey) {
+                    put_px(fb, ex, ey, if e % 3 == 0 { 0xFF8C42 } else { 0x8F3A2C });
+                }
+            }
             // Flanking heavy hanging furnace chains anchored from ceiling down to iron brackets
             for &cx_off in &[-82, 82] {
                 let cx = kx + cx_off;
@@ -400,6 +440,27 @@ pub fn draw_biome_backdrop(
             fill_rect_alpha(fb, sx + 26, 124 + sy_off, 22, 150, 0x111326, 225);
             fill_triangle(fb, sx + 24, 124 + sy_off, sx + 50, 124 + sy_off, sx + 37, 94 + sy_off, 0x111326);
             fill_rect(fb, sx + 35, 138 + sy_off, 4, 9, 0xE6A140);
+            // Slow-turning Clockwork Keep brass gear silhouettes teasing Zone 2!
+            let draw_bg_gear = |fb: &mut [u32], gx: i32, gy: i32, r: i32, teeth: i32, phase: f32, col: u32| {
+                draw_ring(fb, gx, gy, r, 2, col, 175);
+                draw_ring(fb, gx, gy, (r / 2).max(3), 1, col, 150);
+                for t in 0..teeth {
+                    let a = phase + t as f32 * std::f32::consts::TAU / teeth as f32;
+                    let tx = gx + (a.cos() * (r + 3) as f32).round() as i32;
+                    let ty = gy + (a.sin() * (r + 3) as f32).round() as i32;
+                    fill_rect_alpha(fb, tx - 1, ty - 1, 3, 3, col, 175);
+                }
+            };
+            let gphase = tick as f32 * 0.008;
+            draw_bg_gear(fb, sx - 36, 108 + sy_off, 14, 10, gphase, 0x7A5E36);
+            draw_bg_gear(fb, sx - 16, 124 + sy_off, 9, 8, -gphase * 1.25, 0x624B2C);
+            // Gentle high-altitude drifting snow crystals above the cloud line
+            for s in 0..18u32 {
+                let fx = ((s * 67 + 13) % SCREEN_W as u32) as i32;
+                let fy = ((tick / 3 + s * 31) % (SCREEN_H as u32 - 36)) as i32;
+                let sway = ((tick as f32 * 0.025 + s as f32 * 1.3).sin() * 4.0).round() as i32;
+                put_px(fb, fx + sway, fy, if s % 3 == 0 { 0xFFFFFF } else { 0xB8E8FF });
+            }
             for c in 0..6i32 {
                 let cx = ((c * 96 + (tick as i32 / 3)) % (SCREEN_W as i32 + 120)) - 60;
                 fill_ellipse_alpha(fb, cx, 218 + sy_off, 74, 16, 0x323A66, 82);
