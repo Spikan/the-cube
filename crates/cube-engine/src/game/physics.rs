@@ -437,15 +437,22 @@ impl CubeGame {
         mut slide_timer: u8,
         skating: bool,
     ) -> (f32, f32, u8) {
-        if on_ground {
-            vx *= 0.985;
+        if slide_timer > 0 {
+            slide_timer -= 1;
         }
         let grav = if slide_timer > 0 {
-            slide_timer -= 1;
+            if on_ground {
+                vx *= 0.985;
+            }
             GRAVITY * 0.58
         } else {
-            if !on_ground {
-                vx *= if skating { 0.988 } else { 0.94 };
+            if on_ground {
+                vx *= 0.68;
+                if vx.abs() < 0.25 {
+                    vx = 0.0;
+                }
+            } else {
+                vx *= if skating { 0.988 } else { 0.92 };
             }
             if vy > 1.2 {
                 GRAVITY * 1.14
@@ -530,10 +537,12 @@ impl CubeGame {
         }
         let mut bounced = false;
         let mut prism_bounces = 0u8;
-        let mut sim_prism_cd = 0u8;
+        let mut sim_prism_cd = self.world.player.prism_cd;
         let mut sim_enemy_cd = 0u8;
         let cur = self.world.cur_room;
         let bumpers = &self.world.rooms[cur].bumpers;
+        let mut bell_cds: Vec<u8> = bumpers.iter().map(|b| b.hit_flash).collect();
+        let mut sim_facing_right = self.world.player.facing_right;
         let barriers = &self.world.rooms[cur].barriers;
         let mut sim_slide_timer = SLIDE_FRAMES;
         let mut sim_skating = self.world.player.skating;
@@ -544,12 +553,20 @@ impl CubeGame {
             vx = nvx;
             vy = nvy;
             sim_slide_timer = nst;
+            if vx > 0.1 {
+                sim_facing_right = true;
+            } else if vx < -0.1 {
+                sim_facing_right = false;
+            }
 
             px += vx;
             let prev_y = py;
             py += vy;
             sim_prism_cd = sim_prism_cd.saturating_sub(1);
             sim_enemy_cd = sim_enemy_cd.saturating_sub(1);
+            for cd in &mut bell_cds {
+                *cd = cd.saturating_sub(1);
+            }
 
             // Match live physics order using shared `find_prism_hit` & `find_ice_kicker` helpers!
             let prism_hit = if sim_prism_cd == 0 && prism_bounces < 2 && sim_slide_timer > 0 {
@@ -586,7 +603,7 @@ impl CubeGame {
                     py = (k_ty as f32 * 16.0).min(py);
                     on_ground = false;
                     sim_skating = true;
-                    sim_slide_timer = 15;
+                    sim_slide_timer = 16;
                     sim_prism_cd = 8;
                     bounced = true;
                     bounce_pt = Some((px, py - 6.0));
@@ -655,9 +672,9 @@ impl CubeGame {
                         }
                         break;
                     } else if t == RoomTile::Spike {
-                        if self.world.player.spikes_out
-                            && self.world.player.spike_face == crate::types::SpikeFace::Down
-                        {
+                        let spike_pogo = self.world.player.spikes_out
+                            && self.world.player.spike_face == crate::types::SpikeFace::Down;
+                        if sim_slide_timer > 0 || spike_pogo {
                             py = bot as f32 * 16.0;
                             vy = -6.2;
                             if !bounced {
@@ -696,13 +713,20 @@ impl CubeGame {
             }
 
             let cy = py - 12.0;
-            if let Some(b) = bumpers
+            if let Some((bi, b)) = bumpers
                 .iter()
-                .find(|b| (px - b.x).hypot(cy - b.y) < b.r + 11.0)
+                .enumerate()
+                .find(|(bi, b)| bell_cds[*bi] == 0 && (px - b.x).hypot(cy - b.y) < b.r + 11.0)
             {
-                let (nvx, nvy) = Self::compute_bell_bounce(vx, vy, self.world.player.facing_right);
+                bell_cds[bi] = 12;
+                let (nvx, nvy) = Self::compute_bell_bounce(vx, vy, sim_facing_right);
                 vx = nvx;
                 vy = nvy;
+                if vx > 0.1 {
+                    sim_facing_right = true;
+                } else if vx < -0.1 {
+                    sim_facing_right = false;
+                }
                 sim_slide_timer = 10;
                 bounced = true;
                 bounce_pt = Some((b.x, b.y));

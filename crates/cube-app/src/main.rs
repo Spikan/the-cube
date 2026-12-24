@@ -23,24 +23,47 @@ const SAVE_FILE: &str = "the_cube_save.txt";
 
 /// Interleaved stereo `i16` ring source fed by `cube-engine`'s WAV + YM2612 mixer into `rodio`
 /// so BGM and SFX share a single OS audio output stream.
+/// Drains even stereo sample pairs in chunks to avoid per-sample locking and L/R channel swaps.
 struct StereoQueueSource {
     buffer: Arc<Mutex<VecDeque<i16>>>,
+    local: VecDeque<i16>,
     sample_rate: u32,
-    prev: f32,
+    next_is_right: bool,
+    prev_l: f32,
+    prev_r: f32,
 }
 
 impl Iterator for StereoQueueSource {
     type Item = f32;
 
     fn next(&mut self) -> Option<Self::Item> {
-        if let Ok(mut q) = self.buffer.try_lock() {
-            if let Some(s) = q.pop_front() {
-                self.prev = s as f32 / 32768.0;
-                return Some(self.prev);
+        if self.local.is_empty() {
+            if let Ok(mut q) = self.buffer.try_lock() {
+                let avail_pairs = (q.len() / 2).min(512);
+                for _ in 0..avail_pairs * 2 {
+                    if let Some(s) = q.pop_front() {
+                        self.local.push_back(s);
+                    }
+                }
             }
         }
-        self.prev *= 0.992;
-        Some(self.prev)
+        let is_right = self.next_is_right;
+        self.next_is_right = !is_right;
+        if let Some(s) = self.local.pop_front() {
+            let v = s as f32 / 32768.0;
+            if is_right {
+                self.prev_r = v;
+            } else {
+                self.prev_l = v;
+            }
+            Some(v)
+        } else if is_right {
+            self.prev_r *= 0.992;
+            Some(self.prev_r)
+        } else {
+            self.prev_l *= 0.992;
+            Some(self.prev_l)
+        }
     }
 }
 
@@ -74,8 +97,11 @@ impl AudioOutput {
         if let Some(h) = handle {
             let src = StereoQueueSource {
                 buffer: Arc::clone(&buffer),
+                local: VecDeque::with_capacity(1024),
                 sample_rate,
-                prev: 0.0,
+                next_is_right: false,
+                prev_l: 0.0,
+                prev_r: 0.0,
             };
             if let Err(e) = h.play_raw(src) {
                 eprintln!("Audio warning: failed to attach SFX mixer to rodio stream ({e}).");
