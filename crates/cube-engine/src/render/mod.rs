@@ -1016,13 +1016,13 @@ impl CubeGame {
             let r = (24 - life as i32).max(4) + 2;
             draw_ring(fb, swx as i32 + ox, swy as i32 + oy, r, 2, col, (life as u32 * 18).min(210));
         }
-        // Fading crisp frost skid marks left by fast slides, slopes & floor banks!
+        // Fading crisp two-tone frost skid tracks (read cleanly on BOTH white snow & dark stone!)
         for fm in &self.world.fx.frost_marks {
-            let alpha = ((fm.life as u32 * 210) / fm.max_life.max(1) as u32).min(210);
+            let alpha = ((fm.life as u32 * 225) / fm.max_life.max(1) as u32).min(225);
             let fx = fm.x.round() as i32 + ox;
             let fy = fm.y.round() as i32 + oy - 1;
             fill_rect_alpha(fb, fx, fy, fm.w, 1, 0xE8FCFF, alpha);
-            fill_rect_alpha(fb, fx, fy + 1, fm.w, 1, 0x7CF3FF, alpha / 2);
+            fill_rect_alpha(fb, fx, fy + 1, fm.w, 1, 0x3EA6CC, (alpha * 4) / 5);
         }
         for d in &self.world.fx.dmg_pops {
             draw_text_centered(fb, d.x as i32 + ox, d.y as i32 + oy, &d.text, d.color, 1);

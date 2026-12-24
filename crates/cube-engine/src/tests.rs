@@ -2854,3 +2854,51 @@ fn render_fast_dash_graze_demo_frames() {
         file.write_all(&raw).unwrap();
     }
 }
+
+#[test]
+#[ignore]
+fn render_juice_showcase_dark_stone() {
+    use std::io::Write;
+    let out_dir = std::path::PathBuf::from(
+        r"C:\Users\thech\.gemini\antigravity\brain\3848f417-7ad8-4639-bdb0-bf2f4fe7c13c\scratch\dark_juice_frames",
+    );
+    let _ = std::fs::create_dir_all(&out_dir);
+    let mut g = CubeGame::new(48_000, 0);
+    g.enter_debug_sandbox();
+    let r01 = g.room_by_key("silent_narthex").unwrap();
+    g.enter_room(r01, 120.0, 352.0, None);
+    g.world.fx.room_toast = 0;
+    g.world.fx.biome_card = None;
+    g.world.enemies.clear();
+    g.world.player.on_ground = true;
+    g.world.player.facing_right = true;
+    let mut fb = vec![0u32; 480 * 270];
+    let mut raw = Vec::with_capacity(480 * 270 * 3);
+
+    for f in 0..95u32 {
+        // Phase 1 (0..42): Run right on dark stone -> crisp two-tone frost skid tracks.
+        // Phase 2 (20..): Ember hovers high near upper forehead -> warm orange rim + clean graze carve + vapor wisps (zero hurt-blink!).
+        // Phase 3 (42): Launch right up the ramp -> gust streaks + Bell combo while still vaporizing.
+        if f == 20 {
+            g.debug_spawn_projectile(g.world.player.px + 36.0, 326.0, -0.45, 0.0, 0xFF7B29, 6);
+        }
+        let buttons = if f < 42 { btn::RIGHT } else { 0 };
+        let slide = f == 42;
+        let _ = g.step_frame(InputState { buttons }, slide, false);
+        assert_eq!(
+            g.world.player.hurt_timer, 0,
+            "showcase frame {f} triggered hurt-blink instead of clean graze"
+        );
+        g.render_room_to(&mut fb);
+        raw.clear();
+        for &px in &fb {
+            raw.push(((px >> 16) & 0xFF) as u8);
+            raw.push(((px >> 8) & 0xFF) as u8);
+            raw.push((px & 0xFF) as u8);
+        }
+        let path = out_dir.join(format!("f_{f:04}.ppm"));
+        let mut file = std::fs::File::create(path).unwrap();
+        file.write_all(b"P6\n480 270\n255\n").unwrap();
+        file.write_all(&raw).unwrap();
+    }
+}
