@@ -1979,7 +1979,7 @@ fn projectile_reflection_is_gated_on_mirror_shades_while_base_dash_extinguishes(
     g.world.fx.fade_dir = 0;
     g.world.player.px = 260.0;
     g.world.player.py = 240.0;
-    g.world.player.slide_timer = 10;
+    g.world.player.slide_timer = 24;
     let hp0 = g.world.player.hp;
     g.world.projectiles.push(crate::types::Projectile {
         x: 262.0,
@@ -1993,15 +1993,41 @@ fn projectile_reflection_is_gated_on_mirror_shades_while_base_dash_extinguishes(
         life: 60,
     });
     let _ = g.step_frame(InputState::default(), false, false);
-    assert_eq!(g.world.player.hp, hp0, "Dashing through an ember must not hurt Cube!");
-    assert!(
-        g.world.projectiles.is_empty(),
-        "Without MirrorShades, dashing through an ember must extinguish it instead of reflecting!"
+    assert_eq!(
+        g.world.player.hp,
+        hp0 - 1,
+        "Without MirrorShades, base Dash must no longer extinguish embers!"
     );
 
-    // With MirrorShades equipped, dashing through an ember reflects it back cleanly (4 dmg, friendly)!
+    // With MirrorShades equipped, late Dash frames do NOT parry — only the first 8 startup frames do!
     g.grant_item(ItemId::MirrorShades);
+    g.world.player.hurt_timer = 0;
+    g.world.player.soul_hp = 0;
+    g.world.player.hp = hp0;
     g.world.player.slide_timer = 10;
+    g.world.projectiles.clear();
+    g.world.projectiles.push(crate::types::Projectile {
+        x: 262.0,
+        y: 228.0,
+        vx: -2.0,
+        vy: 0.0,
+        color: 0xFF7B29,
+        friendly: false,
+        damage: 1,
+        size: 4,
+        life: 60,
+    });
+    let _ = g.step_frame(InputState::default(), false, false);
+    assert_eq!(
+        g.world.player.hp,
+        hp0 - 1,
+        "Late Dash frames must not parry even with MirrorShades!"
+    );
+
+    // Inside the first 8 startup frames with MirrorShades, Dash reflects cleanly (4 dmg, friendly)!
+    g.world.player.hurt_timer = 0;
+    g.world.player.slide_timer = 24;
+    g.world.projectiles.clear();
     g.world.projectiles.push(crate::types::Projectile {
         x: 262.0,
         y: 228.0,

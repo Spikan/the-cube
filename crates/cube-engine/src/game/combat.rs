@@ -380,6 +380,25 @@ impl CubeGame {
                         e.x = (e.x + (e.timer as f32 * 0.04).cos() * 0.35)
                             .clamp(28.0, room_w - 28.0);
                     }
+                    // Slow, geometric 4-way diagonal ember cross for bullet-time weaving!
+                    let cyc = e.timer % 136;
+                    e.telegraph = (86..114).contains(&cyc);
+                    if cyc == 114 && d < 260.0 {
+                        for k in 0..4 {
+                            let a = std::f32::consts::FRAC_PI_4 + k as f32 * std::f32::consts::FRAC_PI_2;
+                            shots.push(Projectile {
+                                x: e.x,
+                                y: e.y,
+                                vx: a.cos() * 1.35,
+                                vy: a.sin() * 1.35,
+                                damage: 1,
+                                size: 5,
+                                color: 0xFF9F43,
+                                friendly: false,
+                                life: 175,
+                            });
+                        }
+                    }
                 }
                 EnemyKind::ShieldAcolyte => {
                     if e.timer % 52 == 0 {
@@ -481,24 +500,41 @@ impl CubeGame {
                         e.vx = (if px < e.x { -1.0 } else { 1.0 })
                             * if enrage { 2.2 } else { 1.75 };
                     } else if cyc == fire_at {
-                        let ang = ((py - 12.0) - (e.y - 24.0)).atan2(px - e.x);
-                        let spread: &[f32] = if enrage {
-                            &[-0.30, 0.0, 0.30]
+                        let radial_ring = enrage && (e.timer / period) % 2 == 1;
+                        if radial_ring {
+                            // Phase 2 alternating 8-way ember bloom!
+                            for k in 0..8 {
+                                let a = k as f32 * std::f32::consts::FRAC_PI_4;
+                                shots.push(Projectile {
+                                    x: e.x,
+                                    y: e.y - 24.0,
+                                    vx: a.cos() * 1.75,
+                                    vy: a.sin() * 1.75,
+                                    damage: 1,
+                                    size: 6,
+                                    color: 0xFFD23F,
+                                    friendly: false,
+                                    life: 210,
+                                });
+                            }
                         } else {
-                            &[-0.22, 0.22]
-                        };
-                        for &off in spread {
-                            shots.push(Projectile {
-                                x: e.x,
-                                y: e.y - 24.0,
-                                vx: (ang + off).cos() * 2.1,
-                                vy: (ang + off).sin() * 2.1,
-                                damage: 1,
-                                size: 7,
-                                color: 0xFF7B29,
-                                friendly: false,
-                                life: 190,
-                            });
+                            // Readable geometric 5-way fan to thread during Aim-Freeze!
+                            let ang = ((py - 12.0) - (e.y - 24.0)).atan2(px - e.x);
+                            let spd = if enrage { 2.15 } else { 1.9 };
+                            let spread: &[f32] = &[-0.56, -0.28, 0.0, 0.28, 0.56];
+                            for &off in spread {
+                                shots.push(Projectile {
+                                    x: e.x,
+                                    y: e.y - 24.0,
+                                    vx: (ang + off).cos() * spd,
+                                    vy: (ang + off).sin() * spd,
+                                    damage: 1,
+                                    size: 6,
+                                    color: 0xFF7B29,
+                                    friendly: false,
+                                    life: 200,
+                                });
+                            }
                         }
                     }
                 }
@@ -734,11 +770,11 @@ impl CubeGame {
         let mut hits = Vec::new();
         let px = self.world.player.px;
         let py = self.world.player.py - 12.0;
-        // Invincible & offensive while dashing (`slide_timer > 0`) OR skating/sliding fast off slopes/kickers (never while aiming!).
-        let sliding = !self.world.player.aiming
-            && (self.world.player.slide_timer > 0
-                || (self.world.player.skating && self.world.player.vx.abs() >= 3.6));
-        let mirror = self.world.progress.stats.mirror_parry;
+        // Bullet-hell rule: no free Dash/Skate bullet extinguishing!
+        // Only MirrorShades grants a tight startup parry window on the first 8 frames of Dash.
+        let parry_window = !self.world.player.aiming
+            && self.world.progress.stats.mirror_parry
+            && self.world.player.slide_timer >= super::SLIDE_FRAMES.saturating_sub(8);
         for mut pr in std::mem::take(&mut self.world.projectiles) {
             if pr.life == 0 {
                 continue;
@@ -778,25 +814,19 @@ impl CubeGame {
                 if !hit {
                     keep.push(pr);
                 }
-            } else if (pr.x - px).abs() < HALF_W + 4.0 && (pr.y - py).abs() < 14.0 {
-                if sliding {
-                    if mirror {
-                        pr.friendly = true;
-                        pr.vx = -pr.vx * 1.75;
-                        pr.vy = -pr.vy * 1.75;
-                        pr.damage = 4;
-                        pr.life = pr.life.max(120);
-                        pr.color = 0xE2C8FF;
-                        self.world.player.soul_hp = (self.world.player.soul_hp + 1).min(6);
-                        self.world.player.shade_glint = 12;
-                        self.audio.trigger(Sfx::Deflect);
-                        self.spawn_burst(pr.x, pr.y, 0x9DEFFF, 6);
-                        keep.push(pr);
-                    } else {
-                        // Without MirrorShades, dashing through embers cleanly dodges/extinguishes them.
-                        self.spawn_burst(pr.x, pr.y, 0xD8F8FF, 5);
-                        self.audio.trigger(Sfx::Skate);
-                    }
+            } else if (pr.x - px).abs() < 6.0 && (pr.y - py).abs() < 8.0 {
+                if parry_window {
+                    pr.friendly = true;
+                    pr.vx = -pr.vx * 1.75;
+                    pr.vy = -pr.vy * 1.75;
+                    pr.damage = 4;
+                    pr.life = pr.life.max(120);
+                    pr.color = 0xE2C8FF;
+                    self.world.player.soul_hp = (self.world.player.soul_hp + 1).min(6);
+                    self.world.player.shade_glint = 12;
+                    self.audio.trigger(Sfx::Deflect);
+                    self.spawn_burst(pr.x, pr.y, 0x9DEFFF, 6);
+                    keep.push(pr);
                 } else {
                     hurt = true;
                 }
