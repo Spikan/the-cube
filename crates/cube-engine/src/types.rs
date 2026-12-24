@@ -233,6 +233,7 @@ pub struct Dialogue {
     pub page_idx: usize,
     pub char_idx: usize,
     pub char_tick: u8,
+    pub vanish_ashton_on_close: bool,
 }
 
 impl Dialogue {

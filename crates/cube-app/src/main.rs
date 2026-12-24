@@ -425,6 +425,8 @@ fn main() {
             fullscreen = !fullscreen;
             win = create_window(fullscreen);
             prev_mouse = None;
+            prev_m_left = false;
+            prev_m_right = false;
             continue;
         }
         if win.is_key_pressed(Key::M, KeyRepeat::No) {

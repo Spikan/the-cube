@@ -107,7 +107,6 @@ impl CubeGame {
                 if truly_open {
                     radial_glow(fb, x + 8, y + 32, 24, accent_c, 34);
                     fill_rect(fb, x + 6, y + 2, 12, 62, 0x07040C);
-                    fill_rect(fb, x + 4, y + 2, 2, 62, 0x07040C);
                     fill_rect(fb, x + 4, y + 2, 2, 62, accent_c);
                     draw_text_shadow(fb, x - 6, y + 26, ">", glow_c, 1);
                 } else if gated_closed {
@@ -775,7 +774,7 @@ impl CubeGame {
                 let trail_len = (spd * 1.4).min(11.0);
                 let step = self.world.player.bell_pitch_step;
                 let (core_col, edge_col) = if step >= 4 {
-                    (0xFFFFFF, 0xFFF8D6)
+                    (0xFFF8D6, 0xFFB042)
                 } else if step >= 2 {
                     (0xFFF2A6, 0xFFD23F)
                 } else {
@@ -843,7 +842,7 @@ impl CubeGame {
                 );
             }
             // Diegetic recharging frost bar under The Cube while Dash is on cooldown (`slide_cd > 0`).
-            if self.world.player.slide_cd > 0 {
+            if self.world.mode == Mode::Playing && self.world.player.slide_cd > 0 {
                 let cd = self.world.player.slide_cd.min(24) as i32;
                 let bw = 20;
                 let filled = ((24 - cd) * bw) / 24;

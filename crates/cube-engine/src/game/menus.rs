@@ -229,20 +229,17 @@ impl CubeGame {
                     dlg.char_idx = 0;
                     self.audio.trigger(Sfx::UiConfirm);
                 } else {
-                    let was_ashton = self
+                    let vanish_ashton = self
                         .world
                         .dialogue
                         .as_ref()
-                        .map(|d| {
-                            d.speaker == Speaker::Ashton
-                                || d.page_speakers.contains(&Speaker::Ashton)
-                        })
+                        .map(|d| d.vanish_ashton_on_close)
                         .unwrap_or(false);
                     self.world.dialogue = None;
                     // Dramatic exit: after Ashton's R00 & R06 cameos, he vanishes in ash & red-scarf embers!
                     let cur = self.world.cur_room;
                     let rkey = self.world.rooms[cur].key;
-                    if was_ashton && (rkey == "frost_causeway" || rkey == "kiln_threshold") {
+                    if vanish_ashton && (rkey == "frost_causeway" || rkey == "kiln_threshold") {
                         if let Some((ax, ay)) = self.world.rooms[cur].ashton.take() {
                             self.world.fx.shockwaves.push((ax, ay - 14.0, 14, 0xFF5A6E));
                             self.spawn_burst(ax, ay - 14.0, 0x6E6478, 16);
@@ -709,7 +706,12 @@ impl CubeGame {
         } else if menu_ok {
             match self.world.menu.settings_cursor {
                 0 => {
-                    let cur_i = ((self.audio.music_volume * 10.0).round() as i32).clamp(0, 10);
+                    let eff = if self.audio.music_enabled {
+                        self.audio.music_volume
+                    } else {
+                        0.0
+                    };
+                    let cur_i = ((eff * 10.0).round() as i32).clamp(0, 10);
                     let next_i = ((cur_i + 1) % 11) as u8;
                     self.audio.music_volume = next_i as f32 / 10.0;
                     self.audio.music_enabled = next_i > 0;

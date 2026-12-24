@@ -207,7 +207,10 @@ impl CubeGame {
             }
         }
         for (bid, bx, by) in shattered {
-            self.world.progress.broken_crystals_mask |= 1u32 << bid;
+            if let Some(m) = 1u32.checked_shl(bid as u32) {
+                self.world.progress.broken_crystals_mask |= m;
+            }
+            self.meta.mark_barrier_broken(bid);
             self.world.fx.hitstop = 5;
             self.world.fx.shake = 7;
             self.world.fx.shockwaves.push((bx, by, 18, 0xA8F8FF));
@@ -277,7 +280,11 @@ impl CubeGame {
             .levers
             .iter()
             .find(|lv| {
-                (self.world.progress.gates_open & (1u8 << lv.flag_id)) == 0
+                let is_open = 1u8
+                    .checked_shl(lv.flag_id as u32)
+                    .map(|m| (self.world.progress.gates_open & m) != 0)
+                    .unwrap_or(true);
+                !is_open
                     && (px - lv.x).abs() < HALF_W + 12.0
                     && (py - lv.y).abs() < 28.0
             })
@@ -907,6 +914,7 @@ impl CubeGame {
         self.world.player.hold_charge = 0;
         self.world.player.aiming = false;
         self.world.player.skating = false;
+        self.world.player.bell_pitch_step = 0;
         self.world.fx.shake = 6;
         if self.world.player.soul_hp > 0 {
             self.world.player.soul_hp -= 1;

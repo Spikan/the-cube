@@ -294,6 +294,9 @@ impl CubeGame {
                 if let Some(lines) = self.dialogue_bank.scripted_events.get("r00_ashton_intro").cloned() {
                     let borrowed: Vec<(Speaker, &str)> = lines.iter().map(|(s, t)| (*s, t.as_str())).collect();
                     self.start_scripted_dialogue(borrowed);
+                    if let Some(d) = self.world.dialogue.as_mut() {
+                        d.vanish_ashton_on_close = true;
+                    }
                 }
                 true
             }
@@ -326,6 +329,7 @@ impl CubeGame {
             page_idx: 0,
             char_idx: 0,
             char_tick: 0,
+            vanish_ashton_on_close: false,
         });
     }
 
@@ -340,6 +344,7 @@ impl CubeGame {
             page_idx: 0,
             char_idx: 0,
             char_tick: 0,
+            vanish_ashton_on_close: false,
         });
     }
 
@@ -484,6 +489,9 @@ impl CubeGame {
                     let borrowed: Vec<(Speaker, &str)> =
                         sc.lines.iter().map(|(s, t)| (*s, t.as_str())).collect();
                     self.start_scripted_dialogue(borrowed);
+                    if let Some(d) = self.world.dialogue.as_mut() {
+                        d.vanish_ashton_on_close = true;
+                    }
                 } else {
                     self.start_scripted_dialogue(vec![
                         (Speaker::Cube, "Still hanging out, Ashton? The Cube can wait for the finale, uh yeah."),
@@ -536,10 +544,13 @@ impl CubeGame {
     }
 
     pub(super) fn pull_gate_lever(&mut self, flag_id: u8) {
-        if (self.world.progress.gates_open & (1u8 << flag_id)) != 0 {
+        let Some(mask) = 1u8.checked_shl(flag_id as u32) else {
+            return;
+        };
+        if (self.world.progress.gates_open & mask) != 0 {
             return;
         }
-        self.world.progress.gates_open |= 1u8 << flag_id;
+        self.world.progress.gates_open |= mask;
         self.world.fx.shake = 7;
         self.world.fx.hitstop = 4;
         self.world

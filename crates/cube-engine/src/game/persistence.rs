@@ -17,7 +17,9 @@ impl CubeGame {
         let broken_mask = self.world.progress.broken_crystals_mask;
         for r in &mut self.world.rooms {
             for b in &mut r.barriers {
-                if b.id < 32 && (broken_mask & (1u32 << b.id)) != 0 {
+                if self.meta.is_barrier_broken(b.id)
+                    || 1u32.checked_shl(b.id as u32).map(|m| (broken_mask & m) != 0).unwrap_or(false)
+                {
                     b.broken = true;
                 }
             }
@@ -90,7 +92,15 @@ impl CubeGame {
         let mut w = Self::init_world(Mode::Playing);
         w.progress.shrine_room = (self.meta.shrine_room as usize).min(w.rooms.len().saturating_sub(1));
         w.progress.shop_bought = self.meta.shop_bought;
-        w.progress.gates_open = self.meta.gates_open;
+        let mut gates = self.meta.gates_open;
+        for bit in 0..8u8 {
+            if self.meta.is_gate_open(bit) {
+                if let Some(m) = 1u8.checked_shl(bit as u32) {
+                    gates |= m;
+                }
+            }
+        }
+        w.progress.gates_open = gates;
         w.progress.broken_crystals_mask = self.meta.broken_crystals_mask;
         w.progress.spikes_unlocked = self.meta.spikes_unlocked;
         w.progress.powers.clear();
@@ -120,12 +130,18 @@ impl CubeGame {
             for b in &mut r.barriers {
                 if self.meta.is_barrier_broken(b.id) {
                     b.broken = true;
+                    if let Some(m) = 1u32.checked_shl(b.id as u32) {
+                        w.progress.broken_crystals_mask |= m;
+                    }
                 }
             }
             for p in &mut r.pedestals {
                 if let Some(sb) = p.shop_bit {
                     if self.meta.is_shop_bought(sb) {
                         p.taken = true;
+                        if let Some(m) = 1u8.checked_shl(sb as u32) {
+                            w.progress.shop_bought |= m;
+                        }
                     }
                 } else if p.price == 0 && self.meta.is_room_taken(r.key, i) {
                     p.taken = true;
@@ -134,6 +150,9 @@ impl CubeGame {
             if let Some(bid) = r.boss_id {
                 if self.meta.is_boss_defeated(bid) {
                     r.cleared = true;
+                    if let Some(m) = 1u8.checked_shl(bid as u32) {
+                        w.progress.bosses_defeated |= m;
+                    }
                 }
             }
         }

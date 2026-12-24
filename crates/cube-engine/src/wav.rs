@@ -156,8 +156,10 @@ impl WavMixer {
                 i += 1;
             }
             let o = f * 2;
-            dst[o] = (dst[o] as i32 + (l * 32767.0) as i32).clamp(-32767, 32767) as i16;
-            dst[o + 1] = (dst[o + 1] as i32 + (r * 32767.0) as i32).clamp(-32767, 32767) as i16;
+            let mix_l = dst[o] as f32 / 32767.0 + l;
+            let mix_r = dst[o + 1] as f32 / 32767.0 + r;
+            dst[o] = (mix_l.tanh() * 32000.0).clamp(-32767.0, 32767.0) as i16;
+            dst[o + 1] = (mix_r.tanh() * 32000.0).clamp(-32767.0, 32767.0) as i16;
         }
     }
 }

@@ -146,7 +146,11 @@ impl CubeGame {
 
     pub(crate) fn is_door_link_closed(&self, door: &crate::world::DoorLink) -> bool {
         door.gate_flag
-            .map(|flag_id| (self.world.progress.gates_open & (1u8 << flag_id)) == 0)
+            .map(|flag_id| {
+                1u8.checked_shl(flag_id as u32)
+                    .map(|m| (self.world.progress.gates_open & m) == 0)
+                    .unwrap_or(false)
+            })
             .unwrap_or(false)
     }
 
@@ -227,6 +231,7 @@ impl CubeGame {
         self.world.player.prism_cd = 0;
         self.world.player.hold_charge = 0;
         self.world.player.aiming = false;
+        self.world.player.bell_pitch_step = 0;
         self.world.player.air_launches_left = self.max_air_launches();
         {
             let r = &self.world.rooms[room_idx];
@@ -528,12 +533,14 @@ impl CubeGame {
         // --- Playing Tick ---
         self.world.tick = self.world.tick.wrapping_add(1);
         self.world.run_ticks = self.world.run_ticks.wrapping_add(1);
-        self.world.fx.room_grace = self.world.fx.room_grace.saturating_sub(1);
+        if !self.world.player.aiming {
+            self.world.fx.room_grace = self.world.fx.room_grace.saturating_sub(1);
+            self.world.player.enemy_hit_cd = self.world.player.enemy_hit_cd.saturating_sub(1);
+            self.world.player.wall_hit_cd = self.world.player.wall_hit_cd.saturating_sub(1);
+            self.world.player.prism_cd = self.world.player.prism_cd.saturating_sub(1);
+        }
         self.world.fx.room_toast = self.world.fx.room_toast.saturating_sub(1);
         self.world.player.shade_glint = self.world.player.shade_glint.saturating_sub(1);
-        self.world.player.enemy_hit_cd = self.world.player.enemy_hit_cd.saturating_sub(1);
-        self.world.player.wall_hit_cd = self.world.player.wall_hit_cd.saturating_sub(1);
-        self.world.player.prism_cd = self.world.player.prism_cd.saturating_sub(1);
         self.world.player.dash_buf = self.world.player.dash_buf.saturating_sub(1);
         self.world.player.skid_timer = self.world.player.skid_timer.saturating_sub(1);
         self.world.player.squash *= 0.80;
@@ -590,18 +597,21 @@ impl CubeGame {
                     125,
                 );
             }
+            self.update_particles();
             return self
                 .audio
                 .step_frame_stereo_track(true, crate::audio::MusicTrack::KilnWarden);
         }
 
-        if self.world.player.hurt_timer > 0 {
-            self.world.player.hurt_timer -= 1;
-        }
-        if self.world.player.slide_cd > 0 {
-            self.world.player.slide_cd -= 1;
-            if self.world.player.slide_cd == 0 {
-                self.world.player.shade_glint = self.world.player.shade_glint.max(6);
+        if !self.world.player.aiming {
+            if self.world.player.hurt_timer > 0 {
+                self.world.player.hurt_timer -= 1;
+            }
+            if self.world.player.slide_cd > 0 {
+                self.world.player.slide_cd -= 1;
+                if self.world.player.slide_cd == 0 {
+                    self.world.player.shade_glint = self.world.player.shade_glint.max(6);
+                }
             }
         }
         if self.world.player.on_ground {
@@ -821,6 +831,13 @@ impl CubeGame {
         self.world.player.dash_buf = 0;
         self.world.player.jump_launched = false;
         self.world.player.prism_cd = 0;
+        self.world.player.slide_cd = 0;
+        self.world.player.enemy_hit_cd = 0;
+        self.world.player.wall_hit_cd = 0;
+        self.world.player.is_heavy_launch = false;
+        self.world.player.visual_angle = 0.0;
+        self.world.player.squash = 0.0;
+        self.world.player.bell_pitch_step = 0;
         self.world.player.on_ground = true;
         self.world.player.air_launches_left = self.max_air_launches();
         self.world.player.hurt_timer = 60;

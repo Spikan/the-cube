@@ -35,8 +35,7 @@
         "Enemy picture of a hot ash inbound? Um, yeah, that's melting all the good snow.",
         "Whoa, a whole ruined church for Prank'd? Ashton must have sold his boat, uh yeah.",
         "Okay Ashton, come on out! The Cube knows you're hiding behind a bush, yeah?"
-      ],
-      "ashton_line": "I'm not behind a bush. Please just stop reading the rocks and go home."
+      ]
     },
     {
       "room_key": "belfry_shaft",
@@ -46,8 +45,7 @@
         "Super smooth walls going straight up? The Cube slid right back down, uh yeah.",
         "Needs pointy ice spikes to climb that. Like a tactical ladder, yeah?",
         "Um, something cold is glowing behind that left door. Good vibes, yeah."
-      ],
-      "ashton_line": "Wait—'pointy ice'? Do NOT start growing spikes in here."
+      ]
     },
     {
       "room_key": "cryo_sanctuary",
@@ -65,8 +63,7 @@
       "cube_lines": [
         "Warning: hostile really big toaster inbound? Shades are getting all foggy, yeah.",
         "Um, Ashton, come out before The Cube gets toasted! Pretty big prank, uh yeah."
-      ],
-      "ashton_line": "He's not a toaster, Cube. And I swear I'm not even in that room."
+      ]
     },
     {
       "room_key": "high_spire_overlook",

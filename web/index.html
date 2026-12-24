@@ -755,7 +755,7 @@
       if (cancelPulse > 0) { m |= BTN.CANCEL; cancelPulse--; }
       let slide = touchSlide || dashTapPulse > 0 || mouseSlideHeld || canvasAimActive || keys.has('KeyK') || keys.has('KeyX') || keys.has('KeyJ');
       if (dashTapPulse > 0) dashTapPulse--;
-      let prism = touchPrism || mousePrismHeld || keys.has('KeyC') || keys.has('KeyQ') || keys.has('KeyE');
+      let prism = touchPrism || mousePrismHeld || keys.has('KeyC') || keys.has('KeyQ') || keys.has('KeyE') || keys.has('KeyL');
       let aimX = 0, aimY = 0;
 
       if (touchMask !== 0 || touchSlide || touchPrism || canvasAimActive) {
