@@ -8233,7 +8233,7 @@
             {
               "__identifier": "Bell",
               "__grid": [
-                13,
+                18,
                 16
               ],
               "__pivot": [
@@ -8248,7 +8248,7 @@
               "height": 24,
               "defUid": 11,
               "px": [
-                216,
+                296,
                 256
               ],
               "fieldInstances": [],
@@ -8898,6 +8898,52 @@
                   "realEditorValues": []
                 }
               ]
+            },
+            {
+              "__identifier": "Coin",
+              "__grid": [
+                14,
+                15
+              ],
+              "__pivot": [
+                0.5,
+                0.5
+              ],
+              "__tags": [],
+              "__tile": null,
+              "__smartColor": "#FFFFFF",
+              "iid": "r04c_Coin_236_252",
+              "width": 16,
+              "height": 16,
+              "defUid": 0,
+              "px": [
+                236,
+                252
+              ],
+              "fieldInstances": []
+            },
+            {
+              "__identifier": "Coin",
+              "__grid": [
+                16,
+                15
+              ],
+              "__pivot": [
+                0.5,
+                0.5
+              ],
+              "__tags": [],
+              "__tile": null,
+              "__smartColor": "#FFFFFF",
+              "iid": "r04c_Coin_268_254",
+              "width": 16,
+              "height": 16,
+              "defUid": 0,
+              "px": [
+                268,
+                254
+              ],
+              "fieldInstances": []
             }
           ]
         },
@@ -20854,7 +20900,7 @@
               "__tags": [],
               "__tile": null,
               "__smartColor": "#FFFFFF",
-              "iid": "r11c_Door_96_8",
+              "iid": "r11e_Door_96_8",
               "width": 16,
               "height": 16,
               "defUid": 0,
@@ -20913,7 +20959,7 @@
               "__tags": [],
               "__tile": null,
               "__smartColor": "#FFFFFF",
-              "iid": "r11c_Door_8_208",
+              "iid": "r11e_Door_8_208",
               "width": 16,
               "height": 16,
               "defUid": 0,
@@ -20972,7 +21018,7 @@
               "__tags": [],
               "__tile": null,
               "__smartColor": "#FFFFFF",
-              "iid": "r11c_PitRespawn_112_240",
+              "iid": "r11e_PitRespawn_112_240",
               "width": 16,
               "height": 16,
               "defUid": 0,
@@ -20995,7 +21041,7 @@
               "__tags": [],
               "__tile": null,
               "__smartColor": "#FFFFFF",
-              "iid": "r11c_Pedestal_1392_224",
+              "iid": "r11e_Pedestal_1392_224",
               "width": 16,
               "height": 16,
               "defUid": 0,
@@ -21034,7 +21080,7 @@
               "__tags": [],
               "__tile": null,
               "__smartColor": "#FFFFFF",
-              "iid": "r11c_Torch_64_208",
+              "iid": "r11e_Torch_64_208",
               "width": 16,
               "height": 16,
               "defUid": 0,
@@ -21047,7 +21093,7 @@
             {
               "__identifier": "Torch",
               "__grid": [
-                35,
+                36,
                 13
               ],
               "__pivot": [
@@ -21057,12 +21103,12 @@
               "__tags": [],
               "__tile": null,
               "__smartColor": "#FFFFFF",
-              "iid": "r11c_Torch_560_208",
+              "iid": "r11e_Torch_576_208",
               "width": 16,
               "height": 16,
               "defUid": 0,
               "px": [
-                560,
+                576,
                 208
               ],
               "fieldInstances": []
@@ -21070,7 +21116,7 @@
             {
               "__identifier": "Torch",
               "__grid": [
-                61,
+                63,
                 13
               ],
               "__pivot": [
@@ -21080,35 +21126,12 @@
               "__tags": [],
               "__tile": null,
               "__smartColor": "#FFFFFF",
-              "iid": "r11c_Torch_984_208",
+              "iid": "r11e_Torch_1008_208",
               "width": 16,
               "height": 16,
               "defUid": 0,
               "px": [
-                984,
-                208
-              ],
-              "fieldInstances": []
-            },
-            {
-              "__identifier": "Torch",
-              "__grid": [
-                65,
-                13
-              ],
-              "__pivot": [
-                0.5,
-                0.5
-              ],
-              "__tags": [],
-              "__tile": null,
-              "__smartColor": "#FFFFFF",
-              "iid": "r11c_Torch_1048_208",
-              "width": 16,
-              "height": 16,
-              "defUid": 0,
-              "px": [
-                1048,
+                1008,
                 208
               ],
               "fieldInstances": []
@@ -21126,7 +21149,7 @@
               "__tags": [],
               "__tile": null,
               "__smartColor": "#FFFFFF",
-              "iid": "r11c_Torch_1456_208",
+              "iid": "r11e_Torch_1456_208",
               "width": 16,
               "height": 16,
               "defUid": 0,
@@ -21149,7 +21172,7 @@
               "__tags": [],
               "__tile": null,
               "__smartColor": "#FFFFFF",
-              "iid": "r11c_Bell_408_136",
+              "iid": "r11e_Bell_408_136",
               "width": 16,
               "height": 16,
               "defUid": 0,
@@ -21172,7 +21195,7 @@
               "__tags": [],
               "__tile": null,
               "__smartColor": "#FFFFFF",
-              "iid": "r11c_Bell_840_136",
+              "iid": "r11e_Bell_840_136",
               "width": 16,
               "height": 16,
               "defUid": 0,
@@ -21185,7 +21208,7 @@
             {
               "__identifier": "Bell",
               "__grid": [
-                81,
+                80,
                 8
               ],
               "__pivot": [
@@ -21195,12 +21218,12 @@
               "__tags": [],
               "__tile": null,
               "__smartColor": "#FFFFFF",
-              "iid": "r11c_Bell_1304_136",
+              "iid": "r11e_Bell_1288_136",
               "width": 16,
               "height": 16,
               "defUid": 0,
               "px": [
-                1304,
+                1288,
                 136
               ],
               "fieldInstances": []
@@ -21218,7 +21241,7 @@
               "__tags": [],
               "__tile": null,
               "__smartColor": "#FFFFFF",
-              "iid": "r11c_Coin_268_132",
+              "iid": "r11e_Coin_268_132",
               "width": 16,
               "height": 16,
               "defUid": 0,
@@ -21241,7 +21264,7 @@
               "__tags": [],
               "__tile": null,
               "__smartColor": "#FFFFFF",
-              "iid": "r11c_Coin_316_134",
+              "iid": "r11e_Coin_316_134",
               "width": 16,
               "height": 16,
               "defUid": 0,
@@ -21264,7 +21287,7 @@
               "__tags": [],
               "__tile": null,
               "__smartColor": "#FFFFFF",
-              "iid": "r11c_Coin_362_135",
+              "iid": "r11e_Coin_362_135",
               "width": 16,
               "height": 16,
               "defUid": 0,
@@ -21287,7 +21310,7 @@
               "__tags": [],
               "__tile": null,
               "__smartColor": "#FFFFFF",
-              "iid": "r11c_Coin_700_132",
+              "iid": "r11e_Coin_700_132",
               "width": 16,
               "height": 16,
               "defUid": 0,
@@ -21310,7 +21333,7 @@
               "__tags": [],
               "__tile": null,
               "__smartColor": "#FFFFFF",
-              "iid": "r11c_Coin_748_134",
+              "iid": "r11e_Coin_748_134",
               "width": 16,
               "height": 16,
               "defUid": 0,
@@ -21333,7 +21356,7 @@
               "__tags": [],
               "__tile": null,
               "__smartColor": "#FFFFFF",
-              "iid": "r11c_Coin_794_135",
+              "iid": "r11e_Coin_794_135",
               "width": 16,
               "height": 16,
               "defUid": 0,
@@ -21346,7 +21369,7 @@
             {
               "__identifier": "Coin",
               "__grid": [
-                72,
+                71,
                 8
               ],
               "__pivot": [
@@ -21356,12 +21379,12 @@
               "__tags": [],
               "__tile": null,
               "__smartColor": "#FFFFFF",
-              "iid": "r11c_Coin_1164_132",
+              "iid": "r11e_Coin_1148_132",
               "width": 16,
               "height": 16,
               "defUid": 0,
               "px": [
-                1164,
+                1148,
                 132
               ],
               "fieldInstances": []
@@ -21369,7 +21392,7 @@
             {
               "__identifier": "Coin",
               "__grid": [
-                75,
+                74,
                 8
               ],
               "__pivot": [
@@ -21379,12 +21402,12 @@
               "__tags": [],
               "__tile": null,
               "__smartColor": "#FFFFFF",
-              "iid": "r11c_Coin_1212_134",
+              "iid": "r11e_Coin_1196_134",
               "width": 16,
               "height": 16,
               "defUid": 0,
               "px": [
-                1212,
+                1196,
                 134
               ],
               "fieldInstances": []
@@ -21392,7 +21415,7 @@
             {
               "__identifier": "Coin",
               "__grid": [
-                78,
+                77,
                 8
               ],
               "__pivot": [
@@ -21402,13 +21425,36 @@
               "__tags": [],
               "__tile": null,
               "__smartColor": "#FFFFFF",
-              "iid": "r11c_Coin_1258_135",
+              "iid": "r11e_Coin_1242_135",
               "width": 16,
               "height": 16,
               "defUid": 0,
               "px": [
-                1258,
+                1242,
                 135
+              ],
+              "fieldInstances": []
+            },
+            {
+              "__identifier": "Coin",
+              "__grid": [
+                83,
+                10
+              ],
+              "__pivot": [
+                0.5,
+                0.5
+              ],
+              "__tags": [],
+              "__tile": null,
+              "__smartColor": "#FFFFFF",
+              "iid": "r11e_Coin_1336_168",
+              "width": 16,
+              "height": 16,
+              "defUid": 0,
+              "px": [
+                1336,
+                168
               ],
               "fieldInstances": []
             }
@@ -22097,9 +22143,9 @@
             0,
             0,
             0,
-            0,
-            0,
-            0,
+            1,
+            1,
+            1,
             0,
             0,
             0,
@@ -22193,9 +22239,9 @@
             0,
             0,
             0,
-            0,
-            0,
-            0,
+            1,
+            1,
+            1,
             0,
             0,
             0,
@@ -22289,8 +22335,8 @@
             0,
             0,
             0,
-            0,
-            0,
+            5,
+            5,
             0,
             0,
             0,
@@ -22847,7 +22893,6 @@
             0,
             0,
             0,
-            0,
             6,
             0,
             0,
@@ -22868,6 +22913,7 @@
             0,
             0,
             0,
+            0,
             1,
             1,
             1,
@@ -22911,7 +22957,7 @@
             0,
             0,
             0,
-            1,
+            0,
             1,
             1,
             1,
@@ -22938,8 +22984,7 @@
             0,
             0,
             0,
-            1,
-            1,
+            0,
             1,
             1,
             1,
@@ -22964,6 +23009,7 @@
             0,
             0,
             0,
+            0,
             1,
             1,
             1,
@@ -23007,7 +23053,7 @@
             0,
             0,
             0,
-            1,
+            0,
             1,
             1,
             1,
@@ -23034,13 +23080,13 @@
             0,
             0,
             0,
-            1,
-            1,
+            0,
             1,
             1,
             1,
             1,
             1,
+            0,
             0,
             0,
             0,
@@ -23103,7 +23149,7 @@
             0,
             0,
             0,
-            1,
+            0,
             1,
             1,
             1,
@@ -23130,8 +23176,7 @@
             0,
             0,
             0,
-            1,
-            1,
+            0,
             1,
             1,
             1,
@@ -23156,6 +23201,7 @@
             0,
             0,
             0,
+            0,
             1,
             1,
             1,
@@ -23199,7 +23245,7 @@
             0,
             0,
             0,
-            1,
+            0,
             1,
             1,
             1,
@@ -23226,13 +23272,13 @@
             0,
             0,
             0,
-            1,
-            1,
+            0,
             1,
             1,
             1,
             1,
             1,
+            0,
             0,
             0,
             0,
@@ -23295,7 +23341,7 @@
             0,
             0,
             0,
-            1,
+            0,
             1,
             1,
             1,
@@ -23322,8 +23368,7 @@
             0,
             0,
             0,
-            1,
-            1,
+            0,
             1,
             1,
             1,
@@ -23348,6 +23393,7 @@
             0,
             0,
             0,
+            0,
             1,
             1,
             1,
@@ -23391,7 +23437,7 @@
             0,
             0,
             0,
-            1,
+            0,
             1,
             1,
             1,
@@ -23418,13 +23464,13 @@
             0,
             0,
             0,
-            1,
-            1,
+            0,
             1,
             1,
             1,
             1,
             1,
+            0,
             0,
             0,
             0,
@@ -23487,7 +23533,7 @@
             0,
             0,
             0,
-            1,
+            0,
             1,
             1,
             1,
@@ -23514,8 +23560,7 @@
             0,
             0,
             0,
-            1,
-            1,
+            0,
             1,
             1,
             1,
@@ -23540,6 +23585,7 @@
             0,
             0,
             0,
+            0,
             1,
             1,
             1,
@@ -23583,7 +23629,7 @@
             0,
             0,
             0,
-            1,
+            0,
             1,
             1,
             1,
@@ -23610,8 +23656,7 @@
             0,
             0,
             0,
-            1,
-            1,
+            0,
             1,
             1,
             1,
@@ -23636,6 +23681,7 @@
             0,
             0,
             0,
+            0,
             1,
             1,
             1,
@@ -23679,7 +23725,7 @@
             0,
             0,
             0,
-            1,
+            0,
             1,
             1,
             1,
@@ -23706,13 +23752,13 @@
             0,
             0,
             0,
-            1,
-            1,
+            0,
             1,
             1,
             1,
             1,
             1,
+            0,
             0,
             0,
             0,
