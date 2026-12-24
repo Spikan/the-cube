@@ -401,7 +401,12 @@ impl CubeGame {
 
     #[inline]
     pub fn music_volume(&self) -> f32 {
-        self.audio.music_volume.clamp(0.0, 1.0)
+        let base = self.audio.music_volume.clamp(0.0, 1.0);
+        if self.world.player.aiming && self.world.mode == Mode::Playing {
+            base * 0.48
+        } else {
+            base
+        }
     }
 
     #[inline]

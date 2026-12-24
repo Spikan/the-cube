@@ -713,17 +713,15 @@ impl CubeGame {
 
         if self.world.player.aiming && self.world.mode == Mode::Playing {
             fill_rect_alpha(fb, 0, 0, SCREEN_W as i32, SCREEN_H as i32, 0x06081A, 128);
-            // Shrinking bullet-time stamina ring telegraphing the 96-frame (1.6s) auto-fire window
-            let rem = 96i32.saturating_sub(self.world.player.aim_ticks as i32);
-            let ring_r = 15 + (rem * 16) / 96;
-            let ring_col = if rem <= 24 { 0xFF7B47 } else { 0x7CF3FF };
+            // Steady pulsing bullet-time aura ring (no auto-fire timer — fire on release or cancel with Circle/B).
+            let pulse = ((self.world.tick as f32 * 0.14).sin() * 2.0).round() as i32;
             draw_ring(
                 fb,
                 self.world.player.px as i32 + ox,
                 self.world.player.py as i32 - 12 + oy,
-                ring_r,
+                19 + pulse,
                 1,
-                ring_col,
+                0x7CF3FF,
                 195,
             );
             for b in &room.bumpers {
