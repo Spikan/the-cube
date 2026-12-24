@@ -280,7 +280,7 @@ impl CubeGame {
                     self.world.fx.shake = 6;
                 }
                 let skip = (jump_edge || slide_edge || pause_edge || escape_edge || m_confirm) && t > 18;
-                if skip || t >= 1320 {
+                if skip || t >= 1356 {
                     self.world.mode = Mode::Title;
                     self.world.fx.fade_alpha = 200;
                     self.world.fx.fade_dir = -1;

@@ -424,7 +424,7 @@
       let wantPlay = false;
       // Dedicated loop start points (in seconds) so `title_intro.mp3` loops back to the Title
       // theme at 0:22.0 instead of replaying the 22s intro cutscene!
-      const LOOP_START_BY_FILE = { './music/title_intro.mp3': 22.0 };
+      const LOOP_START_BY_FILE = { './music/title_intro.mp3': 22.6 };
       el.addEventListener('ended', () => {
         const start = MUSIC_FILES[curId] ? (LOOP_START_BY_FILE[MUSIC_FILES[curId]] || 0) : 0;
         try { el.currentTime = start; } catch (_) {}
@@ -969,7 +969,7 @@
           // Only jump to 22.0s when the player skipped early; if the intro played through naturally,
           // let the audio flow seamlessly across the 0:22.0 beat into the Title Screen with no cut!
           if (window.__cubeBgm.getTime() < 18.0) {
-            window.__cubeBgm.setTime(22.0);
+            window.__cubeBgm.setTime(22.6);
           }
         }
         wasInIntro = inIntro;

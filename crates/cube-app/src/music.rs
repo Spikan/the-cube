@@ -11,7 +11,7 @@ use rodio::{Decoder, OutputStream, OutputStreamHandle, Sink, Source};
 
 fn loop_start_secs(track: MusicTrack) -> f32 {
     match track {
-        MusicTrack::TitleIntro => 22.0,
+        MusicTrack::TitleIntro => 22.6,
         _ => 0.0,
     }
 }

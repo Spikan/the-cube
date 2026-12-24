@@ -291,7 +291,7 @@ impl CubeGame {
             self.world.fx.boss_drop_timer = 0;
         }
 
-        let enter_bark = if self.world.fx.biome_card.is_none() && room.id != 0 && room.ashton.is_none() {
+        let enter_bark = if room.id != 0 && room.ashton.is_none() {
             match room.key {
                 "silent_narthex" => Some(("enter:silent_narthex", 17u8)),
                 "belfry_shaft" => Some(("enter:belfry_shaft", 18u8)),
