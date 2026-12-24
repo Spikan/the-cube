@@ -3617,31 +3617,6 @@
               "fieldInstances": [],
               "__worldX": 288,
               "__worldY": 568
-            },
-            {
-              "__identifier": "Bell",
-              "__grid": [
-                45,
-                16
-              ],
-              "__pivot": [
-                0.5,
-                1
-              ],
-              "__tags": [],
-              "__tile": null,
-              "__smartColor": "#FFFFFF",
-              "iid": "93ea994e-24ef-4adf-9de1-96f719a1d3c5",
-              "width": 24,
-              "height": 24,
-              "defUid": 11,
-              "px": [
-                724,
-                268
-              ],
-              "fieldInstances": [],
-              "__worldX": 288,
-              "__worldY": 568
             }
           ]
         },
