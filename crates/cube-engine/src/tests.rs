@@ -2667,11 +2667,11 @@ fn bullet_graze_carves_melting_ice_and_refraction_lens_extends_preview() {
     g.world.player.px = 260.0;
     g.world.player.py = 240.0;
     let hp0 = g.world.player.hp;
-    // Grazing shot passes through outer ice (dx = +9, outside ±6 vitals, inside ±12.5 shell).
+    // Grazing shot travels horizontally across forehead ice (y=219, 9px above center y=228, outside ±8 vitals!).
     g.world.projectiles.push(crate::types::Projectile {
-        x: 269.0,
-        y: 228.0,
-        vx: 0.0,
+        x: 274.0,
+        y: 219.0,
+        vx: -2.2,
         vy: 0.0,
         color: 0xFF7B29,
         friendly: false,
@@ -2680,13 +2680,20 @@ fn bullet_graze_carves_melting_ice_and_refraction_lens_extends_preview() {
         life: 60,
         grazed: false,
     });
-    let _ = g.step_frame(InputState::default(), false, false);
-    assert_eq!(g.world.player.hp, hp0, "Outer-ice graze must not hurt vitals!");
-    assert_eq!(g.world.player.melt_carves.len(), 1, "Graze must carve a MeltCarve notch!");
-    assert!(g.world.projectiles[0].grazed, "Bullet must be marked grazed so it only triggers once!");
-    assert_eq!(g.world.player.bell_pitch_step, 1, "Graze must bump Flow State chain!");
+    let mut max_chain = 0u8;
+    for _ in 0..14 {
+        let _ = g.step_frame(InputState::default(), false, false);
+        max_chain = max_chain.max(g.world.player.bell_pitch_step);
+    }
+    assert_eq!(g.world.player.hp, hp0, "Outer-ice graze tunnel must not hurt vitals!");
+    assert!(
+        g.world.player.melt_carves.len() >= 3,
+        "Passing bullet must carve a continuous multi-notch tunnel! got={}",
+        g.world.player.melt_carves.len()
+    );
+    assert!(g.world.projectiles[0].grazed, "Bullet must be marked grazed so it only scores once!");
+    assert_eq!(max_chain, 1, "Graze must bump Flow State chain only once!");
     let r0 = g.world.player.melt_carves[0].r;
-    // Render while carved to verify zero panics/bounds issues, then advance until refrozen.
     let mut fb = vec![0u32; 480 * 270];
     g.render_room_to(&mut fb);
     for _ in 0..10 {
@@ -2696,10 +2703,10 @@ fn bullet_graze_carves_melting_ice_and_refraction_lens_extends_preview() {
         g.world.player.melt_carves[0].r < r0,
         "MeltCarve radius must shrink as ice refreezes!"
     );
-    for _ in 0..40 {
+    for _ in 0..50 {
         let _ = g.step_frame(InputState::default(), false, false);
     }
-    assert!(g.world.player.melt_carves.is_empty(), "Ice must fully reform after 44 frames!");
+    assert!(g.world.player.melt_carves.is_empty(), "Tunnel must fully reform after refreeze!");
 
     // RefractionLens extends aim preview horizon (36f -> 52f) and toggles stats.refraction_lens.
     g.world.player.px = 160.0;
@@ -2749,7 +2756,7 @@ fn render_bullet_graze_demo_frames() {
         if f == 10 {
             g.world.projectiles.push(crate::types::Projectile {
                 x: 286.0,
-                y: 221.0,
+                y: 218.5,
                 vx: -2.2,
                 vy: 0.0,
                 color: 0xFF7B29,

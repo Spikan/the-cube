@@ -996,6 +996,71 @@ impl CubeGame {
     pub fn debug_toggle_overlay(&mut self) {
         self.debug_overlay = !self.debug_overlay;
     }
+
+    /// Lightweight code-only test/debug sandbox helper for agents (never pollutes `levels/world.ldtk`).
+    #[cfg(any(test, debug_assertions))]
+    pub fn enter_debug_sandbox(&mut self) {
+        self.restart(0, true);
+        self.world.fx.fade_alpha = 0;
+        self.world.fx.fade_dir = 0;
+        self.world.fx.biome_card = None;
+        self.world.fx.room_toast = 0;
+        self.world.dialogue = None;
+        self.world.menu.pending_r00_intro = false;
+        self.world.progress.seen_flags = u64::MAX;
+        self.world.enemies.clear();
+        self.world.projectiles.clear();
+        self.world.player.px = 240.0;
+        self.world.player.py = 240.0;
+        self.world.player.vx = 0.0;
+        self.world.player.vy = 0.0;
+        self.world.player.on_ground = true;
+    }
+
+    /// Spawn a projectile into the active room (test/debug sandbox helper).
+    #[cfg(any(test, debug_assertions))]
+    pub fn debug_spawn_projectile(&mut self, x: f32, y: f32, vx: f32, vy: f32, color: u32, size: i32) {
+        self.world.projectiles.push(crate::types::Projectile {
+            x,
+            y,
+            vx,
+            vy,
+            color,
+            friendly: false,
+            damage: 1,
+            size,
+            life: 180,
+            grazed: false,
+        });
+    }
+
+    /// Spawn an enemy into the active room (test/debug sandbox helper).
+    #[cfg(any(test, debug_assertions))]
+    pub fn debug_spawn_enemy(&mut self, kind: EnemyKind, x: f32, y: f32) {
+        let hp = match kind {
+            EnemyKind::KilnWarden => 26,
+            EnemyKind::KilnBrute => 6,
+            EnemyKind::ShieldAcolyte => 4,
+            EnemyKind::CenserWisp => 2,
+            EnemyKind::AshHusk => 2,
+        };
+        self.world.enemies.push(Enemy {
+            kind,
+            x,
+            y,
+            vx: 0.0,
+            vy: 0.0,
+            hp,
+            max_hp: hp,
+            facing_right: true,
+            alive: true,
+            hurt_flash: 0,
+            stagger: 0,
+            timer: 0,
+            telegraph: false,
+            boss_intent: 0,
+        });
+    }
 }
 
 pub(super) trait BannerExt {
