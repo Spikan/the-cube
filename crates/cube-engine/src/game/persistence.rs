@@ -395,6 +395,7 @@ impl CubeGame {
                 dmg_pops: Vec::new(),
                 afterimages: Vec::new(),
                 shockwaves: Vec::new(),
+                frost_marks: Vec::new(),
                 banner: None,
                 biome_card: None,
                 room_toast: 0,

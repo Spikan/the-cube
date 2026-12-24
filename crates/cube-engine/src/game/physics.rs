@@ -113,6 +113,22 @@ impl CubeGame {
             self.world.player.facing_right = false;
         }
         self.spawn_dust(self.world.player.px, self.world.player.py, -self.world.player.vx.signum(), 4);
+        // Reactive frost gust streaks pushing away from the Launch direction!
+        let lspd = self.world.player.vx.hypot(self.world.player.vy).max(1.0);
+        let gx = -self.world.player.vx / lspd;
+        let gy = -self.world.player.vy / lspd;
+        for i in 0..6i32 {
+            let spread = (i as f32 - 2.5) * 0.45;
+            self.world.fx.particles.push(crate::types::Particle {
+                x: self.world.player.px + gx * 6.0 - gy * spread * 6.0,
+                y: self.world.player.py - 12.0 + gy * 6.0 + gx * spread * 6.0,
+                vx: gx * (2.2 + (i % 3) as f32 * 0.5) - gy * spread * 0.8,
+                vy: gy * (2.2 + (i % 3) as f32 * 0.5) + gx * spread * 0.8,
+                color: if i % 2 == 0 { 0xE8FCFF } else { 0x7CF3FF },
+                life: 14,
+                size: 1,
+            });
+        }
         self.audio.trigger(Sfx::Dash);
     }
 
@@ -342,7 +358,7 @@ impl CubeGame {
                 life: 48,
             });
         }
-        self.audio.trigger(Sfx::Deflect);
+        self.audio.trigger_prism_bank(chain);
         true
     }
 
@@ -522,7 +538,7 @@ impl CubeGame {
         self.world.player.squash = -0.34;
         self.world.fx.hitstop = 2;
         self.world.fx.shake = 3;
-        self.audio.trigger(Sfx::Land);
+        self.audio.trigger(Sfx::Bank);
         self.spawn_burst(
             self.world.player.px - dir * HALF_W,
             self.world.player.py - 12.0,
@@ -901,7 +917,16 @@ impl CubeGame {
                         self.world.fx.shake = self.world.fx.shake.max(2);
                         self.world.fx.shockwaves.push((self.world.player.px, self.world.player.py - 2.0, 11, 0x9DEFFF));
                         self.spawn_burst(self.world.player.px, self.world.player.py - 2.0, 0x9DEFFF, 6);
-                        self.audio.trigger(Sfx::Land);
+                        if self.world.fx.frost_marks.len() < 48 {
+                            self.world.fx.frost_marks.push(crate::types::FrostMark {
+                                x: self.world.player.px - 4.0,
+                                y: self.world.player.py,
+                                w: 8,
+                                life: 120,
+                                max_life: 120,
+                            });
+                        }
+                        self.audio.trigger(Sfx::Bank);
                     } else {
                         self.world.player.vy = 0.0;
                         self.world.player.jump_launched = false;
@@ -1012,7 +1037,7 @@ impl CubeGame {
                                 0x9DEFFF,
                                 6,
                             );
-                            self.audio.trigger(Sfx::Land);
+                            self.audio.trigger(Sfx::Bank);
                         } else {
                             self.world.player.vy = 0.0;
                         }

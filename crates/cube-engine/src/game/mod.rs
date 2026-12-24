@@ -223,6 +223,7 @@ impl CubeGame {
         self.world.pickups.clear();
         self.world.fx.afterimages.clear();
         self.world.fx.shockwaves.clear();
+        self.world.fx.frost_marks.clear();
         self.world.enemies.clear();
         self.world.player.clinging_wall = 0;
         self.world.player.wall_coyote = 0;
@@ -551,6 +552,44 @@ impl CubeGame {
                 mc.life -= 1;
                 let t = mc.life as f32 / mc.max_life as f32;
                 mc.r = mc.max_r * t.sqrt();
+                true
+            }
+        });
+        // Rising cold vapor trail while any bullet-graze notch is actively refreezing!
+        if self.world.tick % 3 == 0 {
+            if let Some(mc) = self.world.player.melt_carves.last().copied() {
+                let (sin_a, cos_a) = self.world.player.visual_angle.sin_cos();
+                let rx = mc.lx * cos_a - mc.ly * sin_a;
+                let ry = mc.lx * sin_a + mc.ly * cos_a;
+                self.world.fx.particles.push(crate::types::Particle {
+                    x: self.world.player.px + rx,
+                    y: self.world.player.py - 12.0 + ry,
+                    vx: (self.world.tick as f32 * 0.7).sin() * 0.25,
+                    vy: -0.45,
+                    color: if self.world.tick % 6 == 0 { 0xFFFFFF } else { 0xD8F8FF },
+                    life: 16,
+                    size: 1,
+                });
+            }
+        }
+        // Crisp fading frost skid marks along ground/slopes when skating or moving fast!
+        if self.world.player.on_ground && self.world.player.vx.abs() > 2.4 && self.world.tick % 2 == 0 {
+            if self.world.fx.frost_marks.len() >= 48 {
+                self.world.fx.frost_marks.remove(0);
+            }
+            self.world.fx.frost_marks.push(crate::types::FrostMark {
+                x: self.world.player.px - 2.0,
+                y: self.world.player.py,
+                w: if self.world.player.vx.abs() > 4.5 { 5 } else { 3 },
+                life: 95,
+                max_life: 95,
+            });
+        }
+        self.world.fx.frost_marks.retain_mut(|fm| {
+            if fm.life <= 1 {
+                false
+            } else {
+                fm.life -= 1;
                 true
             }
         });

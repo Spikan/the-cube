@@ -907,7 +907,7 @@ impl CubeGame {
                     self.world.player.shade_glint = self.world.player.shade_glint.max(8);
                     self.spawn_burst(pr.x, pr.y, 0xFFFFFF, 3);
                     self.spawn_burst(pr.x, pr.y, 0x7CF3FF, 4);
-                    self.audio.trigger(Sfx::Skate);
+                    self.audio.trigger(Sfx::Graze);
                     if self.world.player.bell_pitch_step >= 2 {
                         self.world.fx.dmg_pops.push(DamagePop {
                             x: px,

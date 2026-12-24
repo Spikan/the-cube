@@ -116,9 +116,12 @@ pub enum Sfx {
     SpikesOut = 16,
     VoiceMid = 17,
     VoiceUp = 18,
+    Graze = 19,
+    Bank = 20,
+    Prism = 21,
 }
 
-pub const SFX_COUNT: usize = 19;
+pub const SFX_COUNT: usize = 22;
 
 impl Sfx {
     pub fn from_id(id: u8) -> Option<Self> {
@@ -142,6 +145,9 @@ impl Sfx {
             16 => Some(Self::SpikesOut),
             17 => Some(Self::VoiceMid),
             18 => Some(Self::VoiceUp),
+            19 => Some(Self::Graze),
+            20 => Some(Self::Bank),
+            21 => Some(Self::Prism),
             _ => None,
         }
     }
@@ -239,6 +245,11 @@ impl ChiptuneEngine {
 
     pub fn trigger_bounce(&mut self, combo: u8) {
         self.trigger_param(Sfx::Bounce, combo);
+    }
+
+    /// Pitch-ascending crystalline glass chime for 45° Ice Prism reflections.
+    pub fn trigger_prism_bank(&mut self, chain: u8) {
+        self.trigger_param(Sfx::Prism, chain);
     }
 
     pub fn trigger_voice(&mut self, rising: bool) {
@@ -413,6 +424,24 @@ impl ChiptuneEngine {
                     });
                 }
                 self.ym.play_sfx(PATCH_WOOD_SMASH, 110.0, 40.0, 9.0, 0.24, 0.34, 0, 0.25, 14.0, 0.16);
+            }
+            Sfx::Graze => {
+                // Crisp high-frequency steam-sizzle hiss when fire melts outer ice!
+                self.ym.play_sfx(PATCH_STEEL_PING, 1680.0, 2400.0, 28.0, 0.045, 0.24, 0, 0.08, 60.0, 0.30);
+                self.ym.play_sfx(PATCH_SOFT_WOOD, 920.0, 1420.0, 18.0, 0.035, 0.14, 0, 0.12, 48.0, 0.25);
+            }
+            Sfx::Bank => {
+                // Tight stone thud + subtle frost crackle for wall/floor/ceiling banks!
+                self.ym.play_sfx(PATCH_WOOD_SMASH, 165.0, 74.0, 22.0, 0.055, 0.32, 0, 0.12, 52.0, 0.22);
+                self.ym.play_sfx(PATCH_STEEL_PING, 880.0, 1120.0, 16.0, 0.045, 0.18, 0, 0.10, 44.0, 0.24);
+            }
+            Sfx::Prism => {
+                // Pitch-ascending crystalline glass chime scaled by Flow State chain!
+                const SCALE: [u8; 8] = [74, 76, 78, 81, 83, 86, 88, 90];
+                let midi = SCALE[(param as usize).min(SCALE.len() - 1)];
+                let hz = Self::midi_hz(midi as i32);
+                self.ym.play_sfx(PATCH_STEEL_PING, hz, hz * 1.02, 4.0, 0.18, 0.34, 0, 0.06, 30.0, 0.28);
+                self.ym.play_sfx(PATCH_BRONZE_BELL, hz * 1.5, hz * 1.5, 0.0, 0.12, 0.18, 0, 0.08, 26.0, 0.24);
             }
         }
     }

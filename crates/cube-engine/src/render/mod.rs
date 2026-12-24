@@ -965,6 +965,29 @@ impl CubeGame {
                     }
                 }
             }
+            // Subtle warm firelight rim on The Cube's side facing any nearby ember (<42px) or torch (<48px)!
+            let mut heat_side: i32 = 0;
+            let p_cx = self.world.player.px;
+            let p_cy = self.world.player.py - 12.0;
+            for pr in &self.world.projectiles {
+                if !pr.friendly && (pr.x - p_cx).hypot(pr.y - p_cy) < 42.0 {
+                    heat_side = if pr.x >= p_cx { 1 } else { -1 };
+                    break;
+                }
+            }
+            if heat_side == 0 {
+                for &(tx, ty) in &room.torches {
+                    let (txf, tyf) = (tx as f32, ty as f32);
+                    if (txf - p_cx).hypot(tyf - p_cy) < 48.0 {
+                        heat_side = if txf >= p_cx { 1 } else { -1 };
+                        break;
+                    }
+                }
+            }
+            if heat_side != 0 && !hurt_blink {
+                let rim_x = if heat_side > 0 { cube_sx + 9 } else { cube_sx - 10 };
+                fill_rect_alpha(fb, rim_x, cube_sy - 20, 1, 17, 0xFF9F43, 155);
+            }
             // Diegetic recharging frost bar under The Cube while Dash is on cooldown (`slide_cd > 0`).
             if self.world.mode == Mode::Playing && self.world.player.slide_cd > 0 {
                 let cd = self.world.player.slide_cd.min(24) as i32;
@@ -992,6 +1015,14 @@ impl CubeGame {
         for &(swx, swy, life, col) in &self.world.fx.shockwaves {
             let r = (24 - life as i32).max(4) + 2;
             draw_ring(fb, swx as i32 + ox, swy as i32 + oy, r, 2, col, (life as u32 * 18).min(210));
+        }
+        // Fading crisp frost skid marks left by fast slides, slopes & floor banks!
+        for fm in &self.world.fx.frost_marks {
+            let alpha = ((fm.life as u32 * 210) / fm.max_life.max(1) as u32).min(210);
+            let fx = fm.x.round() as i32 + ox;
+            let fy = fm.y.round() as i32 + oy - 1;
+            fill_rect_alpha(fb, fx, fy, fm.w, 1, 0xE8FCFF, alpha);
+            fill_rect_alpha(fb, fx, fy + 1, fm.w, 1, 0x7CF3FF, alpha / 2);
         }
         for d in &self.world.fx.dmg_pops {
             draw_text_centered(fb, d.x as i32 + ox, d.y as i32 + oy, &d.text, d.color, 1);

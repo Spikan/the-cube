@@ -494,6 +494,15 @@ pub struct InputTracker {
     pub mouse_visible: bool,
 }
 
+#[derive(Debug, Clone, Copy)]
+pub struct FrostMark {
+    pub x: f32,
+    pub y: f32,
+    pub w: i32,
+    pub life: u8,
+    pub max_life: u8,
+}
+
 /// Screen transitions, juice timers & transient VFX pools.
 #[derive(Debug, Clone)]
 pub struct FxState {
@@ -501,6 +510,7 @@ pub struct FxState {
     pub dmg_pops: Vec<DamagePop>,
     pub afterimages: Vec<(f32, f32, u8, u32)>,
     pub shockwaves: Vec<(f32, f32, u8, u32)>,
+    pub frost_marks: Vec<FrostMark>,
     pub banner: Option<(String, String, u32, u16)>,
     pub biome_card: Option<(u32, u16)>,
     pub room_toast: u16,
