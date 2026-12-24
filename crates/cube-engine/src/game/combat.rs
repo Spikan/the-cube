@@ -508,7 +508,8 @@ impl CubeGame {
 
         if let Some((ei, ex, ey, dmg, bounced_dir, refreshes_air)) = hit_event {
             self.world.player.enemy_hit_cd = 7;
-            if refreshes_air {
+            if dmg > 0 || refreshes_air {
+                // Every clean hit turns enemies into Ori-style momentum extenders!
                 self.world.player.air_launches_left = self.max_air_launches();
                 self.world.player.slide_cd = 0;
             }
