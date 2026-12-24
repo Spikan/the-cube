@@ -474,7 +474,11 @@ impl CubeGame {
                     fb,
                     240,
                     132,
-                    &format!("Yellow Circles  {}", self.world.progress.gold),
+                    &format!(
+                        "Yellow Circles  {}     Best Chain  x{}",
+                        self.world.progress.gold,
+                        self.world.progress.max_chain
+                    ),
                     0xFFD23F,
                     1,
                 );

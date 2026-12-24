@@ -971,6 +971,25 @@ impl CubeGame {
         }
         self.update_pickups();
         self.update_particles();
+        // Gentle idle frosty breath puff in snowy outdoor rooms (`R00` / `R09`).
+        let r_id = self.world.rooms[self.world.cur_room].id;
+        if (r_id == 0 || r_id == 9)
+            && self.world.player.on_ground
+            && self.world.player.vx.abs() < 0.2
+            && !self.world.player.aiming
+            && self.world.tick % 135 == 0
+        {
+            let dir = if self.world.player.facing_right { 1.0 } else { -1.0 };
+            self.world.fx.particles.push(Particle {
+                x: self.world.player.px + dir * 10.0,
+                y: self.world.player.py - 10.0,
+                vx: dir * 0.45,
+                vy: -0.25,
+                color: 0xD8F8FF,
+                life: 24,
+                size: 1,
+            });
+        }
         self.world.fx.dmg_pops.retain_mut(|d| {
             d.y -= 0.45;
             if d.life > 1 {
@@ -1048,7 +1067,8 @@ impl CubeGame {
         self.world.player.wall_hit_cd = 0;
         self.world.player.is_heavy_launch = false;
         self.world.player.visual_angle = 0.0;
-        self.world.player.squash = 0.0;
+        self.world.player.squash = 0.45;
+        self.world.player.shade_glint = 12;
         self.world.player.bell_pitch_step = 0;
         self.world.player.bells_in_chain = 0;
         self.world.player.ang_vel = 0.0;

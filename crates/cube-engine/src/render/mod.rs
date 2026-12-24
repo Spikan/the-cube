@@ -549,7 +549,13 @@ impl CubeGame {
         }
 
         for b in &room.bumpers {
-            draw_tarnished_bell(fb, b.x as i32 + ox, b.y as i32 + oy, b.r as i32, b.hit_flash, self.world.tick);
+            let sway = if b.sway_timer > 0 {
+                let s = b.sway_timer as f32;
+                ((s * 0.45).sin() * (s / 72.0) * 4.0).round() as i32
+            } else {
+                0
+            };
+            draw_tarnished_bell(fb, b.x as i32 + ox + sway, b.y as i32 + oy, b.r as i32, b.hit_flash, self.world.tick);
         }
         for bar in &room.barriers {
             if !bar.broken {
@@ -1031,6 +1037,16 @@ impl CubeGame {
                         fill_rect_alpha(fb, rim_x, cube_sy - 20, 1, 17, 0xFF9F43, 155);
                     }
                 }
+            }
+            // Crisp 4-point white star sparkle off The Cube's sunglasses on proud cash-outs (`shade_glint >= 14`).
+            if self.world.player.shade_glint >= 14 && !hurt_blink {
+                let gx = cube_sx + if self.world.player.facing_right { 6 } else { -6 };
+                let gy = cube_sy - 15;
+                put_px(fb, gx, gy, 0xFFFFFF);
+                put_px(fb, gx - 1, gy, 0xE8FCFF);
+                put_px(fb, gx + 1, gy, 0xE8FCFF);
+                put_px(fb, gx, gy - 1, 0xE8FCFF);
+                put_px(fb, gx, gy + 1, 0xE8FCFF);
             }
             // Diegetic recharging frost bar under The Cube while Dash is on cooldown (`slide_cd > 0`).
             if self.world.mode == Mode::Playing && self.world.player.slide_cd > 0 {

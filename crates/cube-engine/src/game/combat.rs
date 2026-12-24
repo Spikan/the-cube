@@ -88,12 +88,16 @@ impl CubeGame {
             if b.hit_flash > 0 {
                 b.hit_flash -= 1;
             }
+            if b.sway_timer > 0 {
+                b.sway_timer -= 1;
+            }
             let dx = self.world.player.px - b.x;
             let dy = cy - b.y;
             let d = (dx * dx + dy * dy).sqrt();
             // Every touch rings a Tarnished Bell (like Sonic springs / Celeste bumpers — joyful & intuitive!).
             if d < b.r + 11.0 && b.hit_flash == 0 {
                 b.hit_flash = 12;
+                b.sway_timer = 72;
                 hit = Some((b.x, b.y));
             }
         }

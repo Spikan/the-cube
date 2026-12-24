@@ -347,10 +347,18 @@ impl CubeGame {
     fn cash_out_air_chain(&mut self) {
         let chain = self.world.player.bell_pitch_step;
         let bells = self.world.player.bells_in_chain;
+        if chain > self.world.progress.max_chain {
+            self.world.progress.max_chain = chain;
+        }
         if chain >= 3 {
             let px = self.world.player.px;
             let py = self.world.player.py;
             let col = if chain >= 10 { 0xFFF8D6 } else { 0xFFD23F };
+            if chain >= 10 {
+                // Proud shades star-glint & stretch on huge cash-outs!
+                self.world.player.shade_glint = 22;
+                self.world.player.squash = 0.28;
+            }
             self.world.fx.dmg_pops.push(DamagePop {
                 x: px,
                 y: py - 30.0,

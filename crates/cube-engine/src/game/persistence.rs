@@ -342,6 +342,7 @@ impl CubeGame {
                 biomes_discovered: 0,
                 deaths: 0,
                 gold: 0,
+                max_chain: 0,
                 items: Vec::new(),
                 stats,
             },

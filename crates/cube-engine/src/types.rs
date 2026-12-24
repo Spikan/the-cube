@@ -260,6 +260,8 @@ pub struct Bumper {
     pub y: f32,
     pub r: f32,
     pub hit_flash: u8,
+    /// Decaying visual pendulum sway timer (`72 -> 0`) triggered when rung.
+    pub sway_timer: u8,
 }
 
 /// Overheating wall/ceiling furnace vent (`Flue` in LDtk) that builds heat diegetically
@@ -460,6 +462,8 @@ pub struct ProgressState {
     pub biomes_discovered: u8,
     pub deaths: u32,
     pub gold: u32,
+    /// Highest Style/Flow air-chain achieved during the current run.
+    pub max_chain: u8,
     pub items: Vec<ItemId>,
     pub stats: Stats,
 }

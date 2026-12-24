@@ -527,6 +527,7 @@ pub fn apply_ldtk_overrides(rooms: &mut [WorldRoom], json: &str) -> Result<usize
                                     y: ey,
                                     r: (w * 0.5).max(8.0),
                                     hit_flash: 0,
+                                    sway_timer: 0,
                                 });
                             }
                             "Urn" => {
