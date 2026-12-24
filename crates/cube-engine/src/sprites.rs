@@ -209,11 +209,15 @@ pub fn draw_the_cube_rotated(
         radial_glow(fb, cx, cy, if skating { 22 } else { 18 }, if skating { 0x9DEFFF } else { 0x5CEBFF }, if skating { 56 } else { 34 });
     }
 
-    crate::gfx::capture_and_blit_rotated(fb, cx, by, angle, 56, 56, 28, 40, |pfb, px, py| {
+    // Rotate around the Cube's exact center of mass `(cx, cy)` so mid-air tumbles stay locked
+    // 1:1 with speed lines, radial glow, sunglasses, and melt-carve graze notches!
+    let p_off = h / 2;
+    crate::gfx::capture_and_blit_rotated(fb, cx, cy, angle, 56, 56, 28, 28, |pfb, px, py_c| {
+        let py = py_c + p_off;
         let lean = if sliding || skating { dir * 2 } else { 0 };
         let x0 = px - hw + lean / 2;
         let y0 = py - h;
-        let pcy = py - h / 2;
+        let pcy = py_c;
 
         if spikes_out {
             let tip = if sliding { 10 } else { 8 };
