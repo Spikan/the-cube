@@ -259,16 +259,20 @@ impl CubeGame {
                 }
             }
             3 => {
-                // The First Kiln: rising glowing embers & sparks (denser in boss arena).
-                let count = if room.kind == RoomKind::Boss { 30u32 } else { 22u32 };
-                for m in 0..count {
-                    let speed = 1 + (m % 2);
-                    let my = SCREEN_H as i32 + 6 - (((t * speed + m * 31) % (SCREEN_H as u32 + 12)) as i32);
-                    let sway = ((t as f32 * 0.08 + m as f32 * 1.7).sin() * 7.0) as i32;
-                    let mx = ((m * 47 + 23) as i32 + sway).rem_euclid(SCREEN_W as i32 - 16) + 8;
-                    let col = if m % 3 == 0 { 0xFFE58A } else { 0xFF7B38 };
-                    fill_circle_alpha(fb, mx, my, 1, col, 120);
-                    put_px(fb, mx, my, if m % 2 == 0 { 0xFFF7D0 } else { 0xFFB35C });
+                // Keep R07 boss ambient embers sparse & subdued so bright fireballs pop; R11 draws its own abyss embers in art.rs.
+                if room.id != 11 {
+                    let count = if room.kind == RoomKind::Boss { 10u32 } else { 20u32 };
+                    for m in 0..count {
+                        let speed = 1 + (m % 2);
+                        let my = SCREEN_H as i32 + 6 - (((t * speed + m * 31) % (SCREEN_H as u32 + 12)) as i32);
+                        let sway = ((t as f32 * 0.08 + m as f32 * 1.7).sin() * 7.0) as i32;
+                        let mx = ((m * 47 + 23) as i32 + sway).rem_euclid(SCREEN_W as i32 - 16) + 8;
+                        let col = if room.kind == RoomKind::Boss { 0x6E2A22 } else if m % 3 == 0 { 0xFFE58A } else { 0xFF7B38 };
+                        fill_circle_alpha(fb, mx, my, 1, col, if room.kind == RoomKind::Boss { 80 } else { 120 });
+                        if room.kind != RoomKind::Boss {
+                            put_px(fb, mx, my, if m % 2 == 0 { 0xFFF7D0 } else { 0xFFB35C });
+                        }
+                    }
                 }
             }
             4 => {
@@ -332,7 +336,7 @@ impl CubeGame {
             let closed = self.is_door_link_closed(door);
             self.draw_world_door(fb, room, door, dest_kind, !boss_lock, closed, ox, oy);
             // Diegetic Cryo Font wayfinding: cool frost mist & pulsing Font diamond on doorways leading to a sanctuary!
-            if !closed && dest.shrine.is_some() {
+            if !closed && !boss_lock && dest.shrine.is_some() {
                 let (dx_base, dy_base) = match door.side {
                     DoorSide::Left => (ox + 18, door.pos as i32 * TILE + 32 + oy),
                     DoorSide::Right => (room.w as i32 * TILE - 18 + ox, door.pos as i32 * TILE + 32 + oy),
@@ -378,8 +382,14 @@ impl CubeGame {
                     }
                 };
                 if near_door {
+                    let has_local_lever = door
+                        .gate_flag
+                        .map(|fid| room.levers.iter().any(|lv| lv.flag_id == fid))
+                        .unwrap_or(false);
                     let msg = if door.gate_flag == Some(1) {
                         "Defeat the Kiln Warden"
+                    } else if has_local_lever {
+                        "Pull nearby Lever"
                     } else {
                         "Locked from other side"
                     };
@@ -406,13 +416,13 @@ impl CubeGame {
             }
         }
         if room.key == "ember_gauntlet" {
-            let (tx, ty) = (1492 + ox, 224 + oy);
+            let (tx, ty) = (1480 + ox, 224 + oy);
             let pulse = ((self.world.tick as f32 * 0.14).sin() * 4.0) as i32;
             radial_glow(fb, tx, ty - 14, 22 + pulse, 0x7CF3FF, 72);
             fill_rect(fb, tx - 8, ty - 2, 16, 2, 0x3D9AD1);
             draw_ring(fb, tx, ty - 14, 9 + (pulse / 2), 2, 0xE8FCFF, 230);
             fill_circle(fb, tx, ty - 14, 4, 0x7CF3FF);
-            if (self.world.player.px - 1492.0).abs() < 28.0
+            if (self.world.player.px - 1480.0).abs() < 28.0
                 && (self.world.player.py - 224.0).abs() < 42.0
                 && self.world.dialogue.is_none()
             {

@@ -419,8 +419,16 @@ impl CubeGame {
                 if self.world.menu.pending_start_new {
                     self.world.menu.pending_start_new = false;
                     let prev_wins = self.meta.wins;
+                    let preserved_opts: std::collections::BTreeSet<String> = self
+                        .meta
+                        .named_flags
+                        .iter()
+                        .filter(|f| f.starts_with("opt:"))
+                        .cloned()
+                        .collect();
                     self.meta = MetaSave {
                         wins: prev_wins,
+                        named_flags: preserved_opts,
                         ..MetaSave::default()
                     };
                     self.meta_dirty = true;
@@ -624,7 +632,7 @@ impl CubeGame {
             && self.world.player.vx.abs() < 1.2
             && self.world.player.slide_timer == 0
             && !block_down_drop;
-        let drop_through = down_jump_drop || calm_down_drop;
+        let drop_through = !self.world.player.aiming && (down_jump_drop || calm_down_drop);
         if drop_through {
             // Instant crisp platform drop (clears the 4px snap band without catching a held Down dive!).
             self.world.player.py += 5.0;
@@ -638,7 +646,7 @@ impl CubeGame {
             self.world.player.jump_buf -= 1;
         }
 
-        if left_now || right_now {
+        if self.world.player.on_ground && down_now && self.world.player.visual_angle.abs() > 0.1 {
             self.world.progress.seen_flags |= 1 << 12;
         }
 
@@ -677,9 +685,9 @@ impl CubeGame {
             self.world.player.py += self.world.player.vy;
             self.world.player.on_ground = false;
             // Reflect off 45-degree Ice Prisms & launch off Ice Kickers BEFORE wall/ceiling collision!
-            if !self.check_prism_reflect() && !self.check_ice_kicker() {
-                self.resolve_x(prev_y);
-                self.resolve_y(prev_y, drop_through);
+            if !self.world.player.aiming && !self.check_prism_reflect() && !self.check_ice_kicker() {
+                self.resolve_x(prev_y, was_ground);
+                self.resolve_y(prev_y, drop_through, was_ground);
                 let slope_tile = self.resolve_slope(was_ground, left_now, right_now, down_now);
                 let target_angle = match slope_tile {
                     Some(RoomTile::SlopeUpLeft) => std::f32::consts::FRAC_PI_4,
@@ -701,16 +709,16 @@ impl CubeGame {
                 }
             }
             if !was_ground && self.world.player.on_ground && fall_v > 2.2 {
-                self.world.player.squash = -0.32;
-                self.spawn_dust(self.world.player.px, self.world.player.py, 0.0, 4);
                 self.audio.trigger(Sfx::Land);
             }
         }
 
-        self.update_closed_gates();
-        self.update_bumpers();
-        self.update_rime_barriers();
-        self.update_urns_and_levers();
+        if !self.world.player.aiming {
+            self.update_closed_gates();
+            self.update_bumpers();
+            self.update_rime_barriers();
+            self.update_urns_and_levers();
+        }
         self.update_camera();
 
         if !self.room_boss_locked() && self.world.fx.room_grace == 0 {

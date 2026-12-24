@@ -195,7 +195,7 @@ impl CubeGame {
         }
 
         draw_text_centered(fb, 240, 206, "Amber ?: Unvisited exit   Red: Locked gate", pulse_amber, 1);
-        draw_text_centered(fb, 240, 220, "S Font  M Shop  A Ashton  B Boss  R Relic", 0x9CA6BF, 1);
+        draw_text_centered(fb, 240, 220, "S Font  A Ashton  B Boss  R Relic", 0x9CA6BF, 1);
         let cur_lbl = hovered_name.unwrap_or(self.world.rooms[self.world.cur_room].name);
         draw_text_centered(fb, 240, 236, cur_lbl, 0xE6FCFF, 1);
     }

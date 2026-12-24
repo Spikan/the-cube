@@ -316,10 +316,23 @@ fn main() {
     let mut music = MusicPlayer::open(&asset_root);
     let audio = AudioOutput::open(music.stream_handle());
     let mut game = CubeGame::new(audio.sample_rate, seed);
-    if let Ok(saved) = std::fs::read_to_string(&save_path)
-        .or_else(|_| std::fs::read_to_string(&legacy_save_path))
-    {
-        game.load_meta(&saved);
+    let args: Vec<String> = std::env::args().collect();
+    let skip_intro = args.iter().any(|a| a == "--skip-intro");
+    let start_room_key = args
+        .windows(2)
+        .find(|w| w[0] == "--room")
+        .map(|w| w[1].as_str());
+    let start_x_override = args
+        .windows(2)
+        .find(|w| w[0] == "--x")
+        .and_then(|w| w[1].parse::<f32>().ok())
+        .filter(|v| v.is_finite());
+    if start_room_key.is_none() {
+        if let Ok(saved) = std::fs::read_to_string(&save_path)
+            .or_else(|_| std::fs::read_to_string(&legacy_save_path))
+        {
+            game.load_meta(&saved);
+        }
     }
     let (r_cnt, s_cnt, w_cnt, d_cnt) = load_external_assets(&mut game, &asset_root);
     println!("Assets: {r_cnt} LDtk rooms, {s_cnt} PNG sprites, {w_cnt} WAV SFX, {d_cnt} dialogue entries, {} MP3 BGM tracks", cube_engine::MusicTrack::ALL.len());
@@ -337,16 +350,6 @@ fn main() {
     game.world.menu.rebind_supported = true;
     game.world.menu.key_bind_labels = binds.labels();
     // Quick dev launch flags: `--skip-intro`, `--room <key>`, `--x <px>`
-    let args: Vec<String> = std::env::args().collect();
-    let skip_intro = args.iter().any(|a| a == "--skip-intro");
-    let start_room_key = args
-        .windows(2)
-        .find(|w| w[0] == "--room")
-        .map(|w| w[1].as_str());
-    let start_x_override = args
-        .windows(2)
-        .find(|w| w[0] == "--x")
-        .and_then(|w| w[1].parse::<f32>().ok());
 
     game.world.mode = if let Some(key) = start_room_key {
         if let Some(idx) = game.room_by_key(key) {

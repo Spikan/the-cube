@@ -724,7 +724,10 @@
       if (btnSlide.textContent !== 'DASH') btnSlide.textContent = 'DASH';
       btnSlide.style.transform = '';
       document.getElementById('btn-jump').classList.remove('active');
-      document.getElementById('btn-prism').classList.remove('active');
+      document.getElementById('btn-prism').classList.remove('active', 'toggled');
+      if (typeof keys !== 'undefined') keys.clear();
+      if (typeof mouseSlideHeld !== 'undefined') mouseSlideHeld = false;
+      if (typeof mousePrismHeld !== 'undefined') mousePrismHeld = false;
     }
     window.addEventListener('blur', resetAllTouch);
     document.addEventListener('visibilitychange', () => {
@@ -968,7 +971,7 @@
         } else if (wasInIntro && !inIntro) {
           // Only jump to 22.0s when the player skipped early; if the intro played through naturally,
           // let the audio flow seamlessly across the 0:22.0 beat into the Title Screen with no cut!
-          if (window.__cubeBgm.getTime() < 18.0) {
+          if (window.__cubeBgm.getTime() < 22.2) {
             window.__cubeBgm.setTime(22.6);
           }
         }
@@ -1044,6 +1047,8 @@
           }
           persistMetaIfDirty();
           if (ex.should_quit && ex.should_quit()) {
+            flushAndPersistSave();
+            window.__cubeBgm.sync(0, false, 0);
             try { window.close(); } catch {}
             loading.style.display = 'flex';
             loading.innerHTML = '<div style="font-size:20px;letter-spacing:2px;color:#7cf3ff">THE CUBE</div><div style="font-size:12px;color:#e8c89b">Sanctuary progress saved — safe to close this tab.</div><button class="pill" style="margin-top:8px" onclick="location.reload()">Play Again</button>';

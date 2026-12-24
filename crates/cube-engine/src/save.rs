@@ -84,7 +84,13 @@ impl MetaSave {
 
     /// Extensible multi-act key=value save encoder (`cube3`) with unlimited named flags.
     pub fn encode_v3(&self) -> String {
-        let flags = self.named_flags.iter().cloned().collect::<Vec<_>>().join("|");
+        let flags = self
+            .named_flags
+            .iter()
+            .filter(|f| !f.contains(';') && !f.contains('=') && !f.contains('|') && !f.contains('\n') && !f.contains('\r'))
+            .cloned()
+            .collect::<Vec<_>>()
+            .join("|");
         format!(
             "cube3;save={};shrine={};vis={};taken={};bar={};gates={};shop={};spikes={};boss={};items={};gold={};deaths={};wins={};ticks={};biomes={};seen={};ashton={};mvol={};svol={};flags={}",
             if self.has_save { 1 } else { 0 },

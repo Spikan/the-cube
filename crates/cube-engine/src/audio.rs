@@ -417,7 +417,9 @@ impl ChiptuneEngine {
         }
     }
 
-    pub fn reset_music(&mut self) {}
+    pub fn reset_music(&mut self) {
+        self.seq_queue.clear();
+    }
 
     pub fn step_frame_stereo(&mut self, playing_music: bool, boss_mode: bool) -> Vec<i16> {
         self.step_frame_stereo_floor(playing_music, boss_mode, 1)

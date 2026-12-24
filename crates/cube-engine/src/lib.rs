@@ -1,3 +1,5 @@
+#![forbid(unsafe_code)]
+
 pub mod art;
 pub mod audio;
 pub mod font;

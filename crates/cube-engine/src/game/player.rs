@@ -48,6 +48,9 @@ impl CubeGame {
             self.world.player.vy = 0.0;
         } else if self.world.player.slide_timer > 0 {
             self.world.player.slide_timer -= 1;
+            if self.world.player.slide_timer == 0 {
+                self.world.player.is_heavy_launch = false;
+            }
             if self.world.tick % 2 == 0 {
                 let acol = if self.world.player.is_heavy_launch {
                     0x9DEFFF
@@ -321,6 +324,7 @@ impl CubeGame {
         }
         if cancel_edge {
             self.world.player.dash_buf = 0;
+            self.world.player.hold_charge = 0;
         }
         let can_start_slide = self.world.player.on_ground
             || self.world.player.clinging_wall != 0
@@ -371,6 +375,8 @@ impl CubeGame {
                     self.world.player.hold_charge = 0;
                     self.world.player.aiming = true;
                     self.world.player.aim_ticks = 0;
+                    self.world.player.slide_timer = 0;
+                    self.world.player.is_heavy_launch = false;
                     self.world.player.vx = 0.0;
                     self.world.player.vy = 0.0;
                     self.world.player.squash = -0.25;

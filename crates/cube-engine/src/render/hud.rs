@@ -337,7 +337,7 @@ impl CubeGame {
             let player_screen_y = self.world.player.py - self.world.cam_y;
             let by = if player_screen_y > 160.0 { 44 } else { SCREEN_H as i32 - 58 };
             let cur_sp = dlg.current_speaker();
-            let is_stele = cur_sp == Speaker::Tablet && dlg.page_idx == 0;
+            let is_stele = cur_sp == Speaker::Tablet;
             let (hi_c, lo_c) = match cur_sp {
                 Speaker::Ashton => (0xFF8C9E, 0x6E2738),
                 Speaker::Tablet if is_stele => (0xC8B8E8, 0x4A4066),

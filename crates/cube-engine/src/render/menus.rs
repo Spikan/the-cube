@@ -38,7 +38,7 @@ impl CubeGame {
         } else if t < 1020 {
             (4, t - 720, 300)
         } else {
-            (5, t - 1020, 300)
+            (5, t - 1020, 336)
         };
         match phase {
             0 => {
@@ -511,7 +511,7 @@ impl CubeGame {
     }
 
     fn draw_controls_overlay(&self, fb: &mut [u32]) {
-        if self.world.menu.rebind_supported {
+        if self.world.menu.rebind_supported && !self.world.input.input_device.is_gamepad() {
             fill_rect_alpha(fb, 0, 0, SCREEN_W as i32, SCREEN_H as i32, 0x05030B, 196);
             crate::gfx::draw_bevel_panel(fb, 102, 26, 276, 218, 0x0B0918, 0x05030B, 0x7CF3FF, 0x2A4F7A);
             draw_gothic_header(fb, 240, 38, "CONTROLS", 0x9DEFFF, 2, 3);
@@ -696,26 +696,28 @@ impl CubeGame {
         if self.world.menu.show_controls {
             self.draw_controls_overlay(fb);
             let dev = self.world.input.input_device;
-            if dev.is_gamepad() {
-                draw_glyph_row_centered(
-                    fb,
-                    240,
-                    226,
-                    &[
-                        GlyphPart::Btn(FaceBtn::East, 0xFF8C9E),
-                        GlyphPart::Gap(4),
-                        GlyphPart::Text("Back"),
-                    ],
-                    0x9C94B8,
-                    self.world.tick,
-                );
-            } else {
-                let back_hint = if dev == InputDevice::KeyboardMouse {
-                    "Click / X / R-Click: Back".to_string()
+            if !self.world.menu.rebind_supported || dev.is_gamepad() {
+                if dev.is_gamepad() {
+                    draw_glyph_row_centered(
+                        fb,
+                        240,
+                        226,
+                        &[
+                            GlyphPart::Btn(FaceBtn::East, 0xFF8C9E),
+                            GlyphPart::Gap(4),
+                            GlyphPart::Text("Back"),
+                        ],
+                        0x9C94B8,
+                        self.world.tick,
+                    );
                 } else {
-                    format!("{}: Back", dev.back())
-                };
-                draw_text_centered(fb, 240, 224, &back_hint, 0x9C94B8, 1);
+                    let back_hint = if dev == InputDevice::KeyboardMouse {
+                        "Click / X / R-Click: Back".to_string()
+                    } else {
+                        format!("{}: Back", dev.back())
+                    };
+                    draw_text_centered(fb, 240, 224, &back_hint, 0x9C94B8, 1);
+                }
             }
             return;
         }

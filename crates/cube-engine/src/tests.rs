@@ -2112,13 +2112,13 @@ fn spike_hitbox_is_forgiving_and_dash_buffer_fires_on_cooldown() {
     g.world.player.px = 15.0 * 16.0 + 8.0;
     g.world.player.py = 14.0 * 16.0 + 5.0;
     g.world.player.vy = 1.0;
-    g.resolve_y(14.0 * 16.0 + 4.0, false);
+    g.resolve_y(14.0 * 16.0 + 4.0, false, false);
     assert_eq!(g.world.player.hp, hp_before, "grazing empty air above spike tips must not hurt!");
 
     // 2. Dropping onto the actual visual spike tips (+8px) deals 1 damage.
     g.world.player.py = 14.0 * 16.0 + 8.0;
     g.world.player.vy = 1.0;
-    g.resolve_y(14.0 * 16.0 + 6.0, false);
+    g.resolve_y(14.0 * 16.0 + 6.0, false, false);
     assert_eq!(g.world.player.hp, hp_before - 1, "touching visual spike tips must hurt!");
 
     // 3. Pressing Dash while `slide_cd = 6` buffers and fires automatically when cooldown expires.

@@ -428,9 +428,9 @@ impl Ym2612 {
         noise_decay: f32,
         noise_cutoff: f32,
     ) {
-        let mut slot = 6usize;
+        let mut slot = 0usize;
         let mut oldest = -1.0f32;
-        for i in 6..11 {
+        for i in 0..11 {
             if !self.channels[i].active {
                 slot = i;
                 break;

@@ -48,7 +48,12 @@ mod imp {
 
     fn is_dualsense_path(path: &str) -> bool {
         let upper = path.to_ascii_uppercase();
-        upper.contains("VID_054C") && (upper.contains("PID_0CE6") || upper.contains("PID_0DF2"))
+        let vid_ok = upper.contains("VID_054C") || upper.contains("VID&0002054C");
+        let pid_ok = upper.contains("PID_0CE6")
+            || upper.contains("PID_0DF2")
+            || upper.contains("PID&0CE6")
+            || upper.contains("PID&0DF2");
+        vid_ok && pid_ok
     }
 
     fn find_dualsense_path() -> Option<Vec<u16>> {

@@ -17,13 +17,13 @@ Guide for coding agents working in `the-cube`.
   - Desktop builds load external assets once at startup (`levels/world.ldtk`, `assets/sprites/*.png`, `sfx/*.wav`, `dialogue/world.json`) and support **`F11` / `Alt+Enter`** borderless Fullscreen toggle, plus dev flags (`--skip-intro`, `--room <key>`, `--x <px>`).
   - Debug builds (`#[cfg(debug_assertions)]`) include **F7 / Shift+F7** room cycling, **F8** Frost Spikes toggle, and **F10** hitbox/velocity/barrier overlay.
 - **Module Layout:**
-  - `crates/cube-engine/src/lib.rs` is a thin re-export root; all 47 unit/integration tests live in `crates/cube-engine/src/tests.rs`.
+  - `crates/cube-engine/src/lib.rs` is a thin re-export root (`#![forbid(unsafe_code)]`); all **51** unit/integration tests live in `crates/cube-engine/src/tests.rs`.
   - Simulation splits into `game/{mod,persistence,menus,physics,combat,dialogue,player}.rs`.
   - Rendering splits into `render/{mod,hud,map,menus}.rs`, with `png_sheet.rs` providing `blit_bottom_center_transformed` (rotation + squash/stretch) for sprite overrides.
   - Audio splits into `audio.rs` (`MusicTrack`, `Sfx`, `BGM_MASTER_GAIN`, `ChiptuneEngine`), `wav.rs` (PCM `.wav` mixer), and `ym2612.rs` (4-op Genesis FM synth). Desktop MP3 streaming lives in `crates/cube-app/src/music.rs`.
 - **Room Identifiers:** Prefer stable `WorldRoom::key` + `CubeGame::room_by_key(&str)` over brittle `usize` room indices (`cur == 3`, `rooms[8]`).
 - **Door System:** Rooms load `doors: Vec<DoorLink>` straight from `levels/world.ldtk` (supporting multiple exits per wall with independent `gate_flag`s and explicit `(target_room, spawn_x, spawn_y)`).
-- **Dialogue:** **`dialogue/world.json` is the single source of truth** for tablet inscriptions, Cube lines, Ashton scenes, `scripted_events`, and `radio_barks` (loaded into `DialogueBank` at startup). `world.rs` holds only tablet `(room_key, x, y, flag_bit)` placement anchors.
+- **Dialogue:** **`dialogue/world.json` is the single source of truth** for tablet inscriptions, Cube lines, Ashton scenes, and `scripted_events` (loaded into `DialogueBank` at startup). `world.rs` holds only tablet `(room_key, x, y, flag_bit)` placement anchors. Ashton appears physically in `R00`, `R03`, `R06`, and `R09` (no Codec radio).
 - **Saves:** `cube-engine` has **zero external dependencies** and **zero `unsafe` code**. `MetaSave` uses extensible `cube3;` key=value saves with key-based `named_flags: BTreeSet<String>` (`vis:<key>`, `taken:<key>`, `bar:<id>`, `gate:<id>`, `boss:<id>`, `shop:<bit>`) and `music_vol` / `sfx_vol` (`0..=10`, default `10` = 100%). Legacy `cube2` CSV decoding has been removed. `cube-web` enforces a symmetric `MAX_META_BYTES = 16384` on both import and export.
 - **Soft-lock rule:** Both ends of `cooling_flue` (`R7 ↔ R8` and `R3 ↔ R8`) stay gated on `Some(1)` until **Kiln Warden** falls and unlocks **Frost Spikes**.
 
@@ -44,8 +44,8 @@ Guide for coding agents working in `the-cube`.
 - **Visual Readability:** Keep **Ice Kickers** warm timber/brass with gold chevrons, visually distinct from **cool cyan glassy 45° Prisms**. Doorways leading to a Cryo Font emit drifting cyan mist + a pulsing Font diamond emblem. Keep the web canvas `cursor: none;` so only the engine's custom pixel crosshair renders (no doubled OS cursor).
 
 ## Build, Test & Deploy
-- **Engine tests (primary check):** `cargo test -p cube-engine --quiet` (46 tests)
+- **Engine tests (primary check):** `cargo test -p cube-engine --quiet` (51 tests)
   - Note: on headless Linux VMs without `libasound2-dev`, `cargo check --workspace` fails on `alsa-sys` in `cube-app`. That is an environment dependency, not a code error.
-- **CI:** `.github/workflows/ci.yml` runs `cargo test -p cube-engine --locked` and builds `cube-app --release` on `ubuntu-latest`, `macos-latest`, and `windows-latest` on pushes/PRs to `main`.
+- **CI:** `.github/workflows/ci.yml` runs `cargo test -p cube-engine --locked` and builds `cube-app --release` on `ubuntu-latest` and `windows-latest` on pushes/PRs to `main`.
 - **Web / GitHub Pages:** `.github/workflows/pages.yml` builds `cube-web` (`wasm32-unknown-unknown`), stages `web/cube_web.wasm` + `web/sfx/*.wav` + `web/music/*.mp3`, and deploys `web/` to the **`gh-pages`** branch (`build_type: legacy`) on pushes to `main`. Audio is hybrid: **streamed looped MP3 BGM** (`music/*.mp3` via `rodio` on desktop / HTML5 Audio on web, both scaled by `BGM_MASTER_GAIN = 0.29` so `100%` slider sits comfortably under SFX), **PCM `.wav` foley SFX** (`sfx/*.wav`), and **YM2612 Genesis FM synth** for pitch-scaled bells, UI clicks, and voice blips. Bump `WASM_URL` query string in `web/index.html` when publishing notable web builds.
 - **Do not commit** `target/`, `web/*.wasm`, `web/sfx/`, or `web/music/` (gitignored).

@@ -217,6 +217,7 @@ impl CubeGame {
             p.aiming = false;
             p.aim_ticks = 0;
             p.spin_timer = 0;
+            p.facing_right = p.px <= ax;
             // Smoothly settle rotation & squash back upright (`0.0`).
             let two_pi = std::f32::consts::TAU;
             let mut a = p.visual_angle % two_pi;
@@ -249,7 +250,7 @@ impl CubeGame {
         };
         match self.world.menu.r00_intro_stage {
             0 => {
-                if self.world.player.px >= 840.0 && self.world.player.py >= 200.0 {
+                if self.world.player.px >= 840.0 {
                     self.world.menu.r00_intro_stage = 1;
                     self.world.menu.r00_ashton_y = -24.0;
                     settle_cube(&mut self.world.player);
@@ -403,7 +404,7 @@ impl CubeGame {
         let cur = self.world.cur_room;
         // Far-east Return Teleporter in ember_gauntlet warps straight back to the entrance!
         if self.world.rooms[cur].key == "ember_gauntlet"
-            && (self.world.player.px - 1492.0).abs() < 28.0
+            && (self.world.player.px - 1480.0).abs() < 28.0
             && (self.world.player.py - 224.0).abs() < 42.0
         {
             self.world.player.px = 112.0;

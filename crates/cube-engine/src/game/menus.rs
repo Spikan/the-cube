@@ -229,11 +229,20 @@ impl CubeGame {
                     dlg.char_idx = 0;
                     self.audio.trigger(Sfx::UiConfirm);
                 } else {
+                    let was_ashton = self
+                        .world
+                        .dialogue
+                        .as_ref()
+                        .map(|d| {
+                            d.speaker == Speaker::Ashton
+                                || d.page_speakers.contains(&Speaker::Ashton)
+                        })
+                        .unwrap_or(false);
                     self.world.dialogue = None;
                     // Dramatic exit: after Ashton's R00 & R06 cameos, he vanishes in ash & red-scarf embers!
                     let cur = self.world.cur_room;
                     let rkey = self.world.rooms[cur].key;
-                    if rkey == "frost_causeway" || rkey == "kiln_threshold" {
+                    if was_ashton && (rkey == "frost_causeway" || rkey == "kiln_threshold") {
                         if let Some((ax, ay)) = self.world.rooms[cur].ashton.take() {
                             self.world.fx.shockwaves.push((ax, ay - 14.0, 14, 0xFF5A6E));
                             self.spawn_burst(ax, ay - 14.0, 0x6E6478, 16);
@@ -279,6 +288,9 @@ impl CubeGame {
                 if t == 720 {
                     self.audio.trigger(Sfx::Land);
                     self.world.fx.shake = 6;
+                }
+                if self.world.fx.shake > 0 {
+                    self.world.fx.shake -= 1;
                 }
                 let skip = (jump_edge || slide_edge || pause_edge || escape_edge || m_confirm) && t > 18;
                 if skip || t >= 1356 {
@@ -621,9 +633,13 @@ impl CubeGame {
                 let y = 74.0 + i as f32 * 19.0;
                 if sy >= y - 4.0 && sy <= y + 13.0 {
                     self.world.menu.settings_cursor = i;
-                    // Direct click-to-set on the 10-segment slider bars (x = 248..320).
-                    if (i == 0 || i == 1) && (244.0..=324.0).contains(&sx) {
-                        let step = (((sx - 248.0) / 72.0) * 10.0).round().clamp(0.0, 10.0) as u8;
+                    // Direct click-to-set on the 10-segment slider bars (x = 248..316, width 68px).
+                    if (i == 0 || i == 1) && (244.0..=320.0).contains(&sx) {
+                        let step = if sx < 248.0 {
+                            0u8
+                        } else {
+                            ((sx - 246.0) / 7.0).floor().clamp(0.0, 10.0) as u8
+                        };
                         if i == 0 {
                             self.audio.music_volume = step as f32 / 10.0;
                             self.audio.music_enabled = step > 0;
@@ -673,7 +689,8 @@ impl CubeGame {
             let delta = if right_edge { 1 } else { -1 };
             match self.world.menu.settings_cursor {
                 0 => {
-                    let (v, s) = adjust_step(self.audio.music_volume, delta);
+                    let eff = if self.audio.music_enabled { self.audio.music_volume } else { 0.0 };
+                    let (v, s) = adjust_step(eff, delta);
                     self.audio.music_volume = v;
                     self.audio.music_enabled = s > 0;
                     self.meta.music_vol = s;

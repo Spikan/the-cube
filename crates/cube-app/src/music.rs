@@ -161,7 +161,7 @@ impl MusicPlayer {
             && !in_intro
             && self
                 .intro_started_at
-                .map(|t| t.elapsed() < Duration::from_secs(19))
+                .map(|t| t.elapsed() < Duration::from_millis(22_200))
                 .unwrap_or(true);
 
         if skipped_intro {

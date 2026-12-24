@@ -45,7 +45,7 @@ impl CubeGame {
         if self.meta.has_save
             && !matches!(
                 self.world.mode,
-                Mode::Title | Mode::ConfirmOverwrite | Mode::DashTutorial
+                Mode::Intro | Mode::Title | Mode::ConfirmOverwrite | Mode::DashTutorial
             )
         {
             self.sync_save();
@@ -59,11 +59,17 @@ impl CubeGame {
     }
 
     pub fn restart(&mut self, _seed: u64, start_playing: bool) {
+        let prev_rebind = self.world.menu.rebind_supported;
+        let prev_labels = self.world.menu.key_bind_labels.clone();
+        let prev_dev = self.world.input.input_device;
         self.world = Self::init_world(if start_playing {
             Mode::Playing
         } else {
             Mode::Title
         });
+        self.world.menu.rebind_supported = prev_rebind;
+        self.world.menu.key_bind_labels = prev_labels;
+        self.world.input.input_device = prev_dev;
         self.transition = None;
         self.audio.reset_music();
         self.enter_room(0, 68.0, 144.0, None);
@@ -133,7 +139,13 @@ impl CubeGame {
         }
         let spawn_room = w.progress.shrine_room;
         let (sx, sy) = Self::shrine_spawn_in(&w.rooms, spawn_room);
+        let prev_rebind = self.world.menu.rebind_supported;
+        let prev_labels = self.world.menu.key_bind_labels.clone();
+        let prev_dev = self.world.input.input_device;
         self.world = w;
+        self.world.menu.rebind_supported = prev_rebind;
+        self.world.menu.key_bind_labels = prev_labels;
+        self.world.input.input_device = prev_dev;
         self.world.fx.fade_alpha = 256;
         self.world.fx.fade_dir = -1;
         self.transition = None;

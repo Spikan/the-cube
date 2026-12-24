@@ -78,6 +78,9 @@ impl CubeGame {
     }
 
     pub(super) fn update_bumpers(&mut self) {
+        if self.world.player.aiming {
+            return;
+        }
         let cur = self.world.cur_room;
         let cy = self.world.player.py - 12.0;
         let mut hit = None;
@@ -89,8 +92,7 @@ impl CubeGame {
             let dy = cy - b.y;
             let d = (dx * dx + dy * dy).sqrt();
             // Every touch rings a Tarnished Bell (like Sonic springs / Celeste bumpers — joyful & intuitive!).
-        let bell_armed = true;
-            if bell_armed && d < b.r + 11.0 && b.hit_flash == 0 {
+            if d < b.r + 11.0 && b.hit_flash == 0 {
                 b.hit_flash = 12;
                 hit = Some((b.x, b.y));
             }
@@ -142,6 +144,7 @@ impl CubeGame {
             for e in &mut self.world.enemies {
                 if e.alive && e.kind == EnemyKind::KilnWarden && e.telegraph && e.stagger == 0 {
                     e.stagger = 96;
+                    e.timer = 0;
                     e.telegraph = false;
                     e.boss_intent = 0;
                     e.hurt_flash = 10;
@@ -274,11 +277,15 @@ impl CubeGame {
         let floor_y = (rh - 2) as f32 * 16.0;
         let px = self.world.player.px;
         let py = self.world.player.py;
-        // Invincible & offensive while dashing (`slide_timer > 0`) OR skating/sliding fast off slopes/kickers!
-        let sliding = self.world.player.slide_timer > 0
-            || (self.world.player.skating && self.world.player.vx.abs() >= 3.6);
-        let base_dmg =
-            (if self.world.player.is_heavy_launch { 2 } else { 1 }) + self.world.progress.stats.bonus_damage;
+        // Invincible & offensive while dashing (`slide_timer > 0`) OR skating/sliding fast off slopes/kickers (never while aiming!).
+        let sliding = !self.world.player.aiming
+            && (self.world.player.slide_timer > 0
+                || (self.world.player.skating && self.world.player.vx.abs() >= 3.6));
+        let base_dmg = (if self.world.player.slide_timer > 0 && self.world.player.is_heavy_launch {
+            2
+        } else {
+            1
+        }) + self.world.progress.stats.bonus_damage;
 
         let mut wall_turn = vec![false; self.world.enemies.len()];
         for (ei, e) in self.world.enemies.iter().enumerate() {
@@ -307,10 +314,22 @@ impl CubeGame {
             if e.hurt_flash > 0 {
                 e.hurt_flash -= 1;
             }
-            if e.stagger > 0 {
+            let is_staggered = if e.stagger > 0 {
                 e.stagger -= 1;
-                continue;
-            }
+                if e.kind == EnemyKind::KilnWarden && (e.y < floor_y || e.vy < 0.0) {
+                    e.vy = (e.vy + 0.27).min(6.0);
+                    e.y += e.vy;
+                    if e.y >= floor_y {
+                        e.y = floor_y;
+                        e.vy = 0.0;
+                        e.vx *= 0.2;
+                    }
+                }
+                true
+            } else {
+                false
+            };
+            if !is_staggered {
             e.timer = e.timer.wrapping_add(1);
             e.telegraph = false;
 
@@ -459,6 +478,7 @@ impl CubeGame {
                     }
                 }
             }
+            }
 
             let (ehw, eh) = Self::enemy_hitbox(e.kind);
             let ey_mid = if e.kind == EnemyKind::CenserWisp {
@@ -494,7 +514,7 @@ impl CubeGame {
                         let refreshes_air = e.kind == EnemyKind::CenserWisp;
                         hit_event = Some((ei, e.x, ey_mid, dmg, b_dir, refreshes_air));
                     }
-                } else {
+                } else if !is_staggered {
                     hurt_player = true;
                 }
             }
@@ -579,8 +599,9 @@ impl CubeGame {
                 entered_p2 = true;
             }
             if is_boss {
-                if entered_p2 || (e.stagger == 0 && eff_dmg >= 4) {
-                    e.stagger = 24;
+                if entered_p2 {
+                    e.stagger = e.stagger.max(24);
+                    e.timer = 0;
                 }
             } else {
                 e.stagger = 10;
@@ -688,9 +709,10 @@ impl CubeGame {
         let mut hits = Vec::new();
         let px = self.world.player.px;
         let py = self.world.player.py - 12.0;
-        // Invincible & offensive while dashing (`slide_timer > 0`) OR skating/sliding fast off slopes/kickers!
-        let sliding = self.world.player.slide_timer > 0
-            || (self.world.player.skating && self.world.player.vx.abs() >= 3.6);
+        // Invincible & offensive while dashing (`slide_timer > 0`) OR skating/sliding fast off slopes/kickers (never while aiming!).
+        let sliding = !self.world.player.aiming
+            && (self.world.player.slide_timer > 0
+                || (self.world.player.skating && self.world.player.vx.abs() >= 3.6));
         let mirror = self.world.progress.stats.mirror_parry;
         for mut pr in std::mem::take(&mut self.world.projectiles) {
             if pr.life == 0 {
@@ -738,6 +760,7 @@ impl CubeGame {
                         pr.vx = -pr.vx * 1.75;
                         pr.vy = -pr.vy * 1.75;
                         pr.damage = 4;
+                        pr.life = pr.life.max(120);
                         pr.color = 0xE2C8FF;
                         self.world.player.soul_hp = (self.world.player.soul_hp + 1).min(6);
                         self.world.player.shade_glint = 12;

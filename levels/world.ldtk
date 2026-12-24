@@ -8891,6 +8891,29 @@
                 254
               ],
               "fieldInstances": []
+            },
+            {
+              "__identifier": "Bell",
+              "__grid": [
+                50,
+                8
+              ],
+              "__pivot": [
+                0.5,
+                0.5
+              ],
+              "__tags": [],
+              "__tile": null,
+              "__smartColor": "#FFFFFF",
+              "iid": "r04r10_Bell_800_128",
+              "width": 24,
+              "height": 24,
+              "defUid": 0,
+              "px": [
+                800,
+                128
+              ],
+              "fieldInstances": []
             }
           ]
         },
@@ -10298,7 +10321,7 @@
             3,
             3,
             3,
-            8,
+            3,
             1,
             1,
             1,
@@ -10844,7 +10867,7 @@
             {
               "__identifier": "Enemy",
               "__grid": [
-                38,
+                44,
                 26
               ],
               "__pivot": [
@@ -10859,7 +10882,7 @@
               "height": 24,
               "defUid": 10,
               "px": [
-                608,
+                704,
                 416
               ],
               "fieldInstances": [
@@ -13890,6 +13913,29 @@
               "px": [
                 320,
                 240
+              ],
+              "fieldInstances": []
+            },
+            {
+              "__identifier": "Bell",
+              "__grid": [
+                15,
+                9
+              ],
+              "__pivot": [
+                0.5,
+                0.5
+              ],
+              "__tags": [],
+              "__tile": null,
+              "__smartColor": "#FFFFFF",
+              "iid": "r06c_Bell_240_148",
+              "width": 24,
+              "height": 24,
+              "defUid": 0,
+              "px": [
+                240,
+                148
               ],
               "fieldInstances": []
             }
@@ -19797,7 +19843,7 @@
             {
               "__identifier": "Bell",
               "__grid": [
-                21,
+                20,
                 10
               ],
               "__pivot": [
@@ -19812,7 +19858,7 @@
               "height": 24,
               "defUid": 11,
               "px": [
-                336,
+                324,
                 160
               ],
               "fieldInstances": []
@@ -20069,29 +20115,6 @@
               "px": [
                 128,
                 192
-              ],
-              "fieldInstances": []
-            },
-            {
-              "__identifier": "PitRespawn",
-              "__grid": [
-                39,
-                15
-              ],
-              "__pivot": [
-                0.5,
-                1
-              ],
-              "__tags": [],
-              "__tile": null,
-              "__smartColor": "#FFFFFF",
-              "iid": "gen-r10-PitRespawn-624-240",
-              "width": 16,
-              "height": 16,
-              "defUid": 23,
-              "px": [
-                624,
-                240
               ],
               "fieldInstances": []
             }
@@ -21091,7 +21114,7 @@
         {
           "__identifier": "room_kind",
           "__type": "String",
-          "__value": "Combat",
+          "__value": "Treasure",
           "__tile": null,
           "defUid": 41,
           "realEditorValues": []
@@ -21791,6 +21814,29 @@
               "px": [
                 1448,
                 224
+              ],
+              "fieldInstances": []
+            },
+            {
+              "__identifier": "Bell",
+              "__grid": [
+                6,
+                9
+              ],
+              "__pivot": [
+                0.5,
+                0.5
+              ],
+              "__tags": [],
+              "__tile": null,
+              "__smartColor": "#FFFFFF",
+              "iid": "r11c_Bell_96_148",
+              "width": 24,
+              "height": 24,
+              "defUid": 0,
+              "px": [
+                96,
+                148
               ],
               "fieldInstances": []
             }

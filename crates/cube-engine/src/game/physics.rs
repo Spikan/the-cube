@@ -168,7 +168,7 @@ impl CubeGame {
         None
     }
 
-    pub(super) fn resolve_x(&mut self, prev_y: f32) {
+    pub(super) fn resolve_x(&mut self, prev_y: f32, was_ground: bool) {
         let Some((clamped_x, push_dir)) = self.find_solid_wall_x(
             self.world.player.px,
             self.world.player.py,
@@ -180,7 +180,7 @@ impl CubeGame {
         };
         self.world.player.px = clamped_x;
         let wall_side = if push_dir < 0.0 { 1 } else { -1 };
-        if self.world.player.spikes_out && !self.world.player.on_ground {
+        if self.world.player.spikes_out && !was_ground {
             self.stick_to_wall(wall_side);
         } else if self.world.player.slide_timer > 0 && self.world.player.wall_hit_cd == 0 {
             self.ricochet_x(push_dir);
@@ -783,7 +783,7 @@ impl CubeGame {
         (pts, bounce_pt)
     }
 
-    pub(crate) fn resolve_y(&mut self, prev_y: f32, drop_through: bool) {
+    pub(crate) fn resolve_y(&mut self, prev_y: f32, drop_through: bool, was_ground: bool) {
         let left = ((self.world.player.px - HALF_W + 2.0) / 16.0).floor() as i32;
         let right = ((self.world.player.px + HALF_W - 2.0) / 16.0).floor() as i32;
         if self.world.player.vy >= 0.0 {
@@ -794,7 +794,7 @@ impl CubeGame {
                     t == RoomTile::Platform && !drop_through && prev_y <= bot as f32 * 16.0 + 4.0;
                 if t == RoomTile::Solid || hit_plat {
                     let impact_vy = self.world.player.vy;
-                    let was_air = !self.world.player.on_ground;
+                    let was_air = !was_ground;
                     self.world.player.py = bot as f32 * 16.0;
                     if let Some((bvy, bst)) =
                         Self::compute_floor_bounce(self.world.player.vy, self.world.player.slide_timer)

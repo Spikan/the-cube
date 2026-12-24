@@ -131,7 +131,7 @@ pub fn draw_biome_backdrop(
             for col_x in (0..SCREEN_W as i32 + 32).step_by(32) {
                 let x = col_x + x_shift + (par_far % 32) - 16;
                 fill_rect_alpha(fb, x, y, 1, 16, 0x090712, 65);
-                let h = tile_hash(col_x / 32, row, b.id as u32 + 9);
+                let h = tile_hash(col_x / 32 - par_far.div_euclid(32), row, b.id as u32 + 9);
                 if h % 4 == 0 {
                     fill_rect_alpha(fb, x + 2, y + 2, 28, 12, brick_hi, 85);
                     fill_rect_alpha(fb, x + 2, y + 2, 28, 1, tint(brick_hi, 22), 70);
@@ -233,7 +233,7 @@ pub fn draw_biome_backdrop(
                         }
                         // Full-height wrought-iron chain truss + flanking bell ropes for true vertical belfry depth!
                         let cx = 240 + par_far;
-                        let chain_scroll = sy_off.rem_euclid(8);
+                        let chain_scroll = (par_y + sy_off).rem_euclid(8);
                         for link in (0..SCREEN_H as i32).step_by(8) {
                             fill_rect(
                                 fb,
@@ -309,7 +309,7 @@ pub fn draw_biome_backdrop(
             }
             if room_id == 8 {
                 // Subtle horizontal aqueduct tie-beams scrolling with vertical climb in R08!
-                let beam_off = sy_off.rem_euclid(64);
+                let beam_off = (par_y + sy_off).rem_euclid(64);
                 for by in (0..SCREEN_H as i32).step_by(64) {
                     fill_rect_alpha(fb, 0, by + beam_off, SCREEN_W as i32, 4, 0x0F1520, 120);
                 }
@@ -323,7 +323,7 @@ pub fn draw_biome_backdrop(
                     fill_rect_alpha(fb, x - 18, 0, 14, SCREEN_H as i32, 0x160C10, 180);
                     fill_rect_alpha(fb, x - 4, 0, 2, SCREEN_H as i32, 0x2C171B, 140);
                 }
-                let pulse = ((tick as f32 * 0.06).sin() * 8.0).round() as i32;
+                let pulse = (((tick as f32 * 0.06).sin() * 0.5 + 0.5) * 16.0).round() as i32;
                 for row in 0..56i32 {
                     let py = SCREEN_H as i32 - 1 - row;
                     let a = ((56 - row) as u32 * (64 + pulse.max(0) as u32)) / 56;
@@ -340,7 +340,7 @@ pub fn draw_biome_backdrop(
             }
             // The First Kiln: cooled charred-crimson grate so bright orange projectiles pop cleanly
             let kx = 240 + par_far;
-            let pulse = ((tick as f32 * 0.08).sin() * 6.0) as u32;
+            let pulse = (((tick as f32 * 0.08).sin() * 0.5 + 0.5) * 12.0).round() as u32;
             radial_glow(fb, kx, 168 + sy_off, 128, 0x5E1B1E, 36 + pulse);
             draw_lancet(fb, kx, 84 + sy_off, 58, 152, 0x0A0508, 250);
             draw_lancet(fb, kx, 88 + sy_off, 53, 146, 0x1A080C, 240);
@@ -562,9 +562,18 @@ pub fn draw_room_tiles(
                         }
                         // Faint upward iron suspension chains on Undercroft & Kiln platforms
                         if (b.id == 2 || b.id == 3) && (!left_plat || !right_plat) && ty > 3 {
-                            let cx = if !left_plat { x + 4 } else { x + TILE - 5 };
-                            for cy in (2 * TILE..y).step_by(6) {
-                                fill_rect_alpha(fb, cx, cy, 1, 3, 0x7A8499, 78);
+                            let start_y = (2 * TILE - cam_yi + sy_off).max(0);
+                            if !left_plat {
+                                let cx = x + 4;
+                                for cy in (start_y..y).step_by(6) {
+                                    fill_rect_alpha(fb, cx, cy, 1, 3, 0x7A8499, 78);
+                                }
+                            }
+                            if !right_plat {
+                                let cx = x + TILE - 5;
+                                for cy in (start_y..y).step_by(6) {
+                                    fill_rect_alpha(fb, cx, cy, 1, 3, 0x7A8499, 78);
+                                }
                             }
                         }
                     }
@@ -591,7 +600,7 @@ pub fn draw_room_tiles(
                     if slash {
                         fill_triangle(fb, x, y + TILE - 1, x + TILE - 1, y + TILE - 1, x + TILE - 1, y, 0x162C42);
                         fill_triangle(fb, x + 2, y + TILE - 2, x + TILE - 2, y + TILE - 2, x + TILE - 2, y + 2, 0x3D9AD1);
-                        for k in 0..TILE - 1 {
+                        for k in 0..TILE {
                             put_px(fb, x + k, y + TILE - 1 - k, 0xE8FCFF);
                             if k + 1 < TILE {
                                 put_px(fb, x + k + 1, y + TILE - 1 - k, 0x9DEFFF);
@@ -600,7 +609,7 @@ pub fn draw_room_tiles(
                     } else {
                         fill_triangle(fb, x, y, x, y + TILE - 1, x + TILE - 1, y + TILE - 1, 0x162C42);
                         fill_triangle(fb, x + 1, y + 2, x + 1, y + TILE - 2, x + TILE - 3, y + TILE - 2, 0x3D9AD1);
-                        for k in 0..TILE - 1 {
+                        for k in 0..TILE {
                             put_px(fb, x + k, y + k, 0xE8FCFF);
                             if k > 0 {
                                 put_px(fb, x + k - 1, y + k, 0x9DEFFF);
