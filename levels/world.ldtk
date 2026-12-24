@@ -4766,31 +4766,6 @@
               "__worldY": 656
             },
             {
-              "__identifier": "Bell",
-              "__grid": [
-                15,
-                32
-              ],
-              "__pivot": [
-                0.5,
-                1
-              ],
-              "__tags": [],
-              "__tile": null,
-              "__smartColor": "#FFFFFF",
-              "iid": "00000000-0000-4000-8000-0000000003fd",
-              "width": 24,
-              "height": 24,
-              "defUid": 11,
-              "px": [
-                240,
-                512
-              ],
-              "fieldInstances": [],
-              "__worldX": 288,
-              "__worldY": 568
-            },
-            {
               "__identifier": "Enemy",
               "__grid": [
                 14,
@@ -4830,31 +4805,6 @@
               ],
               "__worldX": 200,
               "__worldY": 656
-            },
-            {
-              "__identifier": "Bell",
-              "__grid": [
-                15,
-                43
-              ],
-              "__pivot": [
-                0.5,
-                1
-              ],
-              "__tags": [],
-              "__tile": null,
-              "__smartColor": "#FFFFFF",
-              "iid": "00000000-0000-4000-8000-0000000003fd",
-              "width": 24,
-              "height": 24,
-              "defUid": 11,
-              "px": [
-                240,
-                696
-              ],
-              "fieldInstances": [],
-              "__worldX": 288,
-              "__worldY": 568
             },
             {
               "__identifier": "Tablet",
@@ -5091,236 +5041,6 @@
               "__worldY": 544
             },
             {
-              "__identifier": "Bell",
-              "__grid": [
-                9,
-                27
-              ],
-              "__pivot": [
-                0.5,
-                0.5
-              ],
-              "__tags": [],
-              "__tile": null,
-              "__smartColor": "#FFFFFF",
-              "iid": "auto_Bell_144_432",
-              "width": 16,
-              "height": 16,
-              "defUid": 0,
-              "px": [
-                144,
-                432
-              ],
-              "fieldInstances": []
-            },
-            {
-              "__identifier": "Bell",
-              "__grid": [
-                21,
-                27
-              ],
-              "__pivot": [
-                0.5,
-                0.5
-              ],
-              "__tags": [],
-              "__tile": null,
-              "__smartColor": "#FFFFFF",
-              "iid": "auto_Bell_336_432",
-              "width": 16,
-              "height": 16,
-              "defUid": 0,
-              "px": [
-                336,
-                432
-              ],
-              "fieldInstances": []
-            },
-            {
-              "__identifier": "Bell",
-              "__grid": [
-                9,
-                37
-              ],
-              "__pivot": [
-                0.5,
-                0.5
-              ],
-              "__tags": [],
-              "__tile": null,
-              "__smartColor": "#FFFFFF",
-              "iid": "auto_Bell_144_592",
-              "width": 16,
-              "height": 16,
-              "defUid": 0,
-              "px": [
-                144,
-                592
-              ],
-              "fieldInstances": []
-            },
-            {
-              "__identifier": "Bell",
-              "__grid": [
-                21,
-                37
-              ],
-              "__pivot": [
-                0.5,
-                0.5
-              ],
-              "__tags": [],
-              "__tile": null,
-              "__smartColor": "#FFFFFF",
-              "iid": "auto_Bell_336_592",
-              "width": 16,
-              "height": 16,
-              "defUid": 0,
-              "px": [
-                336,
-                592
-              ],
-              "fieldInstances": []
-            },
-            {
-              "__identifier": "Bell",
-              "__grid": [
-                15,
-                47
-              ],
-              "__pivot": [
-                0.5,
-                0.5
-              ],
-              "__tags": [],
-              "__tile": null,
-              "__smartColor": "#FFFFFF",
-              "iid": "auto_Bell_240_760",
-              "width": 16,
-              "height": 16,
-              "defUid": 0,
-              "px": [
-                240,
-                760
-              ],
-              "fieldInstances": []
-            },
-            {
-              "__identifier": "Coin",
-              "__grid": [
-                15,
-                24
-              ],
-              "__pivot": [
-                0.5,
-                0.5
-              ],
-              "__tags": [],
-              "__tile": null,
-              "__smartColor": "#FFFFFF",
-              "iid": "auto_Coin_240_392",
-              "width": 16,
-              "height": 16,
-              "defUid": 0,
-              "px": [
-                240,
-                392
-              ],
-              "fieldInstances": []
-            },
-            {
-              "__identifier": "Coin",
-              "__grid": [
-                15,
-                29
-              ],
-              "__pivot": [
-                0.5,
-                0.5
-              ],
-              "__tags": [],
-              "__tile": null,
-              "__smartColor": "#FFFFFF",
-              "iid": "auto_Coin_240_464",
-              "width": 16,
-              "height": 16,
-              "defUid": 0,
-              "px": [
-                240,
-                464
-              ],
-              "fieldInstances": []
-            },
-            {
-              "__identifier": "Coin",
-              "__grid": [
-                15,
-                34
-              ],
-              "__pivot": [
-                0.5,
-                0.5
-              ],
-              "__tags": [],
-              "__tile": null,
-              "__smartColor": "#FFFFFF",
-              "iid": "auto_Coin_240_552",
-              "width": 16,
-              "height": 16,
-              "defUid": 0,
-              "px": [
-                240,
-                552
-              ],
-              "fieldInstances": []
-            },
-            {
-              "__identifier": "Coin",
-              "__grid": [
-                15,
-                39
-              ],
-              "__pivot": [
-                0.5,
-                0.5
-              ],
-              "__tags": [],
-              "__tile": null,
-              "__smartColor": "#FFFFFF",
-              "iid": "auto_Coin_240_624",
-              "width": 16,
-              "height": 16,
-              "defUid": 0,
-              "px": [
-                240,
-                624
-              ],
-              "fieldInstances": []
-            },
-            {
-              "__identifier": "Coin",
-              "__grid": [
-                15,
-                45
-              ],
-              "__pivot": [
-                0.5,
-                0.5
-              ],
-              "__tags": [],
-              "__tile": null,
-              "__smartColor": "#FFFFFF",
-              "iid": "auto_Coin_240_728",
-              "width": 16,
-              "height": 16,
-              "defUid": 0,
-              "px": [
-                240,
-                728
-              ],
-              "fieldInstances": []
-            },
-            {
               "__identifier": "Barrier",
               "__grid": [
                 6,
@@ -5392,6 +5112,374 @@
               "px": [
                 68,
                 712
+              ],
+              "fieldInstances": []
+            },
+            {
+              "__identifier": "Bell",
+              "__grid": [
+                8,
+                45
+              ],
+              "__pivot": [
+                0.5,
+                0.5
+              ],
+              "__tags": [],
+              "__tile": null,
+              "__smartColor": "#FFFFFF",
+              "iid": "r02z_Bell_128_720",
+              "width": 16,
+              "height": 16,
+              "defUid": 0,
+              "px": [
+                128,
+                720
+              ],
+              "fieldInstances": []
+            },
+            {
+              "__identifier": "Bell",
+              "__grid": [
+                22,
+                41
+              ],
+              "__pivot": [
+                0.5,
+                0.5
+              ],
+              "__tags": [],
+              "__tile": null,
+              "__smartColor": "#FFFFFF",
+              "iid": "r02z_Bell_352_656",
+              "width": 16,
+              "height": 16,
+              "defUid": 0,
+              "px": [
+                352,
+                656
+              ],
+              "fieldInstances": []
+            },
+            {
+              "__identifier": "Bell",
+              "__grid": [
+                8,
+                37
+              ],
+              "__pivot": [
+                0.5,
+                0.5
+              ],
+              "__tags": [],
+              "__tile": null,
+              "__smartColor": "#FFFFFF",
+              "iid": "r02z_Bell_128_592",
+              "width": 16,
+              "height": 16,
+              "defUid": 0,
+              "px": [
+                128,
+                592
+              ],
+              "fieldInstances": []
+            },
+            {
+              "__identifier": "Bell",
+              "__grid": [
+                22,
+                33
+              ],
+              "__pivot": [
+                0.5,
+                0.5
+              ],
+              "__tags": [],
+              "__tile": null,
+              "__smartColor": "#FFFFFF",
+              "iid": "r02z_Bell_352_528",
+              "width": 16,
+              "height": 16,
+              "defUid": 0,
+              "px": [
+                352,
+                528
+              ],
+              "fieldInstances": []
+            },
+            {
+              "__identifier": "Bell",
+              "__grid": [
+                8,
+                29
+              ],
+              "__pivot": [
+                0.5,
+                0.5
+              ],
+              "__tags": [],
+              "__tile": null,
+              "__smartColor": "#FFFFFF",
+              "iid": "r02z_Bell_128_464",
+              "width": 16,
+              "height": 16,
+              "defUid": 0,
+              "px": [
+                128,
+                464
+              ],
+              "fieldInstances": []
+            },
+            {
+              "__identifier": "Bell",
+              "__grid": [
+                22,
+                25
+              ],
+              "__pivot": [
+                0.5,
+                0.5
+              ],
+              "__tags": [],
+              "__tile": null,
+              "__smartColor": "#FFFFFF",
+              "iid": "r02z_Bell_352_400",
+              "width": 16,
+              "height": 16,
+              "defUid": 0,
+              "px": [
+                352,
+                400
+              ],
+              "fieldInstances": []
+            },
+            {
+              "__identifier": "Coin",
+              "__grid": [
+                12,
+                43
+              ],
+              "__pivot": [
+                0.5,
+                0.5
+              ],
+              "__tags": [],
+              "__tile": null,
+              "__smartColor": "#FFFFFF",
+              "iid": "r02z_Coin_202_699",
+              "width": 16,
+              "height": 16,
+              "defUid": 0,
+              "px": [
+                202,
+                699
+              ],
+              "fieldInstances": []
+            },
+            {
+              "__identifier": "Coin",
+              "__grid": [
+                17,
+                42
+              ],
+              "__pivot": [
+                0.5,
+                0.5
+              ],
+              "__tags": [],
+              "__tile": null,
+              "__smartColor": "#FFFFFF",
+              "iid": "r02z_Coin_278_677",
+              "width": 16,
+              "height": 16,
+              "defUid": 0,
+              "px": [
+                278,
+                677
+              ],
+              "fieldInstances": []
+            },
+            {
+              "__identifier": "Coin",
+              "__grid": [
+                17,
+                39
+              ],
+              "__pivot": [
+                0.5,
+                0.5
+              ],
+              "__tags": [],
+              "__tile": null,
+              "__smartColor": "#FFFFFF",
+              "iid": "r02z_Coin_278_635",
+              "width": 16,
+              "height": 16,
+              "defUid": 0,
+              "px": [
+                278,
+                635
+              ],
+              "fieldInstances": []
+            },
+            {
+              "__identifier": "Coin",
+              "__grid": [
+                12,
+                38
+              ],
+              "__pivot": [
+                0.5,
+                0.5
+              ],
+              "__tags": [],
+              "__tile": null,
+              "__smartColor": "#FFFFFF",
+              "iid": "r02z_Coin_202_613",
+              "width": 16,
+              "height": 16,
+              "defUid": 0,
+              "px": [
+                202,
+                613
+              ],
+              "fieldInstances": []
+            },
+            {
+              "__identifier": "Coin",
+              "__grid": [
+                12,
+                35
+              ],
+              "__pivot": [
+                0.5,
+                0.5
+              ],
+              "__tags": [],
+              "__tile": null,
+              "__smartColor": "#FFFFFF",
+              "iid": "r02z_Coin_202_571",
+              "width": 16,
+              "height": 16,
+              "defUid": 0,
+              "px": [
+                202,
+                571
+              ],
+              "fieldInstances": []
+            },
+            {
+              "__identifier": "Coin",
+              "__grid": [
+                17,
+                34
+              ],
+              "__pivot": [
+                0.5,
+                0.5
+              ],
+              "__tags": [],
+              "__tile": null,
+              "__smartColor": "#FFFFFF",
+              "iid": "r02z_Coin_278_549",
+              "width": 16,
+              "height": 16,
+              "defUid": 0,
+              "px": [
+                278,
+                549
+              ],
+              "fieldInstances": []
+            },
+            {
+              "__identifier": "Coin",
+              "__grid": [
+                17,
+                31
+              ],
+              "__pivot": [
+                0.5,
+                0.5
+              ],
+              "__tags": [],
+              "__tile": null,
+              "__smartColor": "#FFFFFF",
+              "iid": "r02z_Coin_278_507",
+              "width": 16,
+              "height": 16,
+              "defUid": 0,
+              "px": [
+                278,
+                507
+              ],
+              "fieldInstances": []
+            },
+            {
+              "__identifier": "Coin",
+              "__grid": [
+                12,
+                30
+              ],
+              "__pivot": [
+                0.5,
+                0.5
+              ],
+              "__tags": [],
+              "__tile": null,
+              "__smartColor": "#FFFFFF",
+              "iid": "r02z_Coin_202_485",
+              "width": 16,
+              "height": 16,
+              "defUid": 0,
+              "px": [
+                202,
+                485
+              ],
+              "fieldInstances": []
+            },
+            {
+              "__identifier": "Coin",
+              "__grid": [
+                12,
+                27
+              ],
+              "__pivot": [
+                0.5,
+                0.5
+              ],
+              "__tags": [],
+              "__tile": null,
+              "__smartColor": "#FFFFFF",
+              "iid": "r02z_Coin_202_443",
+              "width": 16,
+              "height": 16,
+              "defUid": 0,
+              "px": [
+                202,
+                443
+              ],
+              "fieldInstances": []
+            },
+            {
+              "__identifier": "Coin",
+              "__grid": [
+                17,
+                26
+              ],
+              "__pivot": [
+                0.5,
+                0.5
+              ],
+              "__tags": [],
+              "__tile": null,
+              "__smartColor": "#FFFFFF",
+              "iid": "r02z_Coin_278_421",
+              "width": 16,
+              "height": 16,
+              "defUid": 0,
+              "px": [
+                278,
+                421
               ],
               "fieldInstances": []
             }
