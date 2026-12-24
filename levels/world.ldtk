@@ -5026,7 +5026,7 @@
                 {
                   "__identifier": "gate_flag",
                   "__type": "Int",
-                  "__value": -1,
+                  "__value": 1,
                   "__tile": null,
                   "defUid": 52,
                   "realEditorValues": []
@@ -6030,52 +6030,6 @@
               ],
               "__worldX": 200,
               "__worldY": 656
-            },
-            {
-              "__identifier": "Bell",
-              "__grid": [
-                13,
-                14
-              ],
-              "__pivot": [
-                0.5,
-                0.5
-              ],
-              "__tags": [],
-              "__tile": null,
-              "__smartColor": "#FFD23F",
-              "iid": "00000000-0000-4000-8000-0000000f0201",
-              "width": 24,
-              "height": 24,
-              "defUid": 11,
-              "px": [
-                208,
-                224
-              ],
-              "fieldInstances": []
-            },
-            {
-              "__identifier": "Bell",
-              "__grid": [
-                17,
-                8
-              ],
-              "__pivot": [
-                0.5,
-                0.5
-              ],
-              "__tags": [],
-              "__tile": null,
-              "__smartColor": "#FFD23F",
-              "iid": "00000000-0000-4000-8000-0000000f0202",
-              "width": 24,
-              "height": 24,
-              "defUid": 11,
-              "px": [
-                272,
-                128
-              ],
-              "fieldInstances": []
             },
             {
               "__identifier": "Coin",
@@ -19421,7 +19375,7 @@
                 {
                   "__identifier": "gate_flag",
                   "__type": "Int",
-                  "__value": -1,
+                  "__value": 1,
                   "__tile": null,
                   "defUid": 52,
                   "realEditorValues": []
