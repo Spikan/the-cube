@@ -724,6 +724,9 @@ impl CubeGame {
                 if entered_p2 {
                     e.stagger = e.stagger.max(24);
                     e.timer = 0;
+                } else if e.stagger > 0 {
+                    // Cap punish window to ~3 juicy 2x hits per Bell-stagger (no 1-cycle pinball melt!).
+                    e.stagger = e.stagger.saturating_sub(42);
                 }
             } else {
                 e.stagger = 10;

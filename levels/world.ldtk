@@ -3198,88 +3198,6 @@
             {
               "__identifier": "Enemy",
               "__grid": [
-                22,
-                19
-              ],
-              "__pivot": [
-                0.5,
-                1
-              ],
-              "__tags": [],
-              "__tile": null,
-              "__smartColor": "#FFFFFF",
-              "iid": "00000000-0000-4000-8000-0000000003f9",
-              "width": 16,
-              "height": 24,
-              "defUid": 10,
-              "px": [
-                360,
-                304
-              ],
-              "fieldInstances": [
-                {
-                  "__identifier": "kind",
-                  "__type": "String",
-                  "__value": "AshHusk",
-                  "__tile": null,
-                  "defUid": 30,
-                  "realEditorValues": [
-                    {
-                      "id": "V_String",
-                      "params": [
-                        "AshHusk"
-                      ]
-                    }
-                  ]
-                }
-              ],
-              "__worldX": 200,
-              "__worldY": 656
-            },
-            {
-              "__identifier": "Enemy",
-              "__grid": [
-                32,
-                22
-              ],
-              "__pivot": [
-                0.5,
-                1
-              ],
-              "__tags": [],
-              "__tile": null,
-              "__smartColor": "#FFFFFF",
-              "iid": "00000000-0000-4000-8000-0000000003f9",
-              "width": 16,
-              "height": 24,
-              "defUid": 10,
-              "px": [
-                520,
-                352
-              ],
-              "fieldInstances": [
-                {
-                  "__identifier": "kind",
-                  "__type": "String",
-                  "__value": "AshHusk",
-                  "__tile": null,
-                  "defUid": 30,
-                  "realEditorValues": [
-                    {
-                      "id": "V_String",
-                      "params": [
-                        "AshHusk"
-                      ]
-                    }
-                  ]
-                }
-              ],
-              "__worldX": 200,
-              "__worldY": 656
-            },
-            {
-              "__identifier": "Enemy",
-              "__grid": [
                 31,
                 17
               ],
@@ -5307,47 +5225,6 @@
               "__worldY": 568
             },
             {
-              "__identifier": "Enemy",
-              "__grid": [
-                15,
-                30
-              ],
-              "__pivot": [
-                0.5,
-                1
-              ],
-              "__tags": [],
-              "__tile": null,
-              "__smartColor": "#FFFFFF",
-              "iid": "00000000-0000-4000-8000-0000000003f9",
-              "width": 16,
-              "height": 24,
-              "defUid": 10,
-              "px": [
-                240,
-                480
-              ],
-              "fieldInstances": [
-                {
-                  "__identifier": "kind",
-                  "__type": "String",
-                  "__value": "CenserWisp",
-                  "__tile": null,
-                  "defUid": 30,
-                  "realEditorValues": [
-                    {
-                      "id": "V_String",
-                      "params": [
-                        "AshHusk"
-                      ]
-                    }
-                  ]
-                }
-              ],
-              "__worldX": 200,
-              "__worldY": 656
-            },
-            {
               "__identifier": "Tablet",
               "__grid": [
                 7,
@@ -5969,47 +5846,6 @@
               "px": [
                 240,
                 608
-              ],
-              "fieldInstances": [
-                {
-                  "__identifier": "kind",
-                  "__type": "String",
-                  "__value": "CenserWisp",
-                  "__tile": null,
-                  "defUid": 30,
-                  "realEditorValues": [
-                    {
-                      "id": "V_String",
-                      "params": [
-                        "AshHusk"
-                      ]
-                    }
-                  ]
-                }
-              ],
-              "__worldX": 200,
-              "__worldY": 656
-            },
-            {
-              "__identifier": "Enemy",
-              "__grid": [
-                15,
-                46
-              ],
-              "__pivot": [
-                0.5,
-                1
-              ],
-              "__tags": [],
-              "__tile": null,
-              "__smartColor": "#FFFFFF",
-              "iid": "e6d2165e-ffd2-4531-b304-9dc1c4ad974f",
-              "width": 16,
-              "height": 24,
-              "defUid": 10,
-              "px": [
-                240,
-                736
               ],
               "fieldInstances": [
                 {
@@ -12331,88 +12167,6 @@
                 416
               ],
               "fieldInstances": []
-            },
-            {
-              "__identifier": "Enemy",
-              "__grid": [
-                16,
-                11
-              ],
-              "__pivot": [
-                0.5,
-                1
-              ],
-              "__tags": [],
-              "__tile": null,
-              "__smartColor": "#FFFFFF",
-              "iid": "98cbfab5-75d4-443c-ab29-fdbd0ddf4b2e",
-              "width": 16,
-              "height": 24,
-              "defUid": 10,
-              "px": [
-                256,
-                176
-              ],
-              "fieldInstances": [
-                {
-                  "__identifier": "kind",
-                  "__type": "String",
-                  "__value": "CenserWisp",
-                  "__tile": null,
-                  "defUid": 30,
-                  "realEditorValues": [
-                    {
-                      "id": "V_String",
-                      "params": [
-                        "AshHusk"
-                      ]
-                    }
-                  ]
-                }
-              ],
-              "__worldX": 200,
-              "__worldY": 656
-            },
-            {
-              "__identifier": "Enemy",
-              "__grid": [
-                42,
-                11
-              ],
-              "__pivot": [
-                0.5,
-                1
-              ],
-              "__tags": [],
-              "__tile": null,
-              "__smartColor": "#FFFFFF",
-              "iid": "dbeced2f-07f2-4884-b112-24f995c6d110",
-              "width": 16,
-              "height": 24,
-              "defUid": 10,
-              "px": [
-                672,
-                176
-              ],
-              "fieldInstances": [
-                {
-                  "__identifier": "kind",
-                  "__type": "String",
-                  "__value": "CenserWisp",
-                  "__tile": null,
-                  "defUid": 30,
-                  "realEditorValues": [
-                    {
-                      "id": "V_String",
-                      "params": [
-                        "AshHusk"
-                      ]
-                    }
-                  ]
-                }
-              ],
-              "__worldX": 200,
-              "__worldY": 656
             }
           ]
         },
