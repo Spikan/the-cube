@@ -1323,19 +1323,19 @@ fn slopes_respect_uphill_and_idle_and_r04_slope_feeds_kicker() {
         g.world.player.vx
     );
 
-    // Walking uphill on R01 SlopeUpRight (col 17, row 21) must not trigger skating or exceed walk speed!
+    // Running uphill on R01 SlopeUpRight (col 17, row 21) boosts momentum cleanly into the top Kickers!
     g.world.cur_room = g.room_by_key("silent_narthex").unwrap();
     g.world.player.px = 17.0 * 16.0 + 2.0;
     g.world.player.py = 22.0 * 16.0 - 2.0;
     g.world.player.vx = 0.0;
     g.world.player.skating = false;
     g.world.player.on_ground = true;
-    for _ in 0..4 {
+    for _ in 0..8 {
         g.step_frame(InputState { buttons: btn::RIGHT }, false, false);
     }
     assert!(
-        !g.world.player.skating && g.world.player.vx <= 2.7,
-        "Walking uphill must not trigger skating boost! skating={}, vx={}",
+        g.world.player.skating && g.world.player.vx > 2.8,
+        "Running uphill on slope must boost momentum! skating={}, vx={}",
         g.world.player.skating, g.world.player.vx
     );
 

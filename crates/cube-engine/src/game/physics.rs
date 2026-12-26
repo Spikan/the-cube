@@ -1162,9 +1162,17 @@ impl CubeGame {
                     self.world.player.skating = true;
                 }
             } else if moving_uphill {
-                // Let walking uphill climb cleanly with zero stutter; bleed excess ramp speed gently!
-                if self.world.player.vx.abs() > walk_spd {
-                    self.world.player.vx += downhill_dir * 0.08;
+                // Uphill booster: running up a 45° ramp builds crisp launch momentum into Kickers!
+                let uphill_dir = -downhill_dir;
+                let boost_cap = (walk_spd + 1.75).max(5.2);
+                if self.world.player.vx.abs() < boost_cap {
+                    self.world.player.vx =
+                        (self.world.player.vx + uphill_dir * 0.22).clamp(-boost_cap, boost_cap);
+                } else {
+                    self.world.player.vx += downhill_dir * 0.06;
+                }
+                if self.world.player.vx.abs() > 2.4 {
+                    self.world.player.skating = true;
                 }
             } else if self.world.player.vx.abs() < 1.8 {
                 // Stay calmly planted when standing idle on a slope instead of creeping backward!
