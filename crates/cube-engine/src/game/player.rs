@@ -299,6 +299,7 @@ impl CubeGame {
     pub(super) fn step_spikes_and_aim(
         &mut self,
         spikes_held: bool,
+        spikes_edge: bool,
         slide_edge: bool,
         slide_now: bool,
         cancel_edge: bool,
@@ -308,7 +309,13 @@ impl CubeGame {
         down_now: bool,
     ) {
         let was_spikes = self.world.player.spikes_out;
-        self.world.player.spikes_out = self.world.progress.spikes_unlocked && spikes_held;
+        if !self.world.progress.spikes_unlocked {
+            self.world.player.spikes_out = false;
+        } else if self.hold_spikes_enabled() {
+            self.world.player.spikes_out = spikes_held;
+        } else if spikes_edge {
+            self.world.player.spikes_out = !self.world.player.spikes_out;
+        }
         if !self.world.player.spikes_out {
             self.world.player.clinging_wall = 0;
         } else {

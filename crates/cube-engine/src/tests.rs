@@ -825,7 +825,7 @@ fn aim_cancel_aborts_without_launching_and_spike_pogo_bounces_off_spikes() {
     g.world.player.vy = 5.0;
     g.world.player.slide_timer = 0;
     let hp_before = g.world.player.hp;
-    g.step_frame(InputState { buttons: btn::DOWN }, false, true);
+    g.step_frame(InputState { buttons: btn::DOWN }, false, false);
     assert_eq!(g.world.player.hp, hp_before, "Downward Spike-Pogo must not hurt player!");
     assert!(g.world.player.vy < 0.0, "Downward Spike-Pogo must bounce player upward!");
 }
@@ -3553,4 +3553,44 @@ fn render_ambient_rooms_preview() {
         std::fs::write(&ppm_path, bytes).expect("write ppm");
         println!("WROTE {ppm_path} (target {path})");
     }
+}
+
+#[test]
+fn spikes_default_to_toggle_and_hold_setting_persists_plus_boss_intro_sync() {
+    let mut g = CubeGame::new(48_000, 0);
+    g.enter_debug_sandbox();
+    g.world.progress.spikes_unlocked = true;
+    g.world.player.spikes_out = false;
+    assert!(!g.hold_spikes_enabled(), "Spikes must default to Toggle mode");
+
+    // 1) Toggle mode: press turns spikes ON, release keeps them ON, second press turns them OFF.
+    let _ = g.step_frame(InputState::default(), false, true);
+    assert!(g.world.player.spikes_out, "First press must toggle spikes ON");
+    let _ = g.step_frame(InputState::default(), false, false);
+    assert!(g.world.player.spikes_out, "Releasing key in Toggle mode must keep spikes ON");
+    let _ = g.step_frame(InputState::default(), false, true);
+    assert!(!g.world.player.spikes_out, "Second press must toggle spikes OFF");
+    let _ = g.step_frame(InputState::default(), false, false);
+
+    // 2) Enable Hold Spikes setting (`opt:hold_spikes`) and verify round-trip + Hold behavior.
+    g.toggle_named_opt("opt:hold_spikes");
+    assert!(g.hold_spikes_enabled());
+    let encoded = g.export_meta();
+    let mut g2 = CubeGame::new(48_000, 0);
+    g2.load_meta(&encoded);
+    assert!(g2.hold_spikes_enabled(), "opt:hold_spikes must persist in cube3 save");
+    let _ = g.step_frame(InputState::default(), false, true);
+    assert!(g.world.player.spikes_out, "Hold mode: held keeps spikes ON");
+    let _ = g.step_frame(InputState::default(), false, false);
+    assert!(!g.world.player.spikes_out, "Hold mode: releasing turns spikes OFF");
+
+    // 3) Boss intro starts at 390 frames (6.50s + 0.20s room transition = 6.70s song drop) and completes cleanly.
+    let r07 = g.room_by_key("first_kiln").unwrap();
+    g.enter_room(r07, 940.0, 320.0, None);
+    assert_eq!(g.world.fx.boss_drop_timer, 390);
+    for _ in 0..390 {
+        let _ = g.step_frame(InputState::default(), false, false);
+    }
+    assert_eq!(g.world.fx.boss_drop_timer, 0);
+    assert!((g.world.progress.seen_flags & (1 << 11)) != 0);
 }

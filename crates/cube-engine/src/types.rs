@@ -540,7 +540,7 @@ pub struct FxState {
     pub shake: u8,
     pub fade_alpha: i32,
     pub fade_dir: i8,
-    pub boss_drop_timer: u8,
+    pub boss_drop_timer: u16,
     pub boss_bar_trail: f32,
     pub room_grace: u8,
 }

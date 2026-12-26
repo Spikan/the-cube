@@ -631,9 +631,9 @@ impl CubeGame {
 
     fn hover_settings(&mut self, sx: f32, sy: f32) {
         if (114.0..=366.0).contains(&sx) {
-            for i in 0..7u8 {
-                let y = 74.0 + i as f32 * 19.0;
-                if sy >= y - 4.0 && sy <= y + 13.0 {
+            for i in 0..8u8 {
+                let y = 68.0 + i as f32 * 18.0;
+                if sy >= y - 4.0 && sy <= y + 12.0 {
                     if self.world.menu.settings_cursor != i {
                         self.world.menu.settings_cursor = i;
                         self.audio.trigger(Sfx::UiMove);
@@ -646,9 +646,9 @@ impl CubeGame {
 
     fn click_settings(&mut self, sx: f32, sy: f32) {
         if (114.0..=366.0).contains(&sx) {
-            for i in 0..7u8 {
-                let y = 74.0 + i as f32 * 19.0;
-                if sy >= y - 4.0 && sy <= y + 13.0 {
+            for i in 0..8u8 {
+                let y = 68.0 + i as f32 * 18.0;
+                if sy >= y - 4.0 && sy <= y + 12.0 {
                     self.world.menu.settings_cursor = i;
                     // Direct click-to-set on the 10-segment slider bars (x = 248..316, width 68px).
                     if (i == 0 || i == 1) && (244.0..=320.0).contains(&sx) {
@@ -687,7 +687,7 @@ impl CubeGame {
         menu_ok: bool,
         menu_back: bool,
     ) {
-        const N: u8 = 7;
+        const N: u8 = 8;
         let adjust_step = |cur_f: f32, delta: i32| -> (f32, u8) {
             let cur_i = ((cur_f * 10.0).round() as i32).clamp(0, 10);
             let next_i = (cur_i + delta).clamp(0, 10) as u8;
@@ -737,6 +737,10 @@ impl CubeGame {
                     self.toggle_named_opt("opt:show_fps");
                     self.audio.trigger(Sfx::UiMove);
                 }
+                6 => {
+                    self.toggle_named_opt("opt:hold_spikes");
+                    self.audio.trigger(Sfx::UiMove);
+                }
                 _ => {}
             }
         } else if menu_ok {
@@ -777,6 +781,10 @@ impl CubeGame {
                 }
                 5 => {
                     self.toggle_named_opt("opt:show_fps");
+                    self.audio.trigger(Sfx::UiMove);
+                }
+                6 => {
+                    self.toggle_named_opt("opt:hold_spikes");
                     self.audio.trigger(Sfx::UiMove);
                 }
                 _ => {

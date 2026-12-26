@@ -335,6 +335,45 @@ impl CubeGame {
         }
         }
 
+        // Cinematic Boss Intro letterbox + title card synced to the 6.70s lead-up of `kiln_warden.mp3`
+        if self.world.fx.boss_drop_timer > 0 && self.world.mode == Mode::Playing {
+            let t = self.world.fx.boss_drop_timer;
+            let bar_h = if t > 366 {
+                ((390 - t) as i32 * 22 / 24).clamp(1, 22)
+            } else if t < 36 {
+                (t as i32 * 22 / 36).clamp(1, 22)
+            } else {
+                22
+            };
+            fill_rect(fb, 0, 0, SCREEN_W as i32, bar_h, 0x05030B);
+            fill_rect(fb, 0, SCREEN_H as i32 - bar_h, SCREEN_W as i32, bar_h, 0x05030B);
+            fill_rect_alpha(fb, 0, bar_h, SCREEN_W as i32, 1, 0x8F4639, 180);
+            fill_rect_alpha(fb, 0, SCREEN_H as i32 - bar_h - 1, SCREEN_W as i32, 1, 0x8F4639, 180);
+            if (28..=178).contains(&t) {
+                let alpha = if t > 160 {
+                    ((178 - t) as u32 * 210 / 18).min(210)
+                } else if t < 48 {
+                    ((t - 28) as u32 * 210 / 20).min(210)
+                } else {
+                    210
+                };
+                fill_rect_alpha(fb, 0, 36, SCREEN_W as i32, 42, 0x0A050D, alpha);
+                fill_rect_alpha(fb, 76, 40, 328, 1, 0xFFD23F, alpha);
+                fill_rect_alpha(fb, 76, 74, 328, 1, 0x8F4639, alpha);
+                if alpha >= 90 {
+                    let room = &self.world.rooms[self.world.cur_room];
+                    let title = if room.boss_name.is_empty() {
+                        "THE BELFRY KEEPER"
+                    } else {
+                        room.boss_name
+                    };
+                    draw_gothic_header(fb, 240, 44, title, 0xFFD23F, 2, 3);
+                    draw_text_centered(fb, 240, 64, "GUARDIAN OF THE BRIDGE SEAL", 0xFFB07A, 1);
+                }
+            }
+            return;
+        }
+
         if self.world.fx.boss_drop_timer == 0 && self.world.dialogue.is_none() && self.world.mode == Mode::Playing {
             let room = &self.world.rooms[self.world.cur_room];
             if let Some(boss) = self.world.enemies.iter().find(|e| e.alive && e.kind == EnemyKind::KilnWarden) {

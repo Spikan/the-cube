@@ -96,6 +96,11 @@ impl CubeGame {
         self.meta.named_flags.contains("opt:show_fps")
     }
 
+    /// Frost Spikes defaults to Toggle; players can opt into Hold mode in Settings.
+    pub fn hold_spikes_enabled(&self) -> bool {
+        self.meta.named_flags.contains("opt:hold_spikes")
+    }
+
     pub(super) fn toggle_named_opt(&mut self, key: &str) {
         if !self.meta.named_flags.remove(key) {
             self.meta.named_flags.insert(key.to_string());
@@ -288,17 +293,14 @@ impl CubeGame {
         let is_boss_live = room.kind == RoomKind::Boss && !boss_done;
         if is_boss_live {
             room.cleared = false;
-            self.world.fx.boss_drop_timer = 46;
+            // 390f (6.50s) + 12f room transition = 402f (6.70s), synced to the main drop of `kiln_warden.mp3`!
+            self.world.fx.boss_drop_timer = 390;
             self.world.fx.boss_bar_trail = 30.0;
-            // Frame the boss standing visibly in front of the kiln arch using its LDtk spawn position!
-            let boss_x = room
-                .spawns
-                .iter()
-                .find(|s| s.kind == EnemyKind::KilnWarden)
-                .map(|s| s.x)
-                .unwrap_or(room.w as f32 * TILE as f32 * 0.5);
+            self.world.fx.room_toast = 0;
+            self.world.fx.biome_card = None;
+            // Start camera on The Cube so the intro smoothly pans across the chancel to The Belfry Keeper!
             let max_cx = (room.w as f32 * TILE as f32 - WORLD_W).max(0.0);
-            self.world.cam_x = (boss_x - WORLD_W * 0.5).clamp(0.0, max_cx);
+            self.world.cam_x = (self.world.player.px - WORLD_W * 0.5).clamp(0.0, max_cx);
         } else {
             self.world.fx.boss_drop_timer = 0;
         }
@@ -572,6 +574,7 @@ impl CubeGame {
 
         let jump_edge = jump_now && !self.world.input.prev_a;
         let slide_edge = slide_now && !self.world.input.prev_b;
+        let spikes_edge = spikes_held && !self.world.input.prev_c;
         let up_edge = up_now && !self.world.input.prev_up;
         let down_edge = down_now && !self.world.input.prev_down;
         let left_edge = left_now && !self.world.input.prev_left;
@@ -722,29 +725,52 @@ impl CubeGame {
             return self.audio.step_frame_stereo_track(true, track);
         }
 
-        // Boss 1 (`The Kiln Warden`) intro — already visible on the arena floor with camera framing!
+        // Boss 1 (`The Belfry Keeper`) choreographed intro synced to the 6.70s lead-up of `kiln_warden.mp3`!
         if self.world.fx.boss_drop_timer > 0 {
-            self.world.fx.boss_drop_timer -= 1;
-            let floor_y = (self.world.rooms[self.world.cur_room].h as i32 - 2) as f32 * 16.0;
-            if let Some(boss) = self.world.enemies.iter().find(|e| e.kind == EnemyKind::KilnWarden) {
-                let max_cx = (self.world.rooms[self.world.cur_room].w as f32 * TILE as f32 - WORLD_W).max(0.0);
-                let target_cx = (boss.x - WORLD_W * 0.5).clamp(0.0, max_cx);
-                self.world.cam_x += (target_cx - self.world.cam_x) * 0.14;
-                if self.world.fx.boss_drop_timer == 26 {
-                    self.world.fx.shake = 8;
-                    self.world.fx.shockwaves.push((boss.x, floor_y - 4.0, 18, 0xFF8838));
-                    self.spawn_burst(boss.x, floor_y - 2.0, 0xFFB07A, 18);
-                    self.audio.trigger(Sfx::Shatter);
-                }
+            // Allow repeat-attempt quick skip with Pause/Start
+            if pause_edge && (self.world.progress.seen_flags & (1 << 11)) != 0 {
+                self.world.fx.boss_drop_timer = 1;
             }
-            if self.world.fx.boss_drop_timer == 0 && (self.world.progress.seen_flags & (1 << 11)) == 0 {
-                self.world.progress.seen_flags |= 1 << 11;
-                self.world.fx.banner.push_or_replace(
-                    "THE BELFRY KEEPER".into(),
-                    "Big bronze dude inbound! Ring the Bells!".into(),
-                    0xFFD23F,
-                    125,
-                );
+            self.world.fx.boss_drop_timer -= 1;
+            let t = self.world.fx.boss_drop_timer;
+            let floor_y = (self.world.rooms[self.world.cur_room].h as i32 - 2) as f32 * 16.0;
+            let max_cx = (self.world.rooms[self.world.cur_room].w as f32 * TILE as f32 - WORLD_W).max(0.0);
+            if let Some(boss) = self.world.enemies.iter().find(|e| e.kind == EnemyKind::KilnWarden) {
+                let bx = boss.x;
+                let target_cx = if t > 48 {
+                    // Pan onto The Belfry Keeper in front of the chancel grate
+                    (bx - WORLD_W * 0.5).clamp(0.0, max_cx)
+                } else {
+                    // Glide back toward The Cube right before the main riff drops!
+                    ((self.world.player.px * 0.65 + bx * 0.35) - WORLD_W * 0.5).clamp(0.0, max_cx)
+                };
+                let ease = if t > 310 { 0.055 } else { 0.11 };
+                self.world.cam_x += (target_cx - self.world.cam_x) * ease;
+                if t == 290 {
+                    // Beat 1: First bronze bell toll + furnace core stirs
+                    self.world.fx.shake = 4;
+                    self.world.fx.shockwaves.push((bx, floor_y - 24.0, 22, 0xFFD23F));
+                    self.spawn_burst(bx, floor_y - 24.0, 0xFF9F43, 12);
+                    self.audio.trigger_bounce(0);
+                } else if t == 210 {
+                    // Beat 2: Second resonant toll + portcullis seals behind The Cube
+                    self.world.fx.shake = 6;
+                    self.world.fx.shockwaves.push((bx, floor_y - 24.0, 26, 0xFF8838));
+                    self.spawn_burst(bx, floor_y - 16.0, 0xFFD23F, 16);
+                    self.audio.trigger_bounce(1);
+                } else if t == 120 {
+                    // Beat 3: Massive bronze fist slam while title card is up!
+                    self.world.fx.shake = 9;
+                    self.world.fx.shockwaves.push((bx, floor_y - 4.0, 28, 0xFF6B2B));
+                    self.world.fx.shockwaves.push((bx, floor_y - 4.0, 16, 0xFFD23F));
+                    self.spawn_burst(bx, floor_y - 2.0, 0xFFB07A, 22);
+                    self.audio.trigger(Sfx::Shatter);
+                } else if t == 0 {
+                    // Exact 6.70s musical drop: impact flash + battle begins!
+                    self.world.fx.shake = 7;
+                    self.world.fx.shockwaves.push((bx, floor_y - 20.0, 20, 0xFFE680));
+                    self.world.progress.seen_flags |= 1 << 11;
+                }
             }
             self.update_particles();
             return self
@@ -808,6 +834,7 @@ impl CubeGame {
         // --- SINGLE-FACE TRIANGULAR FROST SPIKES ---
         self.step_spikes_and_aim(
             spikes_held,
+            spikes_edge,
             slide_edge,
             slide_now,
             cancel_edge,

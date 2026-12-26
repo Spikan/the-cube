@@ -410,6 +410,9 @@ impl CubeGame {
                 draw_face_glyph(fb, 232, ry + 4, btn_side, accent, self.world.tick, false);
                 if ry == 134 {
                     draw_text_shadow(fb, 246, ry, &format!("Hold / {extra}"), 0xDCE6F7, 1);
+                } else if ry == 156 {
+                    let mode_word = if self.hold_spikes_enabled() { "Hold" } else { "Toggle" };
+                    draw_text_shadow(fb, 246, ry, &format!("{mode_word} / {extra}"), 0xDCE6F7, 1);
                 } else if !extra.is_empty() {
                     draw_text_shadow(fb, 246, ry, &format!("Hold / {extra}"), 0xDCE6F7, 1);
                 }
@@ -417,13 +420,18 @@ impl CubeGame {
             draw_text_shadow(fb, 58, 202, meta_s, 0x9C94B8, 1);
             return;
         }
+        let kb_spike = if self.hold_spikes_enabled() {
+            "Frost Spikes (1 side)    Hold C / R-Click"
+        } else {
+            "Frost Spikes (1 side)    Toggle C / R-Click"
+        };
         let (move_s, jump_s, tackle_s, launch_s, spike_s, meta_s) = match dev {
             InputDevice::KeyboardMouse => (
                 "Move / Slope Dive        Arrows (Hold Down)",
                 "Jump / Long-Jump         Z / Space",
                 "360 Aim & Launch (2 dmg) Tap/Hold X or L-Click",
                 "Cancel Aim-Freeze        Esc / L-Shift / Mid-Click",
-                "Frost Spikes (1 side)    Hold C / R-Click",
+                kb_spike,
                 "Menus: Wheel / L-Click / R-Click   Map: Tab",
             ),
             InputDevice::Touch | InputDevice::Xbox | InputDevice::PlayStation => (
@@ -459,6 +467,7 @@ impl CubeGame {
         let timer_on = self.show_timer_enabled();
         let scan_on = self.scanlines_enabled();
         let fps_on = self.show_fps_enabled();
+        let hold_spikes = self.hold_spikes_enabled();
 
         let labels = [
             "Music Volume",
@@ -467,15 +476,16 @@ impl CubeGame {
             "HUD Timer",
             "CRT Scanlines",
             "Show FPS",
+            "Spikes Input",
             "Back",
         ];
         for (i, &lbl) in labels.iter().enumerate() {
             let sel = i as u8 == self.world.menu.settings_cursor;
-            let y = 74 + i as i32 * 19;
+            let y = 68 + i as i32 * 18;
             if sel {
-                crate::gfx::draw_bevel_panel(fb, 116, y - 4, 248, 16, 0x172A46, 0x07040C, 0x7CF3FF, 0x2A4F7A);
+                crate::gfx::draw_bevel_panel(fb, 116, y - 4, 248, 15, 0x172A46, 0x07040C, 0x7CF3FF, 0x2A4F7A);
             }
-            if i == 6 {
+            if i == 7 {
                 draw_text_centered(fb, 240, y, lbl, if sel { 0xFFFFFF } else { 0xB8C6DB }, 1);
                 continue;
             }
@@ -498,6 +508,15 @@ impl CubeGame {
                 }
                 let pct = format!("{:>3}%", step * 10);
                 draw_text_shadow(fb, 324, y, &pct, if sel { 0xFFF2A6 } else { 0x9C94B8 }, 1);
+            } else if i == 6 {
+                let (bg, border, txt, tcol) = if hold_spikes {
+                    (0x3D2C14, 0xFFD23F, "HOLD", 0xFFF2A6)
+                } else {
+                    (0x164454, 0x7CF3FF, "TOGGLE", 0xE6FCFF)
+                };
+                fill_rect(fb, 298, y - 2, 52, 11, bg);
+                stroke_rect(fb, 298, y - 2, 52, 11, border);
+                draw_text_centered(fb, 324, y, txt, tcol, 1);
             } else {
                 let on = match i {
                     2 => shake_on,
@@ -515,7 +534,7 @@ impl CubeGame {
                 draw_text_centered(fb, 329, y, txt, tcol, 1);
             }
         }
-        draw_text_centered(fb, 240, 222, "Arrows / Click: Adjust   Esc / B: Back", 0x9C94B8, 1);
+        draw_text_centered(fb, 240, 226, "Arrows / Click: Adjust   Esc / B: Back", 0x9C94B8, 1);
     }
 
     pub(super) fn render_pause_menu(&self, fb: &mut [u32]) {
