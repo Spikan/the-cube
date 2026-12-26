@@ -739,14 +739,15 @@ impl CubeGame {
                 }
                 EnemyKind::KilnWarden if e.boss_intent == 2 => {
                     let enrage = e.hp <= e.max_hp / 2;
-                    let period = if enrage { 152 } else { 176 };
-                    let radial_ring = enrage && (e.timer / period) % 2 == 1;
+                    let period = if enrage { 148 } else { 172 };
+                    let radial_ring = (e.timer / period) % 2 == 1;
                     let ox_s = ex as f32;
                     let oy_s = (ey - 24) as f32;
                     if (self.world.tick / 3) % 2 == 0 {
                         if radial_ring {
-                            for k in 0..10 {
-                                let a = k as f32 * (std::f32::consts::TAU / 10.0);
+                            let n = if enrage { 16usize } else { 12usize };
+                            for k in 0..n {
+                                let a = k as f32 * (std::f32::consts::TAU / n as f32);
                                 for step in 1..=5i32 {
                                     let dist = 16.0 + step as f32 * 14.0;
                                     let sx = (ox_s + a.cos() * dist) as i32;
@@ -758,9 +759,9 @@ impl CubeGame {
                             let px_s = (self.world.player.px as i32 + ox) as f32;
                             let py_s = (self.world.player.py as i32 - 12 + oy) as f32;
                             let ang = (py_s - oy_s).atan2(px_s - ox_s);
-                            let spread: &[f32] = &[-0.56, -0.28, 0.0, 0.28, 0.56];
-                            for &off in spread {
-                                let a = ang + off;
+                            let half = if enrage { 4i32 } else { 3i32 };
+                            for step_i in -half..=half {
+                                let a = ang + step_i as f32 * 0.22;
                                 for step in 1..=5i32 {
                                     let dist = 16.0 + step as f32 * 14.0;
                                     let sx = (ox_s + a.cos() * dist) as i32;

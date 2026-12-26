@@ -15509,7 +15509,7 @@
               "defUid": 11,
               "px": [
                 320,
-                200
+                192
               ],
               "fieldInstances": [],
               "__worldX": 288,
@@ -15559,7 +15559,7 @@
               "defUid": 11,
               "px": [
                 672,
-                200
+                192
               ],
               "fieldInstances": [],
               "__worldX": 288,
@@ -15664,6 +15664,56 @@
               "fieldInstances": [],
               "__worldX": -904,
               "__worldY": 544
+            },
+            {
+              "__identifier": "Bell",
+              "__grid": [
+                52,
+                14
+              ],
+              "__pivot": [
+                0.5,
+                1
+              ],
+              "__tags": [],
+              "__tile": null,
+              "__smartColor": "#FFFFFF",
+              "iid": "d0619d31-ded6-4cab-8e67-0a1cef4872a3",
+              "width": 24,
+              "height": 24,
+              "defUid": 11,
+              "px": [
+                840,
+                224
+              ],
+              "fieldInstances": [],
+              "__worldX": 288,
+              "__worldY": 568
+            },
+            {
+              "__identifier": "Bell",
+              "__grid": [
+                9,
+                14
+              ],
+              "__pivot": [
+                0.5,
+                1
+              ],
+              "__tags": [],
+              "__tile": null,
+              "__smartColor": "#FFFFFF",
+              "iid": "01062696-1fd5-4f64-8ef4-6302ef9b4b95",
+              "width": 24,
+              "height": 24,
+              "defUid": 11,
+              "px": [
+                152,
+                224
+              ],
+              "fieldInstances": [],
+              "__worldX": 288,
+              "__worldY": 568
             }
           ]
         },

@@ -137,7 +137,15 @@ impl CubeGame {
             }
             self.audio.trigger_bounce(pitch);
             self.trigger_bell_clapper_aoe(bx, by);
-            // Ringing a cathedral Bell while the Warden telegraphs interrupts him for a 2x punish window!
+            // Every Bell ring clears nearby hostile bullets in a resonant 140px sanctuary pocket!
+            let before_p = self.world.projectiles.len();
+            self.world.projectiles.retain(|p| {
+                p.friendly || (p.x - bx).hypot(p.y - by) > 140.0
+            });
+            if self.world.projectiles.len() < before_p {
+                self.world.fx.shockwaves.push((bx, by, 24, 0x9DEFFF));
+            }
+            // Ringing a cathedral Bell while the Belfry Keeper telegraphs interrupts him for a 2x punish window!
             let mut stunned_boss = None;
             for e in &mut self.world.enemies {
                 if e.alive && e.kind == EnemyKind::KilnWarden && e.telegraph && e.stagger == 0 {
@@ -162,7 +170,7 @@ impl CubeGame {
                 });
                 self.spawn_burst(ex, ey - 20.0, 0x7CF3FF, 14);
                 self.audio.trigger(Sfx::Deflect);
-                // Reward ringing a cathedral Bell by clearing active hostile fireballs!
+                // Reward ringing a cathedral Bell during telegraph by clearing ALL active hostile fireballs!
                 self.world.projectiles.retain(|p| p.friendly);
             }
         }
@@ -456,14 +464,14 @@ impl CubeGame {
                 }
                 EnemyKind::KilnWarden => {
                     let enrage = e.hp <= e.max_hp / 2;
-                    let period = if enrage { 152 } else { 176 };
+                    let period = if enrage { 148 } else { 172 };
                     let cyc = e.timer % period;
-                    let jump_at = if enrage { 44 } else { 52 };
-                    let fire_at = if enrage { 124 } else { 138 };
+                    let jump_at = if enrage { 46 } else { 54 };
+                    let fire_at = if enrage { 120 } else { 134 };
                     e.facing_right = px >= e.x;
-                    e.boss_intent = if (jump_at - 30..jump_at).contains(&cyc) {
+                    e.boss_intent = if (jump_at - 38..jump_at).contains(&cyc) {
                         1
-                    } else if (fire_at - 28..fire_at).contains(&cyc) {
+                    } else if (fire_at - 36..fire_at).contains(&cyc) {
                         2
                     } else {
                         0
@@ -477,8 +485,8 @@ impl CubeGame {
                             e.vy = 0.0;
                             e.vx *= 0.2;
                             slam_fx = Some((e.x, floor_y));
-                            // Phase 1 & Phase 2 landing ember shockwaves (Phase 2 doubles down with a trailing wave!).
-                            let spd = if enrage { 2.65 } else { 1.95 };
+                            // Bullet-hell landing shockwaves + upward ember fan!
+                            let spd = if enrage { 2.65 } else { 2.05 };
                             for dir in [-1.0f32, 1.0f32] {
                                 shots.push(Projectile {
                                     x: e.x + dir * 18.0,
@@ -489,28 +497,65 @@ impl CubeGame {
                                     size: 7,
                                     color: if enrage { 0xFFD23F } else { 0xFF6B2B },
                                     friendly: false,
-                                    life: 165,
+                                    life: 175,
                                     grazed: false,
                                 });
-                                if enrage {
-                                    shots.push(Projectile {
-                                        x: e.x + dir * 8.0,
-                                        y: floor_y - 6.0,
-                                        vx: dir * 1.80,
-                                        vy: 0.0,
-                                        damage: 1,
-                                        size: 6,
-                                        color: 0xFF8838,
-                                        friendly: false,
-                                        life: 185,
-                                        grazed: false,
-                                    });
-                                }
+                                shots.push(Projectile {
+                                    x: e.x + dir * 8.0,
+                                    y: floor_y - 6.0,
+                                    vx: dir * (spd * 0.68),
+                                    vy: 0.0,
+                                    damage: 1,
+                                    size: 6,
+                                    color: 0xFF8838,
+                                    friendly: false,
+                                    life: 195,
+                                    grazed: false,
+                                });
+                            }
+                            let arc_n = if enrage { 7usize } else { 5usize };
+                            for k in 0..arc_n {
+                                let frac = k as f32 / (arc_n - 1) as f32;
+                                let a = -std::f32::consts::PI * (0.14 + 0.72 * frac);
+                                shots.push(Projectile {
+                                    x: e.x,
+                                    y: floor_y - 16.0,
+                                    vx: a.cos() * if enrage { 2.05 } else { 1.75 },
+                                    vy: a.sin() * if enrage { 2.05 } else { 1.75 },
+                                    damage: 1,
+                                    size: 5,
+                                    color: 0xFF9F43,
+                                    friendly: false,
+                                    life: 185,
+                                    grazed: false,
+                                });
                             }
                         }
                     } else if !e.telegraph {
-                        let step = if px >= e.x { 0.45 } else { -0.45 };
+                        let step = if px >= e.x { 0.48 } else { -0.48 };
                         e.vx = step;
+                        // Continuous rotating bullet-hell ember spiral — forces aerial Bell approach & grazing!
+                        let spiral_cadence = if enrage { 11 } else { 15 };
+                        if e.timer % spiral_cadence == 0 {
+                            let arms = if enrage { 3usize } else { 2usize };
+                            let base_a = e.timer as f32 * if enrage { 0.17 } else { 0.13 };
+                            let spd = if enrage { 2.05 } else { 1.78 };
+                            for arm in 0..arms {
+                                let a = base_a + arm as f32 * (std::f32::consts::TAU / arms as f32);
+                                shots.push(Projectile {
+                                    x: e.x,
+                                    y: e.y - 24.0,
+                                    vx: a.cos() * spd,
+                                    vy: a.sin() * spd,
+                                    damage: 1,
+                                    size: 5,
+                                    color: if arm % 2 == 0 { 0xFF7B29 } else { 0xFFD23F },
+                                    friendly: false,
+                                    life: 215,
+                                    grazed: false,
+                                });
+                            }
+                        }
                     } else {
                         e.vx *= 0.80;
                     }
@@ -520,32 +565,49 @@ impl CubeGame {
                         e.vx = (if px < e.x { -1.0 } else { 1.0 })
                             * if enrage { 2.2 } else { 1.75 };
                     } else if cyc == fire_at {
-                        let radial_ring = enrage && (e.timer / period) % 2 == 1;
+                        let radial_ring = (e.timer / period) % 2 == 1;
                         if radial_ring {
-                            // Phase 2 alternating 10-way ember bloom!
-                            let n = 10usize;
+                            // Full cathedral radial ember bloom (12-way P1, 16-way double-stagger P2!)
+                            let n = if enrage { 16usize } else { 12usize };
+                            let spd = if enrage { 2.05 } else { 1.85 };
                             for k in 0..n {
                                 let a = k as f32 * (std::f32::consts::TAU / n as f32);
                                 shots.push(Projectile {
                                     x: e.x,
                                     y: e.y - 24.0,
-                                    vx: a.cos() * 1.85,
-                                    vy: a.sin() * 1.85,
+                                    vx: a.cos() * spd,
+                                    vy: a.sin() * spd,
                                     damage: 1,
                                     size: 6,
                                     color: 0xFFD23F,
                                     friendly: false,
-                                    life: 210,
+                                    life: 225,
                                     grazed: false,
                                 });
+                                if enrage && k % 2 == 0 {
+                                    let a2 = a + std::f32::consts::PI / n as f32;
+                                    shots.push(Projectile {
+                                        x: e.x,
+                                        y: e.y - 24.0,
+                                        vx: a2.cos() * 1.48,
+                                        vy: a2.sin() * 1.48,
+                                        damage: 1,
+                                        size: 5,
+                                        color: 0xFF6B2B,
+                                        friendly: false,
+                                        life: 245,
+                                        grazed: false,
+                                    });
+                                }
                             }
                             self.audio.trigger_vent_puff(0.85);
                         } else {
-                            // Readable geometric 5-way fan to thread during Aim-Freeze!
+                            // Dense aimed bullet curtain (7-way P1, 9-way P2) to thread in Aim-Freeze!
                             let ang = ((py - 12.0) - (e.y - 24.0)).atan2(px - e.x);
-                            let spd = if enrage { 2.15 } else { 1.9 };
-                            let spread: &[f32] = &[-0.56, -0.28, 0.0, 0.28, 0.56];
-                            for &off in spread {
+                            let spd = if enrage { 2.25 } else { 1.95 };
+                            let half = if enrage { 4i32 } else { 3i32 };
+                            for step_i in -half..=half {
+                                let off = step_i as f32 * 0.22;
                                 shots.push(Projectile {
                                     x: e.x,
                                     y: e.y - 24.0,
@@ -555,10 +617,31 @@ impl CubeGame {
                                     size: 6,
                                     color: 0xFF7B29,
                                     friendly: false,
-                                    life: 200,
+                                    life: 215,
                                     grazed: false,
                                 });
                             }
+                            self.audio.trigger_vent_puff(0.75);
+                        }
+                    } else if cyc == fire_at + 10 {
+                        // Follow-up staggered counter-fan so rushing straight across the floor is punished!
+                        let ang = ((py - 12.0) - (e.y - 24.0)).atan2(px - e.x);
+                        let spd = if enrage { 1.80 } else { 1.55 };
+                        let half = if enrage { 3i32 } else { 2i32 };
+                        for step_i in -half..=half {
+                            let off = (step_i as f32 + 0.5) * 0.24;
+                            shots.push(Projectile {
+                                x: e.x,
+                                y: e.y - 24.0,
+                                vx: (ang + off).cos() * spd,
+                                vy: (ang + off).sin() * spd,
+                                damage: 1,
+                                size: 5,
+                                color: 0xFFD23F,
+                                friendly: false,
+                                life: 215,
+                                grazed: false,
+                            });
                         }
                     }
                 }
@@ -751,7 +834,7 @@ impl CubeGame {
             self.audio.trigger(Sfx::Shatter);
             self.world.fx.banner.push_or_replace(
                 "PHASE II".into(),
-                "The big toaster turned up the dial!".into(),
+                "The Belfry Keeper turned up the heat!".into(),
                 0xFFD23F,
                 105,
             );
