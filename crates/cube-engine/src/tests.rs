@@ -3524,6 +3524,7 @@ fn render_ambient_rooms_preview() {
     for &(key, px, py, fname) in &[
         ("bell_foundry", 148.0f32, 240.0f32, "r12_bell_foundry.png"),
         ("kiln_bridge_overlook", 420.0f32, 240.0f32, "r13_kiln_bridge.png"),
+        ("silent_narthex", 240.0f32, 352.0f32, "r01_silent_narthex.png"),
     ] {
         let mut g = CubeGame::new(48_000, 0);
         g.restart(0, true);

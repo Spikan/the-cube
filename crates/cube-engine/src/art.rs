@@ -206,26 +206,60 @@ pub fn draw_biome_backdrop(
                     draw_godray(fb, x, 64 + sy_off, 18, 58, 164, 24, 0x9CD8FF, 34);
                 }
                 // Heavy iron foundry gantry beam + vertical hoist chains
-                fill_rect_alpha(fb, 0, 34 + sy_off, SCREEN_W as i32, 7, 0x1A1526, 235);
-                fill_rect_alpha(fb, 0, 34 + sy_off, SCREEN_W as i32, 1, 0x4E4666, 175);
+                fill_rect_alpha(fb, 0, 34 + sy_off, SCREEN_W as i32, 7, 0x241B30, 225);
+                fill_rect_alpha(fb, 0, 34 + sy_off, SCREEN_W as i32, 1, 0x5B4E73, 175);
+                fill_rect_alpha(fb, 0, 41 + sy_off, SCREEN_W as i32, 1, 0x130E1C, 190);
+                // Stepped parabolic pixel-art silhouettes for massive half-cast cracked bronze bells
                 for &(bx_base, by_base, scale) in &[(116, 118, 22), (244, 102, 28), (374, 124, 20)] {
                     let bx = bx_base + par_far;
                     let by = by_base + sy_off;
-                    for link in (40..(by - scale - 6).max(40)).step_by(7) {
-                        fill_rect(fb, bx - 1, link, 3, 4, if (link / 7) % 2 == 0 { 0x524B68 } else { 0x221C30 });
+                    for link in (41..(by - scale - 6).max(41)).step_by(7) {
+                        fill_rect(fb, bx - 1, link, 3, 4, if (link / 7) % 2 == 0 { 0x5A5170 } else { 0x2A2238 });
                     }
-                    // Half-cast tarnished bronze bell body + flare skirt
-                    fill_rect_alpha(fb, bx - scale / 3, by - scale - 8, (scale * 2) / 3, 8, 0x2B2124, 240);
-                    fill_circle(fb, bx, by - scale / 2, scale, 0x2A1F24);
-                    fill_rect_alpha(fb, bx - scale, by - scale / 2, scale * 2, scale, 0x2A1F24, 245);
-                    fill_rect_alpha(fb, bx - scale - 6, by + scale / 2 - 4, (scale + 6) * 2, 10, 0x3A2A2C, 245);
-                    fill_rect_alpha(fb, bx - scale - 8, by + scale / 2 + 4, (scale + 8) * 2, 4, 0x59413A, 225);
-                    // Specular bronze shoulder & casting crack
-                    fill_rect_alpha(fb, bx - scale + 3, by - scale / 2, 3, scale, 0x7A5C48, 120);
-                    fill_rect_alpha(fb, bx + 4, by - 4, 2, 8, 0x0B0812, 230);
-                    fill_rect_alpha(fb, bx + 6, by + 3, 2, 9, 0x0B0812, 230);
-                    // Dormant clapper
-                    fill_circle(fb, bx, by + scale / 2 + 12, 5, 0x1A131E);
+                    // Crown yoke + bolted iron head-stock
+                    fill_rect_alpha(fb, bx - scale / 2, by - scale - 6, scale, 5, 0x3A2E38, 235);
+                    fill_rect_alpha(fb, bx - scale / 2, by - scale - 6, scale, 1, 0x6E5B66, 180);
+                    // Parabolic flared bronze bell body (row-by-row curved profile!)
+                    let bell_h = (scale * 3) / 2 + 8;
+                    for row in 0..bell_h {
+                        let t = row as f32 / bell_h as f32;
+                        let hw = if t < 0.22 {
+                            // Rounded shoulder crown
+                            let u = t / 0.22;
+                            ((scale as f32 * 0.42) + (scale as f32 * 0.46) * u.sqrt()).round() as i32
+                        } else if t < 0.78 {
+                            // Graceful concave waist flaring outward
+                            let u = (t - 0.22) / 0.56;
+                            ((scale as f32 * 0.88) + (scale as f32 * 0.28) * (u * u)).round() as i32
+                        } else {
+                            // Thick sound-bow lip flare
+                            let u = (t - 0.78) / 0.22;
+                            ((scale as f32 * 1.16) + (scale as f32 * 0.24) * u).round() as i32
+                        };
+                        let py = by - scale - 1 + row;
+                        let body_col = if t > 0.86 { 0x5E4742 } else if t > 0.76 { 0x4C3938 } else { 0x3A2B30 };
+                        fill_rect_alpha(fb, bx - hw, py, hw * 2, 1, body_col, 235);
+                        // Atmospheric specular bronze highlight along left curve
+                        if hw > 6 {
+                            let hi_w = (hw / 4).clamp(2, 5);
+                            fill_rect_alpha(fb, bx - hw + 2, py, hi_w, 1, 0x856A5C, 125);
+                        }
+                        // Dark rim shading on right edge
+                        fill_rect_alpha(fb, bx + hw - 2, py, 2, 1, 0x221720, 185);
+                        // Ornamental foundry mold bands
+                        if row == bell_h / 3 || row == (bell_h * 3) / 4 {
+                            fill_rect_alpha(fb, bx - hw + 1, py, hw * 2 - 2, 1, 0x6E544A, 155);
+                        }
+                    }
+                    // Jagged casting crack cutting through the bronze skirt
+                    for c_i in 0..4i32 {
+                        fill_rect_alpha(fb, bx + 4 + c_i * 2, by - 4 + c_i * 6, 2, 6, 0x160F1C, 225);
+                    }
+                    // Dormant clapper bulb hanging below the lip
+                    let lip_y = by - scale - 1 + bell_h;
+                    fill_rect_alpha(fb, bx - 1, lip_y, 2, 6, 0x2A202B, 220);
+                    fill_circle(fb, bx, lip_y + 7, 4, 0x2B202E);
+                    put_px(fb, bx - 1, lip_y + 6, 0x6E5B66);
                 }
                 // Frozen quenching pool glint along lower foundry floor
                 fill_rect_alpha(fb, 0, 214 + sy_off, SCREEN_W as i32, 24, 0x1E334D, 115);
@@ -441,54 +475,80 @@ pub fn draw_biome_backdrop(
                     let col = if row < 20 { 0xD95B1E } else if row < 48 { 0x8F2E1A } else { 0x45151A };
                     fill_rect_alpha(fb, 0, py, SCREEN_W as i32, 1, col, a.min(132));
                 }
-                // Distant First Kiln + Clockwork Keep brass citadel across the chasm
+                // Distant First Kiln + Clockwork Keep brass citadel across the chasm (warm atmospheric haze!)
                 let fx = 312 + par_far;
-                radial_glow(fb, fx, 148 + sy_off, 108, 0xFF7B29, 44 + pulse / 2);
-                // Three towering iron kiln smokestacks + main foundry silhouette
+                radial_glow(fb, fx, 148 + sy_off, 118, 0xFF7B29, 52 + pulse / 2);
+                // Three towering iron kiln smokestacks with flared rims & stepped buttresses (hazy crimson-charcoal)
                 for &(ox, top_y, w) in &[(-48, 56, 14), (-12, 34, 18), (34, 48, 16)] {
-                    fill_rect_alpha(fb, fx + ox, top_y + sy_off, w, 220, 0x1A0B10, 235);
-                    fill_rect_alpha(fb, fx + ox - 2, top_y + sy_off, w + 4, 4, 0x38191E, 225);
+                    fill_rect_alpha(fb, fx + ox, top_y + sy_off, w, 220, 0x381920, 215);
+                    fill_rect_alpha(fb, fx + ox, top_y + sy_off, 2, 220, 0x5C2C2E, 145);
+                    fill_rect_alpha(fb, fx + ox - 2, top_y + sy_off, w + 4, 4, 0x592A2C, 220);
+                    fill_rect_alpha(fb, fx + ox - 1, top_y + 18 + sy_off, w + 2, 2, 0x592A2C, 195);
                     // Rising kiln smoke plume
                     for p in 0..4i32 {
                         let px = fx + ox + w / 2 + ((tick as i32 / 6 + p * 7) % 14) - 4;
                         let py = top_y - 6 - p * 9 + sy_off;
-                        fill_ellipse_alpha(fb, px, py, 9 + p * 3, 5, 0x3D1F26, 72);
+                        fill_ellipse_alpha(fb, px, py, 9 + p * 3, 5, 0x4A252C, 72);
                     }
                 }
-                fill_rect_alpha(fb, fx - 64, 114 + sy_off, 132, 156, 0x16090D, 242);
-                // Glowing furnace grate slits on the distant First Kiln
+                // Stepped gothic foundry keep silhouette (softer haze value so foreground tiles pop in front!)
+                fill_rect_alpha(fb, fx - 64, 114 + sy_off, 132, 156, 0x33161C, 225);
+                fill_rect_alpha(fb, fx - 72, 140 + sy_off, 148, 130, 0x33161C, 220);
+                fill_rect_alpha(fb, fx - 64, 114 + sy_off, 132, 2, 0x6B3632, 175);
+                fill_rect_alpha(fb, fx - 72, 140 + sy_off, 148, 2, 0x6B3632, 165);
+                // Glowing lancet furnace vents on the distant First Kiln
                 for &gx in &[-44, -20, 4, 28, 48] {
-                    fill_rect(fb, fx + gx, 134 + sy_off, 7, 18, 0xFF8C36);
-                    fill_rect_alpha(fb, fx + gx + 1, 138 + sy_off, 5, 10, 0xFFE08A, 195);
+                    draw_lancet(fb, fx + gx + 3, 130 + sy_off, 4, 22, 0xFF8C36, 235);
+                    fill_rect_alpha(fb, fx + gx + 1, 138 + sy_off, 5, 11, 0xFFE08A, 200);
                 }
-                // Interlocking slowly-turning Clockwork Keep brass gears on the horizon!
+                // Interlocking slowly-turning Clockwork Keep brass gears with real spokes & hubs!
                 let draw_kiln_gear = |fb: &mut [u32], gx: i32, gy: i32, r: i32, teeth: i32, phase: f32, col: u32| {
-                    draw_ring(fb, gx, gy, r, 2, col, 200);
-                    draw_ring(fb, gx, gy, (r / 2).max(4), 1, col, 165);
+                    draw_ring(fb, gx, gy, r, 2, col, 205);
+                    draw_ring(fb, gx, gy, (r - 3).max(4), 1, tint(col, -24), 165);
+                    fill_circle_alpha(fb, gx, gy, (r / 4).max(3), col, 210);
+                    // 4 rotating spokes
+                    for s in 0..4 {
+                        let a = phase + s as f32 * std::f32::consts::FRAC_PI_2;
+                        for d in 3..r {
+                            let sx = gx + (a.cos() * d as f32).round() as i32;
+                            let sy = gy + (a.sin() * d as f32).round() as i32;
+                            fill_rect_alpha(fb, sx, sy, 2, 2, col, 185);
+                        }
+                    }
                     for t in 0..teeth {
                         let a = phase + t as f32 * std::f32::consts::TAU / teeth as f32;
                         let tx = gx + (a.cos() * (r + 3) as f32).round() as i32;
                         let ty = gy + (a.sin() * (r + 3) as f32).round() as i32;
-                        fill_rect_alpha(fb, tx - 1, ty - 1, 3, 3, col, 200);
+                        fill_rect_alpha(fb, tx - 1, ty - 1, 3, 3, col, 205);
                     }
                 };
                 let gphase = tick as f32 * 0.009;
-                draw_kiln_gear(fb, fx - 68, 126 + sy_off, 20, 12, gphase, 0x996B38);
-                draw_kiln_gear(fb, fx - 40, 102 + sy_off, 13, 10, -gphase * 1.4, 0xB58145);
-                draw_kiln_gear(fb, fx + 62, 116 + sy_off, 16, 10, -gphase * 1.1, 0x875B30);
-                // Broken stone bridge span extending cleanly from the left cliff toward the distant Kiln
+                draw_kiln_gear(fb, fx - 68, 126 + sy_off, 20, 12, gphase, 0xA8763E);
+                draw_kiln_gear(fb, fx - 40, 102 + sy_off, 13, 10, -gphase * 1.4, 0xC48E4D);
+                draw_kiln_gear(fb, fx + 62, 116 + sy_off, 16, 10, -gphase * 1.1, 0x946636);
+                // Broken stone bridge span with jagged fractured end, arched piers & dangling iron chain
                 let bx = 136 + par_far;
                 let bridge_end = bx + 76;
-                fill_rect_alpha(fb, 0, 178 + sy_off, bridge_end.max(0), 10, 0x241218, 240);
-                fill_rect_alpha(fb, 0, 178 + sy_off, bridge_end.max(0), 2, 0x6B3B32, 185);
-                fill_rect_alpha(fb, bridge_end, 180 + sy_off, 18, 6, 0x241218, 225);
-                fill_rect_alpha(fb, (bx - 22).max(16), 188 + sy_off, 16, 84, 0x1A0C12, 235);
-                fill_rect_alpha(fb, bx + 34, 188 + sy_off, 16, 84, 0x1A0C12, 235);
-                // Panoramic foreground-parallax gothic viewing columns framing the First Kiln vista
+                fill_rect_alpha(fb, 0, 178 + sy_off, bridge_end.max(0), 10, 0x2E161D, 232);
+                fill_rect_alpha(fb, 0, 178 + sy_off, bridge_end.max(0), 2, 0x7A443A, 195);
+                // Jagged broken masonry teeth at the snapped bridge tip
+                fill_rect_alpha(fb, bridge_end, 179 + sy_off, 12, 4, 0x2E161D, 225);
+                fill_rect_alpha(fb, bridge_end + 4, 183 + sy_off, 6, 4, 0x2E161D, 215);
+                for link in (185..228).step_by(6) {
+                    let sway = ((tick as f32 * 0.03 + link as f32 * 0.08).sin() * 2.0).round() as i32;
+                    fill_rect_alpha(fb, bridge_end + 8 + sway, link + sy_off, 2, 4, 0x5E3632, 185);
+                }
+                for &px_p in &[(bx - 22).max(16), bx + 34] {
+                    fill_rect_alpha(fb, px_p, 188 + sy_off, 16, 84, 0x261218, 230);
+                    fill_rect_alpha(fb, px_p, 188 + sy_off, 2, 84, 0x522929, 150);
+                }
+                // Panoramic foreground-parallax gothic viewing columns with capitals framing the First Kiln vista
                 for &cx in &[42, 178, 468] {
                     let x = cx + par;
-                    fill_rect_alpha(fb, x - 11, 24 + sy_off, 22, 246, 0x12080D, 220);
-                    fill_rect_alpha(fb, x + 9, 24 + sy_off, 2, 246, 0x4A2326, 150);
+                    fill_rect_alpha(fb, x - 11, 24 + sy_off, 22, 246, 0x1A0B11, 215);
+                    fill_rect_alpha(fb, x + 9, 24 + sy_off, 2, 246, 0x5C2C2E, 160);
+                    fill_rect_alpha(fb, x - 15, 32 + sy_off, 30, 6, 0x241017, 225);
+                    fill_rect_alpha(fb, x - 15, 32 + sy_off, 30, 1, 0x6B3632, 170);
                 }
                 // Slow rising amber ash motes from the First Kiln chasm
                 for e in 0..24u32 {
@@ -657,34 +717,116 @@ pub fn draw_room_tiles(
             match t {
                 RoomTile::Solid => {
                     let h = tile_hash(tx, ty, b.id as u32 + 13);
-                    let jitter = ((h % 9) as i32) - 4;
-                    let base = tint(b.stone_dark, jitter - 4);
-                    let face = tint(b.stone_mid, jitter - 6);
-                    let mortar = tint(b.stone_edge, -12);
-
-                    fill_rect(fb, x, y, TILE, TILE, mortar);
-                    let off = if (tx + ty) % 2 == 0 { 0 } else { 4 };
-                    fill_rect(fb, x + 1, y + 1, (7 + off).min(14), 6, face);
-                    if 9 + off < 15 {
-                        fill_rect(fb, x + 9 + off, y + 1, 15 - (9 + off), 6, base);
-                    }
-                    fill_rect(fb, x + 1, y + 8, 5, 7, base);
-                    fill_rect(fb, x + 7, y + 8, 8, 7, face);
-                    fill_rect(fb, x + 1, y + 1, 6, 1, tint(b.stone_hi, -28));
-                    fill_rect(fb, x + 7, y + 8, 6, 1, tint(b.stone_hi, -38));
-                    if h % 7 == 0 {
-                        put_px(fb, x + 4, y + 4, mortar);
-                        put_px(fb, x + 5, y + 5, mortar);
-                    }
+                    let jitter = ((h % 7) as i32) - 3;
+                    let deep_fill = tint(b.stone_edge, -5);
+                    let quiet_rock = tint(b.stone_dark, jitter - 14);
+                    let edge_face = tint(b.stone_mid, jitter - 2);
+                    let edge_dark = tint(b.stone_dark, jitter - 4);
+                    let mortar = tint(b.stone_edge, -10);
 
                     let top_air = at(tx, ty - 1) == RoomTile::Air;
                     let bot_air = at(tx, ty + 1) == RoomTile::Air;
                     let left_air = at(tx - 1, ty) == RoomTile::Air;
                     let right_air = at(tx + 1, ty) == RoomTile::Air;
+                    let is_exposed = top_air || bot_air || left_air || right_air;
 
+                    // 1. Quiet dark interior rock fill (Celeste/Blasphemous value hierarchy!)
+                    fill_rect(fb, x, y, TILE, TILE, deep_fill);
+                    if !is_exposed {
+                        // Sparse, low-contrast interior stone strata so deep walls stay calm & readable
+                        if h % 3 == 0 {
+                            let sx = 2 + ((h >> 3) % 4) as i32;
+                            let sy = 2 + ((h >> 6) % 4) as i32;
+                            fill_rect(fb, x + sx, y + sy, 9, 5, quiet_rock);
+                        } else if h % 5 == 0 {
+                            fill_rect(fb, x + 1, y + 9, 12, 4, quiet_rock);
+                        }
+                    } else {
+                        // Exposed boundary tiles get subtle recessed masonry behind the dressed edge caps
+                        fill_rect(fb, x + 1, y + 1, TILE - 2, TILE - 2, edge_dark);
+                        let off = if (tx + ty) % 2 == 0 { 0 } else { 4 };
+                        fill_rect(fb, x + 1, y + 1, (7 + off).min(14), 6, quiet_rock);
+                        fill_rect(fb, x + 1, y + 8, 14, 1, mortar);
+                    }
+
+                    // 2. Dressed vertical ashlar quoins on exposed left/right walls
+                    if left_air {
+                        let q_hi = if ty % 2 == 0 { edge_face } else { edge_dark };
+                        let q_lo = if ty % 2 == 0 { edge_dark } else { edge_face };
+                        fill_rect(fb, x, y, 5, 8, q_hi);
+                        fill_rect(fb, x, y + 8, 4, 8, q_lo);
+                        fill_rect(fb, x, y, 1, TILE, b.stone_hi);
+                        fill_rect(fb, x + 1, y, 1, TILE, tint(b.stone_hi, -18));
+                        put_px(fb, x + 1, y + 7, mortar);
+                        put_px(fb, x + 2, y + 7, mortar);
+                    }
+                    if right_air {
+                        let q_hi = if ty % 2 == 0 { edge_face } else { edge_dark };
+                        let q_lo = if ty % 2 == 0 { edge_dark } else { edge_face };
+                        fill_rect(fb, x + TILE - 5, y, 5, 8, q_hi);
+                        fill_rect(fb, x + TILE - 4, y + 8, 4, 8, q_lo);
+                        fill_rect(fb, x + TILE - 1, y, 1, TILE, b.stone_hi);
+                        fill_rect(fb, x + TILE - 2, y, 1, TILE, tint(b.stone_hi, -18));
+                        put_px(fb, x + TILE - 2, y + 7, mortar);
+                        put_px(fb, x + TILE - 3, y + 7, mortar);
+                    }
+
+                    // 3. Exposed ceiling cornice + hanging icicles / chains / stalactites
+                    if bot_air {
+                        fill_rect(fb, x, y + TILE - 4, TILE, 4, edge_dark);
+                        fill_rect(fb, x, y + TILE - 2, TILE, 2, mortar);
+                        // Corbel notch seam
+                        let seam_x = 4 + ((h >> 2) % 8) as i32;
+                        fill_rect(fb, x + seam_x, y + TILE - 4, 1, 3, mortar);
+                        if ty < rh - 3 {
+                            if h % 5 == 0 {
+                                // Tapered frost icicle / stone stalactite
+                                let len = 4 + (h % 5) as i32;
+                                let dcol = match b.id {
+                                    0 | 4 => 0x8ED8F8,
+                                    1 => 0x5C7899,
+                                    3 => 0x6E322C,
+                                    _ => b.stone_mid,
+                                };
+                                fill_rect(fb, x + 5, y + TILE, 4, 2, dcol);
+                                fill_rect(fb, x + 6, y + TILE + 2, 2, (len - 2).max(1), tint(dcol, 14));
+                                put_px(fb, x + 6, y + TILE + len, tint(dcol, 42));
+                            } else if h % 13 == 0 && matches!(b.id, 1..=3) {
+                                // Gentle swaying hanging ceiling chain
+                                let clen = 10 + ((h >> 4) % 10) as i32;
+                                let sway = ((tick as f32 * 0.03 + tx as f32).sin() * 1.0).round() as i32;
+                                for link in (0..clen).step_by(4) {
+                                    fill_rect(
+                                        fb,
+                                        x + 7 + (if link > 4 { sway } else { 0 }),
+                                        y + TILE + link,
+                                        2,
+                                        2,
+                                        if (link / 4) % 2 == 0 { 0x4E536B } else { 0x242636 },
+                                    );
+                                }
+                            }
+                        }
+                    }
+
+                    // 4. Exposed floor flagstone coping slabs + living biome surface dressing!
                     if top_air {
-                        fill_rect(fb, x, y, TILE, 3, b.stone_hi);
+                        fill_rect(fb, x, y, TILE, 5, edge_face);
+                        fill_rect(fb, x, y, TILE, 2, b.stone_hi);
                         fill_rect(fb, x, y, TILE, 1, tint(b.stone_hi, 34));
+                        fill_rect(fb, x, y + 5, TILE, 1, mortar); // Lip drop shadow
+                        let joint = 4 + ((h >> 4) % 8) as i32;
+                        fill_rect(fb, x + joint, y + 1, 1, 4, mortar);
+                        // Outer corner chamfer specular
+                        if left_air {
+                            put_px(fb, x, y, deep_fill);
+                            put_px(fb, x + 1, y, tint(b.stone_hi, 52));
+                        }
+                        if right_air {
+                            put_px(fb, x + TILE - 1, y, deep_fill);
+                            put_px(fb, x + TILE - 2, y, tint(b.stone_hi, 52));
+                        }
+                        // Biome-specific surface trim & non-colliding dressing
                         if b.id == 0 || b.id == 4 {
                             fill_rect(fb, x, y, TILE, 2, 0xE6F8FF);
                             fill_rect(fb, x, y, TILE, 1, 0xFFFFFF);
@@ -692,34 +834,44 @@ pub fn draw_room_tiles(
                                 fill_rect(fb, x + 2, y + 2, 6, 2, 0xB8DDF0);
                                 put_px(fb, x + 4, y + 4, 0x9ED0E8);
                             } else if h % 3 == 0 {
-                                fill_rect(fb, x + 9, y + 2, 4, 1, 0xB8DDF0);
+                                fill_rect(fb, x + 9, y + 2, 5, 1, 0xB8DDF0);
                             }
-                        } else if b.id == 1 && h % 2 == 0 {
-                            fill_rect(fb, x + 1, y, 6, 2, 0x4E8778);
-                            put_px(fb, x + 2, y + 2, 0x355E54);
-                        } else if b.id == 3 && h % 4 == 0 {
-                            fill_rect(fb, x + 3, y, 5, 1, 0xFF8838);
+                            if h % 9 == 0 {
+                                // Tiny glittering snow mound on top of ledge
+                                fill_rect(fb, x + 4, y - 1, 6, 1, 0xE6F8FF);
+                                put_px(fb, x + 6, y - 2, 0xFFFFFF);
+                            }
+                        } else if b.id == 1 {
+                            if h % 3 == 0 {
+                                // Frosty abbey rime moss along flagstone lip
+                                fill_rect(fb, x + 2, y, 7, 2, 0x4E8778);
+                                put_px(fb, x + 3, y + 2, 0x355E54);
+                            }
+                            if h % 17 == 0 && !left_air && !right_air {
+                                // Tiny flickering abbey wax floor candle!
+                                fill_rect(fb, x + 7, y - 4, 2, 4, 0xD8CCB8);
+                                let fl = if (tick / 6 + h) % 2 == 0 { 0xFFD23F } else { 0xFF9F43 };
+                                put_px(fb, x + 7, y - 5, fl);
+                                put_px(fb, x + 8, y - 6, 0xFFF8D6);
+                                radial_glow(fb, x + 8, y - 5, 9, 0xFF9F43, 38);
+                            } else if h % 11 == 0 && !left_air && !right_air {
+                                // Small chipped stone rubble pebble
+                                fill_rect(fb, x + 5, y - 2, 3, 2, edge_dark);
+                                put_px(fb, x + 6, y - 2, b.stone_hi);
+                            }
+                        } else if b.id == 2 && h % 5 == 0 {
+                            // Damp cistern puddle sheen
+                            fill_rect(fb, x + 3, y, 8, 1, 0x6AA8CC);
+                        } else if b.id == 3 {
+                            if h % 4 == 0 {
+                                fill_rect(fb, x + 3, y, 5, 1, 0xFF8838);
+                            }
+                            if h % 13 == 0 && !left_air && !right_air {
+                                // Smoldering ash ember pebble on chancel floor
+                                let glow = if (tick / 10 + h) % 2 == 0 { 0xFF8838 } else { 0xB83D18 };
+                                fill_rect(fb, x + 6, y - 1, 3, 1, glow);
+                            }
                         }
-                    }
-                    if bot_air {
-                        fill_rect(fb, x, y + TILE - 2, TILE, 2, b.stone_edge);
-                        if h % 5 == 0 && ty < rh - 3 {
-                            let len = 3 + (h % 4) as i32;
-                            let dcol = match b.id {
-                                0 | 4 => 0x8ED8F8,
-                                1 => 0x4E6480,
-                                3 => 0x5C2524,
-                                _ => b.stone_dark,
-                            };
-                            fill_rect(fb, x + 5, y + TILE, 3, len, dcol);
-                            put_px(fb, x + 6, y + TILE + len, tint(dcol, 30));
-                        }
-                    }
-                    if left_air {
-                        fill_rect(fb, x, y, 2, TILE, b.stone_edge);
-                    }
-                    if right_air {
-                        fill_rect(fb, x + TILE - 2, y, 2, TILE, b.stone_edge);
                     }
                 }
                 RoomTile::Platform => {
