@@ -126,15 +126,15 @@ pub fn draw_biome_backdrop(
         };
         for row in 1..16i32 {
             let y = (row * 16 + par_y).rem_euclid(SCREEN_H as i32);
-            fill_rect_alpha(fb, 0, y, SCREEN_W as i32, 1, 0x090712, 72);
+            fill_rect_alpha(fb, 0, y, SCREEN_W as i32, 1, 0x090712, 42);
             let x_shift = if row % 2 == 0 { 0 } else { 16 };
             for col_x in (0..SCREEN_W as i32 + 32).step_by(32) {
                 let x = col_x + x_shift + (par_far % 32) - 16;
-                fill_rect_alpha(fb, x, y, 1, 16, 0x090712, 65);
+                fill_rect_alpha(fb, x, y, 1, 16, 0x090712, 36);
                 let h = tile_hash(col_x / 32 - par_far.div_euclid(32), row, b.id as u32 + 9);
                 if h % 4 == 0 {
-                    fill_rect_alpha(fb, x + 2, y + 2, 28, 12, brick_hi, 85);
-                    fill_rect_alpha(fb, x + 2, y + 2, 28, 1, tint(brick_hi, 22), 70);
+                    fill_rect_alpha(fb, x + 2, y + 2, 28, 12, brick_hi, 46);
+                    fill_rect_alpha(fb, x + 2, y + 2, 28, 1, tint(brick_hi, 16), 38);
                 }
             }
         }
@@ -717,70 +717,59 @@ pub fn draw_room_tiles(
             match t {
                 RoomTile::Solid => {
                     let h = tile_hash(tx, ty, b.id as u32 + 13);
-                    let jitter = ((h % 7) as i32) - 3;
-                    let deep_fill = tint(b.stone_edge, -5);
-                    let quiet_rock = tint(b.stone_dark, jitter - 14);
-                    let edge_face = tint(b.stone_mid, jitter - 2);
-                    let edge_dark = tint(b.stone_dark, jitter - 4);
-                    let mortar = tint(b.stone_edge, -10);
-
+                    let jitter = ((h % 9) as i32) - 4;
                     let top_air = at(tx, ty - 1) == RoomTile::Air;
                     let bot_air = at(tx, ty + 1) == RoomTile::Air;
                     let left_air = at(tx - 1, ty) == RoomTile::Air;
                     let right_air = at(tx + 1, ty) == RoomTile::Air;
                     let is_exposed = top_air || bot_air || left_air || right_air;
 
-                    // 1. Quiet dark interior rock fill (Celeste/Blasphemous value hierarchy!)
-                    fill_rect(fb, x, y, TILE, TILE, deep_fill);
-                    if !is_exposed {
-                        // Sparse, low-contrast interior stone strata so deep walls stay calm & readable
-                        if h % 3 == 0 {
-                            let sx = 2 + ((h >> 3) % 4) as i32;
-                            let sy = 2 + ((h >> 6) % 4) as i32;
-                            fill_rect(fb, x + sx, y + sy, 9, 5, quiet_rock);
-                        } else if h % 5 == 0 {
-                            fill_rect(fb, x + 1, y + 9, 12, 4, quiet_rock);
-                        }
-                    } else {
-                        // Exposed boundary tiles get subtle recessed masonry behind the dressed edge caps
-                        fill_rect(fb, x + 1, y + 1, TILE - 2, TILE - 2, edge_dark);
-                        let off = if (tx + ty) % 2 == 0 { 0 } else { 4 };
-                        fill_rect(fb, x + 1, y + 1, (7 + off).min(14), 6, quiet_rock);
-                        fill_rect(fb, x + 1, y + 8, 14, 1, mortar);
+                    // Seamless running-bond abbey stonework: exposed tiles stay crisp, interior tiles
+                    // gently step down in contrast (never pitch-black!) so terrain feels solid & weighty.
+                    let depth_dim = if is_exposed { 0 } else { -12 };
+                    let base = tint(b.stone_dark, jitter - 4 + depth_dim);
+                    let face = tint(b.stone_mid, jitter - 6 + depth_dim);
+                    let mortar = tint(b.stone_edge, -8 + depth_dim / 2);
+                    let hi_edge = tint(b.stone_hi, if is_exposed { -24 } else { -44 });
+
+                    fill_rect(fb, x, y, TILE, TILE, face);
+                    // Horizontal course mortar lines (top of row & mid-tile course)
+                    fill_rect(fb, x, y, TILE, 1, mortar);
+                    fill_rect(fb, x, y + 8, TILE, 1, mortar);
+                    // Staggered running-bond vertical joints spanning seamlessly across tile boundaries
+                    let v1 = if (tx + ty) % 2 == 0 { 7 } else { 11 };
+                    let v2 = if (tx + ty) % 2 == 0 { 13 } else { 3 };
+                    fill_rect(fb, x + v1, y + 1, 1, 7, mortar);
+                    fill_rect(fb, x + v2, y + 9, 1, 7, mortar);
+                    // Alternating stone block value variation for rich hand-shaded texture
+                    fill_rect(fb, x, y + 1, v1, 7, base);
+                    fill_rect(fb, x + v2 + 1, y + 9, (TILE - v2 - 1).max(0), 7, base);
+                    // Subtle top-of-course bevel highlights on exposed/near-surface stone
+                    if is_exposed || h % 3 == 0 {
+                        fill_rect(fb, x + v1 + 1, y + 1, (TILE - v1 - 2).max(0), 1, hi_edge);
+                        fill_rect(fb, x + 1, y + 9, (v2 - 1).max(0), 1, tint(hi_edge, -10));
+                    }
+                    // Occasional weathered stone crack
+                    if h % 7 == 0 {
+                        put_px(fb, x + 4, y + 4, mortar);
+                        put_px(fb, x + 5, y + 5, mortar);
                     }
 
-                    // 2. Dressed vertical ashlar quoins on exposed left/right walls
+                    // Exposed wall edges: crisp 2px rim bevel
                     if left_air {
-                        let q_hi = if ty % 2 == 0 { edge_face } else { edge_dark };
-                        let q_lo = if ty % 2 == 0 { edge_dark } else { edge_face };
-                        fill_rect(fb, x, y, 5, 8, q_hi);
-                        fill_rect(fb, x, y + 8, 4, 8, q_lo);
-                        fill_rect(fb, x, y, 1, TILE, b.stone_hi);
-                        fill_rect(fb, x + 1, y, 1, TILE, tint(b.stone_hi, -18));
-                        put_px(fb, x + 1, y + 7, mortar);
-                        put_px(fb, x + 2, y + 7, mortar);
+                        fill_rect(fb, x, y, 2, TILE, b.stone_edge);
+                        fill_rect(fb, x + 2, y, 1, TILE, tint(b.stone_hi, -14));
                     }
                     if right_air {
-                        let q_hi = if ty % 2 == 0 { edge_face } else { edge_dark };
-                        let q_lo = if ty % 2 == 0 { edge_dark } else { edge_face };
-                        fill_rect(fb, x + TILE - 5, y, 5, 8, q_hi);
-                        fill_rect(fb, x + TILE - 4, y + 8, 4, 8, q_lo);
-                        fill_rect(fb, x + TILE - 1, y, 1, TILE, b.stone_hi);
-                        fill_rect(fb, x + TILE - 2, y, 1, TILE, tint(b.stone_hi, -18));
-                        put_px(fb, x + TILE - 2, y + 7, mortar);
-                        put_px(fb, x + TILE - 3, y + 7, mortar);
+                        fill_rect(fb, x + TILE - 2, y, 2, TILE, b.stone_edge);
+                        fill_rect(fb, x + TILE - 3, y, 1, TILE, tint(b.stone_hi, -14));
                     }
 
-                    // 3. Exposed ceiling cornice + hanging icicles / chains / stalactites
+                    // Exposed ceiling underside: clean dark bevel + icicles / occasional hanging chain
                     if bot_air {
-                        fill_rect(fb, x, y + TILE - 4, TILE, 4, edge_dark);
-                        fill_rect(fb, x, y + TILE - 2, TILE, 2, mortar);
-                        // Corbel notch seam
-                        let seam_x = 4 + ((h >> 2) % 8) as i32;
-                        fill_rect(fb, x + seam_x, y + TILE - 4, 1, 3, mortar);
+                        fill_rect(fb, x, y + TILE - 2, TILE, 2, b.stone_edge);
                         if ty < rh - 3 {
                             if h % 5 == 0 {
-                                // Tapered frost icicle / stone stalactite
                                 let len = 4 + (h % 5) as i32;
                                 let dcol = match b.id {
                                     0 | 4 => 0x8ED8F8,
@@ -792,7 +781,6 @@ pub fn draw_room_tiles(
                                 fill_rect(fb, x + 6, y + TILE + 2, 2, (len - 2).max(1), tint(dcol, 14));
                                 put_px(fb, x + 6, y + TILE + len, tint(dcol, 42));
                             } else if h % 13 == 0 && matches!(b.id, 1..=3) {
-                                // Gentle swaying hanging ceiling chain
                                 let clen = 10 + ((h >> 4) % 10) as i32;
                                 let sway = ((tick as f32 * 0.03 + tx as f32).sin() * 1.0).round() as i32;
                                 for link in (0..clen).step_by(4) {
@@ -809,24 +797,19 @@ pub fn draw_room_tiles(
                         }
                     }
 
-                    // 4. Exposed floor flagstone coping slabs + living biome surface dressing!
+                    // Exposed floor cap: beveled stone lip + biome surface dressing
                     if top_air {
-                        fill_rect(fb, x, y, TILE, 5, edge_face);
-                        fill_rect(fb, x, y, TILE, 2, b.stone_hi);
+                        fill_rect(fb, x, y, TILE, 3, b.stone_hi);
                         fill_rect(fb, x, y, TILE, 1, tint(b.stone_hi, 34));
-                        fill_rect(fb, x, y + 5, TILE, 1, mortar); // Lip drop shadow
-                        let joint = 4 + ((h >> 4) % 8) as i32;
-                        fill_rect(fb, x + joint, y + 1, 1, 4, mortar);
-                        // Outer corner chamfer specular
+                        fill_rect(fb, x, y + 3, TILE, 1, mortar);
                         if left_air {
-                            put_px(fb, x, y, deep_fill);
-                            put_px(fb, x + 1, y, tint(b.stone_hi, 52));
+                            put_px(fb, x, y, mortar);
+                            put_px(fb, x + 1, y, tint(b.stone_hi, 48));
                         }
                         if right_air {
-                            put_px(fb, x + TILE - 1, y, deep_fill);
-                            put_px(fb, x + TILE - 2, y, tint(b.stone_hi, 52));
+                            put_px(fb, x + TILE - 1, y, mortar);
+                            put_px(fb, x + TILE - 2, y, tint(b.stone_hi, 48));
                         }
-                        // Biome-specific surface trim & non-colliding dressing
                         if b.id == 0 || b.id == 4 {
                             fill_rect(fb, x, y, TILE, 2, 0xE6F8FF);
                             fill_rect(fb, x, y, TILE, 1, 0xFFFFFF);
@@ -837,37 +820,31 @@ pub fn draw_room_tiles(
                                 fill_rect(fb, x + 9, y + 2, 5, 1, 0xB8DDF0);
                             }
                             if h % 9 == 0 {
-                                // Tiny glittering snow mound on top of ledge
                                 fill_rect(fb, x + 4, y - 1, 6, 1, 0xE6F8FF);
                                 put_px(fb, x + 6, y - 2, 0xFFFFFF);
                             }
                         } else if b.id == 1 {
                             if h % 3 == 0 {
-                                // Frosty abbey rime moss along flagstone lip
                                 fill_rect(fb, x + 2, y, 7, 2, 0x4E8778);
                                 put_px(fb, x + 3, y + 2, 0x355E54);
                             }
                             if h % 17 == 0 && !left_air && !right_air {
-                                // Tiny flickering abbey wax floor candle!
                                 fill_rect(fb, x + 7, y - 4, 2, 4, 0xD8CCB8);
                                 let fl = if (tick / 6 + h) % 2 == 0 { 0xFFD23F } else { 0xFF9F43 };
                                 put_px(fb, x + 7, y - 5, fl);
                                 put_px(fb, x + 8, y - 6, 0xFFF8D6);
                                 radial_glow(fb, x + 8, y - 5, 9, 0xFF9F43, 38);
                             } else if h % 11 == 0 && !left_air && !right_air {
-                                // Small chipped stone rubble pebble
-                                fill_rect(fb, x + 5, y - 2, 3, 2, edge_dark);
+                                fill_rect(fb, x + 5, y - 2, 3, 2, base);
                                 put_px(fb, x + 6, y - 2, b.stone_hi);
                             }
                         } else if b.id == 2 && h % 5 == 0 {
-                            // Damp cistern puddle sheen
                             fill_rect(fb, x + 3, y, 8, 1, 0x6AA8CC);
                         } else if b.id == 3 {
                             if h % 4 == 0 {
                                 fill_rect(fb, x + 3, y, 5, 1, 0xFF8838);
                             }
                             if h % 13 == 0 && !left_air && !right_air {
-                                // Smoldering ash ember pebble on chancel floor
                                 let glow = if (tick / 10 + h) % 2 == 0 { 0xFF8838 } else { 0xB83D18 };
                                 fill_rect(fb, x + 6, y - 1, 3, 1, glow);
                             }
