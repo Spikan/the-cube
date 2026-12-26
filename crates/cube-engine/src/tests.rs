@@ -4,7 +4,7 @@ use std::collections::{HashSet, VecDeque};
 #[test]
 fn act1_world_has_10_rooms_zero_overlaps_exact_32px_links_and_third_person_dialogue() {
     let rooms = build_world();
-    assert_eq!(rooms.len(), 12, "Act 1 must have 12 focused rooms!");
+    assert_eq!(rooms.len(), 14, "Act 1 must have 14 focused rooms!");
 
     for r in &rooms {
         for line in &r.tablets {
@@ -77,7 +77,7 @@ fn act1_world_has_10_rooms_zero_overlaps_exact_32px_links_and_third_person_dialo
             }
         }
     }
-    assert_eq!(seen.len(), 12, "All 12 Act 1 rooms must be connected!");
+    assert_eq!(seen.len(), 14, "All 14 Act 1 rooms must be connected!");
 }
 
 #[test]
@@ -594,7 +594,7 @@ fn ldtk_export_round_trips_all_10_rooms_and_png_sprite_overrides_blit() {
 
     let mut g = CubeGame::new(48_000, 0);
     let n = g.load_ldtk_json(&json).expect("LDtk export must parse cleanly!");
-    assert_eq!(n, 12);
+    assert_eq!(n, 14);
     assert_eq!(g.world.rooms[1].bumpers.len(), rooms[1].bumpers.len());
     assert_eq!(g.world.rooms[3].ashton, rooms[3].ashton);
     assert_eq!(g.world.rooms[7].spawns.len(), rooms[7].spawns.len());
@@ -3512,4 +3512,45 @@ fn confirm_overwrite_ignores_cancel_during_fade_and_bell_clapper_stomp_hits_once
     let _ = g.step_frame(InputState { buttons: btn::CANCEL }, true, false);
     assert!(!g.world.player.aiming);
     assert!(g.world.player.slide_cd >= 10, "mid-air aim cancel must set brief cooldown");
+}
+
+#[test]
+#[ignore]
+fn render_ambient_rooms_preview() {
+    let out_dir = std::env::var("OUT_DIR_PREVIEW")
+        .unwrap_or_else(|_| "target/ambient_preview".to_string());
+    let _ = std::fs::create_dir_all(&out_dir);
+
+    for &(key, px, py, fname) in &[
+        ("bell_foundry", 148.0f32, 240.0f32, "r12_bell_foundry.png"),
+        ("kiln_bridge_overlook", 420.0f32, 240.0f32, "r13_kiln_bridge.png"),
+    ] {
+        let mut g = CubeGame::new(48_000, 0);
+        g.restart(0, true);
+        g.world.fx.fade_dir = 0;
+        g.world.fx.fade_alpha = 0;
+        g.world.menu.pending_r00_intro = false;
+        let idx = g.room_by_key(key).expect("ambient room must exist");
+        g.enter_room(idx, px, py, None);
+        g.world.fx.fade_dir = 0;
+        g.world.fx.fade_alpha = 0;
+        for _ in 0..40 {
+            let _ = g.step_frame(InputState::default(), false, false);
+        }
+        g.render();
+        let path = format!("{out_dir}/{fname}");
+        let mut raw = Vec::with_capacity(SCREEN_W * SCREEN_H * 3);
+        for &c in &g.fb {
+            raw.push(((c >> 16) & 0xFF) as u8);
+            raw.push(((c >> 8) & 0xFF) as u8);
+            raw.push((c & 0xFF) as u8);
+        }
+        // Write PPM so ffmpeg can convert cleanly to crisp 2x PNG
+        let ppm_path = format!("{out_dir}/{fname}.ppm");
+        let header = format!("P6\n{} {}\n255\n", SCREEN_W, SCREEN_H);
+        let mut bytes = header.into_bytes();
+        bytes.extend_from_slice(&raw);
+        std::fs::write(&ppm_path, bytes).expect("write ppm");
+        println!("WROTE {ppm_path} (target {path})");
+    }
 }

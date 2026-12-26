@@ -740,8 +740,8 @@ impl CubeGame {
             if self.world.fx.boss_drop_timer == 0 && (self.world.progress.seen_flags & (1 << 11)) == 0 {
                 self.world.progress.seen_flags |= 1 << 11;
                 self.world.fx.banner.push_or_replace(
-                    "THE KILN WARDEN".into(),
-                    "Big toaster inbound! Ring the Bells!".into(),
+                    "THE BELFRY KEEPER".into(),
+                    "Big bronze dude inbound! Ring the Bells!".into(),
                     0xFFD23F,
                     125,
                 );

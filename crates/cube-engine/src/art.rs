@@ -117,8 +117,8 @@ pub fn draw_biome_backdrop(
     };
     crate::gfx::draw_banded_dither_sky(fb, sky_bands, 10);
 
-    // 2. Hand-shaded subtle background ashlar masonry courses (interior zones)
-    if matches!(b.id, 1..=3) {
+    // 2. Hand-shaded subtle background ashlar masonry courses (interior zones; R13 is an open-air chasm overlook)
+    if matches!(b.id, 1..=3) && room_id != 13 {
         let brick_hi = match b.id {
             1 => 0x2F2747,
             2 => 0x242D3B,
@@ -197,6 +197,47 @@ pub fn draw_biome_backdrop(
                     }
                 }
                 draw_banner(fb, 108 + par, 78 + sy_off, 68, 0x5A2338, 0xC99E52, tick, 4);
+            } else if room_id == 12 {
+                // R12 The Bell Foundry: massive half-cast cracked bronze bells over a frozen quenching pool!
+                for &sx in &[112, 240, 368] {
+                    let x = sx + par;
+                    draw_lancet(fb, x, 16 + sy_off, 18, 52, 0x120F21, 240);
+                    draw_lancet(fb, x, 20 + sy_off, 14, 46, 0x3D628F, 180);
+                    draw_godray(fb, x, 64 + sy_off, 18, 58, 164, 24, 0x9CD8FF, 34);
+                }
+                // Heavy iron foundry gantry beam + vertical hoist chains
+                fill_rect_alpha(fb, 0, 34 + sy_off, SCREEN_W as i32, 7, 0x1A1526, 235);
+                fill_rect_alpha(fb, 0, 34 + sy_off, SCREEN_W as i32, 1, 0x4E4666, 175);
+                for &(bx_base, by_base, scale) in &[(116, 118, 22), (244, 102, 28), (374, 124, 20)] {
+                    let bx = bx_base + par_far;
+                    let by = by_base + sy_off;
+                    for link in (40..(by - scale - 6).max(40)).step_by(7) {
+                        fill_rect(fb, bx - 1, link, 3, 4, if (link / 7) % 2 == 0 { 0x524B68 } else { 0x221C30 });
+                    }
+                    // Half-cast tarnished bronze bell body + flare skirt
+                    fill_rect_alpha(fb, bx - scale / 3, by - scale - 8, (scale * 2) / 3, 8, 0x2B2124, 240);
+                    fill_circle(fb, bx, by - scale / 2, scale, 0x2A1F24);
+                    fill_rect_alpha(fb, bx - scale, by - scale / 2, scale * 2, scale, 0x2A1F24, 245);
+                    fill_rect_alpha(fb, bx - scale - 6, by + scale / 2 - 4, (scale + 6) * 2, 10, 0x3A2A2C, 245);
+                    fill_rect_alpha(fb, bx - scale - 8, by + scale / 2 + 4, (scale + 8) * 2, 4, 0x59413A, 225);
+                    // Specular bronze shoulder & casting crack
+                    fill_rect_alpha(fb, bx - scale + 3, by - scale / 2, 3, scale, 0x7A5C48, 120);
+                    fill_rect_alpha(fb, bx + 4, by - 4, 2, 8, 0x0B0812, 230);
+                    fill_rect_alpha(fb, bx + 6, by + 3, 2, 9, 0x0B0812, 230);
+                    // Dormant clapper
+                    fill_circle(fb, bx, by + scale / 2 + 12, 5, 0x1A131E);
+                }
+                // Frozen quenching pool glint along lower foundry floor
+                fill_rect_alpha(fb, 0, 214 + sy_off, SCREEN_W as i32, 24, 0x1E334D, 115);
+                for r in 0..5i32 {
+                    let rx = ((r * 104 + par) % (SCREEN_W as i32 + 60)) - 20;
+                    fill_rect_alpha(fb, rx, 220 + (r % 3) * 5 + sy_off, 42, 2, 0x7CCEF5, 72);
+                }
+                for m in 0..16u32 {
+                    let mx = ((m * 79 + 17 + (tick / 5)) % SCREEN_W as u32) as i32;
+                    let my = ((m * 53 + (tick / 4)) % (SCREEN_H as u32 - 32)) as i32 + 12;
+                    put_px(fb, mx, my, if m % 3 == 0 { 0xB8ECFF } else { 0x8F7868 });
+                }
             } else {
                 // Alternate 3 unmistakable gothic silhouettes across Belfry rooms
                 let variant = match room_id {
@@ -207,13 +248,27 @@ pub fn draw_biome_backdrop(
                 match variant {
                     1 => {
                         // Massive central rose window + narrow flanking lancets
-                        draw_rose_window(fb, 240 + par, 92 + sy_off, 36, 0x151126, 0x3E5A99, 0x82B6F5);
-                        draw_godray(fb, 240 + par, 128 + sy_off, 38, 86, 118, 44, 0xB8D4F8, 42);
+                        let (glass_c, hi_c, ray_c) = if room_id == 10 {
+                            (0x2F789E, 0x8CF0FF, 0x9CF4FF) // R10 Prism Cloister: icy crystalline cyan stained glass
+                        } else {
+                            (0x3E5A99, 0x82B6F5, 0xB8D4F8)
+                        };
+                        draw_rose_window(fb, 240 + par, 92 + sy_off, 36, 0x151126, glass_c, hi_c);
+                        draw_godray(fb, 240 + par, 128 + sy_off, 38, 86, 118, 44, ray_c, 42);
                         for &wx in &[84, 396] {
                             let x = wx + par;
                             draw_lancet(fb, x, 64 + sy_off, 14, 86, 0x120F21, 256);
-                            draw_lancet(fb, x, 69 + sy_off, 10, 78, 0x324675, 165);
+                            draw_lancet(fb, x, 69 + sy_off, 10, 78, glass_c, 175);
                             fill_rect(fb, x - 1, 68 + sy_off, 2, 78, 0x151126);
+                            if room_id == 10 {
+                                // Diamond-paned leaded lattice mullions + prismatic shards
+                                for dy in (80..140).step_by(14) {
+                                    fill_rect_alpha(fb, x - 9, dy + sy_off, 18, 1, 0x151126, 210);
+                                    put_px(fb, x - 4, dy - 6 + sy_off, hi_c);
+                                    put_px(fb, x + 4, dy - 6 + sy_off, hi_c);
+                                }
+                                draw_godray(fb, x, 136 + sy_off, 14, 38, 96, 20, ray_c, 30);
+                            }
                         }
                         draw_banner(fb, 148 + par_far, 36 + sy_off, 48, 0x3D234D, 0x8F7CA8, tick, room_id as u32);
                         draw_banner(fb, 332 + par_far, 36 + sy_off, 48, 0x3D234D, 0x8F7CA8, tick, room_id as u32 + 3);
@@ -245,9 +300,21 @@ pub fn draw_biome_backdrop(
                             );
                         }
                         if room_id == 4 {
-                            // Landmark: grand stained-glass rose window crowning the Bell Rope Nave!
+                            // Landmark: grand stained-glass rose window + overhead timber pulley beam & braided bell ropes!
                             draw_rose_window(fb, 240 + par, 84 + sy_off, 30, 0x151126, 0x4A5E9E, 0x9CD0FF);
                             draw_godray(fb, 240 + par, 114 + sy_off, 30, 74, 126, 40, 0xB8D8F8, 34);
+                            fill_rect_alpha(fb, 0, 26 + sy_off, SCREEN_W as i32, 6, 0x2A1F2B, 220);
+                            fill_rect_alpha(fb, 0, 26 + sy_off, SCREEN_W as i32, 1, 0x574352, 170);
+                            for &(rx_base, len) in &[(92, 178), (172, 152), (308, 164), (388, 184)] {
+                                let x = rx_base + par_far;
+                                let sway = ((tick as f32 * 0.025 + rx_base as f32 * 0.03).sin() * 2.5).round() as i32;
+                                // Timber pulley wheel
+                                fill_circle(fb, x, 31 + sy_off, 5, 0x3A2936);
+                                fill_circle(fb, x, 31 + sy_off, 2, 0x8C7355);
+                                // Braided hemp rope + brass counterweight
+                                fill_rect_alpha(fb, x + sway, 34 + sy_off, 2, len, 0x6E5A49, 165);
+                                fill_rect_alpha(fb, x - 2 + sway, 34 + len + sy_off, 6, 9, 0x7A6240, 195);
+                            }
                         }
                         if room_id == 2 {
                             for &rx in &[188, 292] {
@@ -332,7 +399,12 @@ pub fn draw_biome_backdrop(
                 fill_ellipse_alpha(fb, mx, 234 + sy_off, 68, 12, 0x2A3647, 68);
             }
             if room_id == 5 {
-                // Warming furnace-approach ash motes drifting up from the Kiln below
+                // Cistern stone aqueduct drips + warming furnace-approach ash motes
+                for d in 0..8u32 {
+                    let dx = (72 + (d as i32) * 54 + par) % SCREEN_W as i32;
+                    let dy = ((tick * 2 + d * 41) % (SCREEN_H as u32 - 36)) as i32 + 24;
+                    fill_rect_alpha(fb, dx, dy, 1, 5, 0x6AA8CC, 130);
+                }
                 for e in 0..14u32 {
                     let ex = ((e * 83 + 11 + (tick / 4)) % SCREEN_W as u32) as i32;
                     let ey = SCREEN_H as i32 - 8 - (((tick / 2 + e * 43) % (SCREEN_H as u32 - 16)) as i32);
@@ -341,7 +413,17 @@ pub fn draw_biome_backdrop(
                 }
             }
             if room_id == 8 {
-                // Subtle horizontal aqueduct tie-beams scrolling with vertical climb in R08!
+                // Giant vertical frosted copper cooling pipes + riveted collars scrolling with vertical climb in R08!
+                let collar_off = (par_y + sy_off).rem_euclid(48);
+                for &px_base in &[104, 208, 312, 416] {
+                    let px = px_base + par_far;
+                    fill_rect_alpha(fb, px - 7, 0, 14, SCREEN_H as i32, 0x1D2D3B, 175);
+                    fill_rect_alpha(fb, px - 5, 0, 3, SCREEN_H as i32, 0x4D7A94, 130);
+                    fill_rect_alpha(fb, px + 4, 0, 2, SCREEN_H as i32, 0x0E151E, 180);
+                    for cy in (0..SCREEN_H as i32).step_by(48) {
+                        fill_rect_alpha(fb, px - 9, cy + collar_off, 18, 5, 0x355166, 200);
+                    }
+                }
                 let beam_off = (par_y + sy_off).rem_euclid(64);
                 for by in (0..SCREEN_H as i32).step_by(64) {
                     fill_rect_alpha(fb, 0, by + beam_off, SCREEN_W as i32, 4, 0x0F1520, 120);
@@ -349,6 +431,74 @@ pub fn draw_biome_backdrop(
             }
         }
         3 => {
+            if room_id == 13 {
+                // R13 The Kiln Bridge: open gothic viewing gallery overlooking the distant First Kiln & Clockwork Keep!
+                let pulse = (((tick as f32 * 0.05).sin() * 0.5 + 0.5) * 18.0).round() as u32;
+                // Warm furnace-chasm glow rising from the abyss below
+                for row in 0..92i32 {
+                    let py = SCREEN_H as i32 - 1 - row;
+                    let a = ((92 - row) as u32 * (92 + pulse)) / 92;
+                    let col = if row < 20 { 0xD95B1E } else if row < 48 { 0x8F2E1A } else { 0x45151A };
+                    fill_rect_alpha(fb, 0, py, SCREEN_W as i32, 1, col, a.min(132));
+                }
+                // Distant First Kiln + Clockwork Keep brass citadel across the chasm
+                let fx = 312 + par_far;
+                radial_glow(fb, fx, 148 + sy_off, 108, 0xFF7B29, 44 + pulse / 2);
+                // Three towering iron kiln smokestacks + main foundry silhouette
+                for &(ox, top_y, w) in &[(-48, 56, 14), (-12, 34, 18), (34, 48, 16)] {
+                    fill_rect_alpha(fb, fx + ox, top_y + sy_off, w, 220, 0x1A0B10, 235);
+                    fill_rect_alpha(fb, fx + ox - 2, top_y + sy_off, w + 4, 4, 0x38191E, 225);
+                    // Rising kiln smoke plume
+                    for p in 0..4i32 {
+                        let px = fx + ox + w / 2 + ((tick as i32 / 6 + p * 7) % 14) - 4;
+                        let py = top_y - 6 - p * 9 + sy_off;
+                        fill_ellipse_alpha(fb, px, py, 9 + p * 3, 5, 0x3D1F26, 72);
+                    }
+                }
+                fill_rect_alpha(fb, fx - 64, 114 + sy_off, 132, 156, 0x16090D, 242);
+                // Glowing furnace grate slits on the distant First Kiln
+                for &gx in &[-44, -20, 4, 28, 48] {
+                    fill_rect(fb, fx + gx, 134 + sy_off, 7, 18, 0xFF8C36);
+                    fill_rect_alpha(fb, fx + gx + 1, 138 + sy_off, 5, 10, 0xFFE08A, 195);
+                }
+                // Interlocking slowly-turning Clockwork Keep brass gears on the horizon!
+                let draw_kiln_gear = |fb: &mut [u32], gx: i32, gy: i32, r: i32, teeth: i32, phase: f32, col: u32| {
+                    draw_ring(fb, gx, gy, r, 2, col, 200);
+                    draw_ring(fb, gx, gy, (r / 2).max(4), 1, col, 165);
+                    for t in 0..teeth {
+                        let a = phase + t as f32 * std::f32::consts::TAU / teeth as f32;
+                        let tx = gx + (a.cos() * (r + 3) as f32).round() as i32;
+                        let ty = gy + (a.sin() * (r + 3) as f32).round() as i32;
+                        fill_rect_alpha(fb, tx - 1, ty - 1, 3, 3, col, 200);
+                    }
+                };
+                let gphase = tick as f32 * 0.009;
+                draw_kiln_gear(fb, fx - 68, 126 + sy_off, 20, 12, gphase, 0x996B38);
+                draw_kiln_gear(fb, fx - 40, 102 + sy_off, 13, 10, -gphase * 1.4, 0xB58145);
+                draw_kiln_gear(fb, fx + 62, 116 + sy_off, 16, 10, -gphase * 1.1, 0x875B30);
+                // Broken stone bridge span extending cleanly from the left cliff toward the distant Kiln
+                let bx = 136 + par_far;
+                let bridge_end = bx + 76;
+                fill_rect_alpha(fb, 0, 178 + sy_off, bridge_end.max(0), 10, 0x241218, 240);
+                fill_rect_alpha(fb, 0, 178 + sy_off, bridge_end.max(0), 2, 0x6B3B32, 185);
+                fill_rect_alpha(fb, bridge_end, 180 + sy_off, 18, 6, 0x241218, 225);
+                fill_rect_alpha(fb, (bx - 22).max(16), 188 + sy_off, 16, 84, 0x1A0C12, 235);
+                fill_rect_alpha(fb, bx + 34, 188 + sy_off, 16, 84, 0x1A0C12, 235);
+                // Panoramic foreground-parallax gothic viewing columns framing the First Kiln vista
+                for &cx in &[42, 178, 468] {
+                    let x = cx + par;
+                    fill_rect_alpha(fb, x - 11, 24 + sy_off, 22, 246, 0x12080D, 220);
+                    fill_rect_alpha(fb, x + 9, 24 + sy_off, 2, 246, 0x4A2326, 150);
+                }
+                // Slow rising amber ash motes from the First Kiln chasm
+                for e in 0..24u32 {
+                    let ex = ((e * 71 + 17 + (tick / 4)) % SCREEN_W as u32) as i32;
+                    let ey = SCREEN_H as i32 - 6 - (((tick / 2 + e * 33) % (SCREEN_H as u32 - 14)) as i32);
+                    let sway = ((tick as f32 * 0.03 + e as f32 * 1.3).sin() * 4.0).round() as i32;
+                    put_px(fb, ex + sway, ey, if e % 3 == 0 { 0xFFD27A } else { 0xFF7B3B });
+                }
+                return;
+            }
             if room_id == 11 {
                 // R11 Ember Gauntlet (`biome: 4` -> `b.id == 3`): distant dark foundry piers + rising abyss glow!
                 for &ax in &[64, 200, 336, 472] {

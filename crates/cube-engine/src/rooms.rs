@@ -87,8 +87,8 @@ pub fn floor_biome(biome: u32) -> Biome {
         },
         3 => Biome {
             id: 3,
-            name: "THE FIRST KILN",
-            sub: "CRUCIBLE OF THE CHAINED WARDEN",
+            name: "THE SUNKEN CHANCEL",
+            sub: "SANCTUM OF THE BELFRY KEEPER",
             stone_dark: 0x361B1F,
             stone_mid: 0x4F272B,
             stone_hi: 0x8F4639,

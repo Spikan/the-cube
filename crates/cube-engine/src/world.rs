@@ -190,15 +190,17 @@ pub fn build_world() -> Vec<WorldRoom> {
         blank_room(3, "cryo_sanctuary", "CRYO SANCTUARY", 2, 20, 56, ROOM_W, ROOM_H, RoomKind::Start),
         blank_room(4, "bell_rope_nave", "BELL-ROPE NAVE", 2, 84, 19, 64, 24, RoomKind::Combat),
         blank_room(5, "soot_cistern", "SOOT CISTERN", 3, 84, 45, 64, 28, RoomKind::Combat),
-        blank_room(6, "kiln_threshold", "KILN THRESHOLD", 4, 84, 75, ROOM_W, ROOM_H, RoomKind::Start),
-        blank_room(7, "first_kiln", "THE FIRST KILN", 4, 20, 75, 62, 22, RoomKind::Boss),
+        blank_room(6, "kiln_threshold", "CHANCEL THRESHOLD", 4, 84, 75, ROOM_W, ROOM_H, RoomKind::Start),
+        blank_room(7, "first_kiln", "THE SUNKEN CHANCEL", 4, 20, 75, 62, 22, RoomKind::Boss),
         blank_room(8, "cooling_flue", "COOLING FLUE", 3, -12, 56, ROOM_W, 41, RoomKind::Combat),
         blank_room(9, "high_spire_overlook", "HIGH SPIRE OVERLOOK", 5, 43, 0, 48, ROOM_H, RoomKind::Treasure),
         blank_room(10, "prism_cloister", "PRISM CLOISTER", 2, 93, 0, 55, ROOM_H, RoomKind::Treasure),
         blank_room(11, "ember_gauntlet", "EMBER GAUNTLET", 4, 116, 75, 32, ROOM_H, RoomKind::Combat),
+        blank_room(12, "bell_foundry", "THE BELL FOUNDRY", 2, 150, 26, ROOM_W, ROOM_H, RoomKind::Start),
+        blank_room(13, "kiln_bridge_overlook", "THE KILN BRIDGE", 4, 150, 52, 40, ROOM_H, RoomKind::Start),
     ];
 
-    // Doors (all 28 DoorLinks), room tiles, coordinates, and entities are loaded directly from
+    // Doors, room tiles, coordinates, and entities are loaded directly from
     // `levels/world.ldtk` by `apply_ldtk_overrides` below — single source of truth!
 
     // Tablet placement anchors only — all inscription & Cube text lives in `dialogue/world.json`.
@@ -210,7 +212,7 @@ pub fn build_world() -> Vec<WorldRoom> {
         ("high_spire_overlook", 240.0, 240.0, 4),
     ];
 
-    const BOSS_DEFS: &[(&str, u8, &str)] = &[("first_kiln", 0, "THE KILN WARDEN")];
+    const BOSS_DEFS: &[(&str, u8, &str)] = &[("first_kiln", 0, "THE BELFRY KEEPER")];
 
     for &(rkey, x, y, flag_bit) in TABLET_DEFS {
         if let Some(r) = rooms.iter_mut().find(|r| r.key == rkey) {

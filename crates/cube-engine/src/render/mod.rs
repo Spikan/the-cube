@@ -407,7 +407,7 @@ impl CubeGame {
                         .map(|fid| room.levers.iter().any(|lv| lv.flag_id == fid))
                         .unwrap_or(false);
                     let msg = if door.gate_flag == Some(1) {
-                        "Defeat the Kiln Warden"
+                        "Defeat the Belfry Keeper"
                     } else if has_local_lever {
                         "Pull nearby Lever"
                     } else {
