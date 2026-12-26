@@ -1005,17 +1005,22 @@ pub fn draw_room_tiles(
                     }
                 }
                 RoomTile::SlopeUpRight | RoomTile::SlopeUpLeft => {
-                    // Matte frosted slate/stone so vivid electric cyan stays exclusive to reflective Prisms.
+                    // Matte frosted slate/stone blended cleanly with adjacent Solid floor caps.
                     let up_right = t == RoomTile::SlopeUpRight;
+                    let rim_hi = tint(b.stone_hi, 34);
+                    let rim_mid = b.stone_hi;
                     if up_right {
                         fill_triangle(fb, x, y + TILE - 1, x + TILE - 1, y + TILE - 1, x + TILE - 1, y, b.stone_edge);
                         fill_triangle(fb, x + 1, y + TILE - 1, x + TILE - 1, y + TILE - 1, x + TILE - 1, y + 1, b.stone_mid);
                         fill_triangle(fb, x + 4, y + TILE - 1, x + TILE - 1, y + TILE - 1, x + TILE - 1, y + 4, b.stone_dark);
                         for k in 0..TILE {
                             let ry = y + TILE - 1 - k;
-                            put_px(fb, x + k, ry, 0xA8C0E0);
+                            put_px(fb, x + k, ry, rim_hi);
                             if ry + 1 < y + TILE {
-                                put_px(fb, x + k, ry + 1, 0x6D87AD);
+                                put_px(fb, x + k, ry + 1, rim_mid);
+                            }
+                            if ry + 2 < y + TILE {
+                                put_px(fb, x + k, ry + 2, b.stone_edge);
                             }
                         }
                     } else {
@@ -1024,9 +1029,12 @@ pub fn draw_room_tiles(
                         fill_triangle(fb, x, y + 4, x, y + TILE - 1, x + TILE - 5, y + TILE - 1, b.stone_dark);
                         for k in 0..TILE {
                             let ry = y + k;
-                            put_px(fb, x + k, ry, 0xA8C0E0);
+                            put_px(fb, x + k, ry, rim_hi);
                             if ry + 1 < y + TILE {
-                                put_px(fb, x + k, ry + 1, 0x6D87AD);
+                                put_px(fb, x + k, ry + 1, rim_mid);
+                            }
+                            if ry + 2 < y + TILE {
+                                put_px(fb, x + k, ry + 2, b.stone_edge);
                             }
                         }
                     }

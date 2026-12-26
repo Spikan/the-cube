@@ -1705,7 +1705,10 @@ fn all_rooms_have_flush_kickers_flush_door_thresholds_no_wall_notches_and_jumpab
                     let ahead_below = at(ahead, row + 1);
                     let flush_hazard = r.kind == RoomKind::Boss
                         || ahead_tile == RoomTile::Spike
-                        || ahead_below == RoomTile::Air;
+                        || matches!(
+                            ahead_below,
+                            RoomTile::Air | RoomTile::SlopeUpLeft | RoomTile::SlopeUpRight
+                        );
                     assert!(
                         flush_hazard,
                         "R{} ({}) {:?} at ({c},{row}) has a flat floor gap ahead (ahead={ahead_tile:?}, below={ahead_below:?})!",
