@@ -1,0 +1,1108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#090612" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='2' y='2' width='12' height='12' rx='2' fill='%237cf3ff'/%3E%3Crect x='4' y='6' width='8' height='3' fill='%23090612'/%3E%3C/svg%3E" />
+  <title>THE CUBE — The Ashen Belfry</title>
+  <style>
+    :root {
+      --bg: #090612;
+      --accent: #ffb042;
+      --cyan: #7cf3ff;
+      --panel: rgba(16, 12, 28, 0.78);
+    }
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 35%, #1d1633 0%, var(--bg) 72%);
+      color: #f4ecff;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      touch-action: none;
+    }
+    .stage {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    }
+    canvas#game {
+      width: min(100vw, calc(100dvh * 16 / 9));
+      height: min(100dvh, calc(100vw * 9 / 16));
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      box-shadow: 0 0 0 2px #2c2345, 0 18px 60px rgba(0, 0, 0, 0.65);
+      background: #090612;
+      display: block;
+      cursor: none;
+    }
+    canvas.cursor-hidden {
+      cursor: none;
+    }
+    .topbar {
+      position: fixed;
+      top: max(6px, env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 5px;
+      z-index: 20;
+    }
+    .pill {
+      background: var(--panel);
+      color: #e8e0ff;
+      border: 1px solid rgba(255, 176, 66, 0.45);
+      border-radius: 6px;
+      padding: 5px 9px;
+      font-size: 11px;
+      font-family: inherit;
+      cursor: pointer;
+      backdrop-filter: blur(4px);
+    }
+    .pill.on {
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+    #touch {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: none;
+      z-index: 15;
+    }
+    #touch.show { display: block; }
+    #stick-zone {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      width: 46vw;
+      height: 74vh;
+      pointer-events: auto;
+      touch-action: none;
+    }
+    .stick-base {
+      position: fixed;
+      width: 112px;
+      height: 112px;
+      margin: -56px 0 0 -56px;
+      border-radius: 999px;
+      background: rgba(20, 14, 34, 0.34);
+      border: 2px solid rgba(124, 243, 255, 0.45);
+      pointer-events: none;
+      display: none;
+    }
+    .stick-hint {
+      position: absolute;
+      left: max(28px, env(safe-area-inset-left));
+      bottom: max(28px, env(safe-area-inset-bottom));
+      width: 96px;
+      height: 96px;
+      border-radius: 999px;
+      border: 2px dashed rgba(124, 243, 255, 0.32);
+      color: rgba(168, 244, 255, 0.48);
+      font-size: 10px;
+      letter-spacing: 1px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+    .stick-hint.hidden { opacity: 0; }
+    #btn-slide::after {
+      content: '';
+      position: absolute;
+      inset: -8px;
+      border-radius: 999px;
+      border: 1.5px dashed rgba(255, 210, 63, 0.38);
+      pointer-events: none;
+    }
+    #btn-slide.cancel::after {
+      border-color: rgba(255, 107, 122, 0.65);
+    }
+    .stick-base.show { display: block; }
+    .stick-nub {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 44px;
+      height: 44px;
+      margin: -22px 0 0 -22px;
+      border-radius: 999px;
+      background: rgba(124, 243, 255, 0.38);
+      border: 2px solid rgba(230, 252, 255, 0.85);
+      pointer-events: none;
+    }
+    .actions {
+      position: absolute;
+      right: max(18px, env(safe-area-inset-right));
+      bottom: max(18px, env(safe-area-inset-bottom));
+      width: 182px;
+      height: 156px;
+      pointer-events: none;
+    }
+    .abtn {
+      position: absolute;
+      border-radius: 999px;
+      background: rgba(20, 14, 34, 0.56);
+      border: 2px solid rgba(124, 243, 255, 0.55);
+      color: #ecfcff;
+      font-size: 12px;
+      font-weight: bold;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: auto;
+      touch-action: none;
+    }
+    .abtn.active {
+      transform: scale(0.94);
+      background: rgba(124, 243, 255, 0.35);
+    }
+    #btn-jump  { width: 66px; height: 66px; right: 56px; bottom: 6px; border-color: #7cf3ff; color: #e6fcff; }
+    #btn-slide { width: 62px; height: 62px; right: 2px; bottom: 52px; border-color: #ffd23f; color: #fff7b8; font-size: 11px; }
+    #btn-slide.cancel { border-color: #ff6b7a; background: rgba(90, 20, 32, 0.72); color: #ffd4d8; }
+    #btn-prism { display: none; width: 56px; height: 56px; right: 61px; bottom: 102px; border-color: #57e37a; color: #b8ffca; font-size: 11px; }
+    #btn-prism.unlocked { display: flex; }
+    #btn-prism.toggled { background: rgba(45, 195, 95, 0.45); border-color: #b8ffca; box-shadow: 0 0 12px rgba(87, 227, 122, 0.55); }
+    #rotate-hint {
+      position: fixed;
+      left: 50%;
+      top: max(46px, calc(env(safe-area-inset-top) + 38px));
+      transform: translateX(-50%);
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(16, 12, 28, 0.85);
+      border: 1px solid rgba(124, 243, 255, 0.45);
+      color: #a8f4ff;
+      font-size: 11px;
+      letter-spacing: 0.4px;
+      pointer-events: none;
+      display: none;
+      z-index: 20;
+      white-space: nowrap;
+    }
+    @media (orientation: portrait) and (max-width: 700px) {
+      #rotate-hint { display: block; }
+    }
+    #loading {
+      position: fixed;
+      inset: 0;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      color: var(--accent);
+      z-index: 30;
+    }
+  </style>
+</head>
+<body>
+  <div id="loading">
+    <div style="font-size:22px;letter-spacing:4px;color:#a8f4ff;">THE CUBE</div>
+    <div style="font-size:12px;color:#e8c89b;">The Ashen Belfry</div>
+    <button id="btn-start-gate" style="display:none;margin-top:10px;padding:10px 26px;border-radius:8px;border:2px solid #7cf3ff;background:rgba(23,42,70,0.92);color:#ecfcff;font-family:inherit;font-size:14px;letter-spacing:2px;cursor:pointer;box-shadow:0 0 18px rgba(124,243,255,0.35);">PLAY</button>
+  </div>
+
+  <div class="stage">
+    <canvas id="game" width="480" height="270"></canvas>
+  </div>
+
+  <div class="topbar">
+    <button class="pill" id="btn-menu">Pause</button>
+    <button class="pill" id="btn-map">Map</button>
+    <button class="pill" id="tog-touch">Touch</button>
+    <button class="pill on" id="tog-music">Music</button>
+    <button class="pill" id="btn-new">Reset</button>
+  </div>
+
+  <div id="rotate-hint">Rotate phone for landscape play</div>
+
+  <div id="touch">
+    <div id="stick-zone"></div>
+    <div class="stick-hint" id="stick-hint">MOVE</div>
+    <div class="stick-base" id="stick-base">
+      <div class="stick-nub" id="stick-nub"></div>
+    </div>
+    <div class="actions">
+      <div class="abtn" id="btn-jump">JUMP</div>
+      <div class="abtn" id="btn-slide">DASH</div>
+      <div class="abtn" id="btn-prism">SPIKE</div>
+    </div>
+  </div>
+
+  <script>
+  (() => {
+    const BTN = { A: 1, B: 2, SELECT: 4, START: 8, UP: 16, DOWN: 32, LEFT: 64, RIGHT: 128, CANCEL: 256, ESCAPE: 512, SLICK: 1024 };
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d', { alpha: false });
+    const loading = document.getElementById('loading');
+
+    let musicEnabled = true;
+    let stereoWarm = true;
+
+    const togTouch = document.getElementById('tog-touch');
+    const togMusic = document.getElementById('tog-music');
+    const touchRoot = document.getElementById('touch');
+
+    const isTouchDevice = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+    if (isTouchDevice) {
+      touchRoot.classList.add('show');
+      togTouch.classList.add('on');
+    }
+
+    // --- Input state (Keyboard + Gamepad + Mouse Aim + Touch Swipe-to-Dash!) ---
+    const keys = new Set();
+    let touchMask = 0, touchSlide = false, touchPrism = false, mapPulse = 0, menuPulse = 0;
+    let canvasAimActive = false, canvasAimPtr = null, swipeStartX = 0, swipeStartY = 0;
+    let canvasAimX = 0, canvasAimY = 0, mouseAimActive = false, mouseCanvasX = 240, mouseCanvasY = 135;
+    let mouseSlideHeld = false, mousePrismHeld = false;
+    let lastPlayerSX = () => 240, lastPlayerSY = () => 135;
+    let wasmMouseScroll = null, wasmMouseMove = null, wasmMouseClick = null, wasmSetMousePos = null, wasmIsInMenu = () => false, wasmSetMusicEnabled = null;
+    canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+    canvas.addEventListener('pointerleave', () => {
+      if (wasmSetMousePos) wasmSetMousePos(mouseCanvasX, mouseCanvasY, 0);
+    });
+    canvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      activeInputDevice = 0;
+      if (wasmMouseScroll && e.deltaY !== 0) wasmMouseScroll(e.deltaY < 0 ? -1 : 1);
+    }, { passive: false });
+    canvas.addEventListener('pointerdown', (e) => {
+      ensureAudio.unlock();
+      if (e.pointerType === 'mouse') {
+        const r = canvas.getBoundingClientRect();
+        mouseCanvasX = ((e.clientX - r.left) / r.width) * canvas.width;
+        mouseCanvasY = ((e.clientY - r.top) / r.height) * canvas.height;
+        mouseAimActive = true;
+        activeInputDevice = 0;
+        canvas.classList.remove('cursor-hidden');
+        if (wasmSetMousePos) wasmSetMousePos(mouseCanvasX, mouseCanvasY, 1);
+        if (wasmIsInMenu() && wasmMouseClick) {
+          wasmMouseClick(mouseCanvasX, mouseCanvasY, e.button === 2 || e.button === 1 ? 1 : 0);
+          return;
+        }
+        if (e.button === 2) { mousePrismHeld = true; }
+        else if (e.button === 0) { mouseSlideHeld = true; }
+        else if (e.button === 1) { touchMask |= BTN.CANCEL; }
+      } else if (wasmIsInMenu() && wasmMouseClick) {
+        // On touch devices, tapping directly on the canvas clicks menus cleanly.
+        const r = canvas.getBoundingClientRect();
+        const tx = ((e.clientX - r.left) / r.width) * canvas.width;
+        const ty = ((e.clientY - r.top) / r.height) * canvas.height;
+        activeInputDevice = 3;
+        canvas.classList.add('cursor-hidden');
+        wasmMouseClick(tx, ty, 0);
+      }
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'mouse') {
+        const r = canvas.getBoundingClientRect();
+        mouseCanvasX = ((e.clientX - r.left) / r.width) * canvas.width;
+        mouseCanvasY = ((e.clientY - r.top) / r.height) * canvas.height;
+        mouseAimActive = true;
+        activeInputDevice = 0;
+        canvas.classList.remove('cursor-hidden');
+        if (wasmSetMousePos) wasmSetMousePos(mouseCanvasX, mouseCanvasY, 1);
+        if (wasmIsInMenu() && wasmMouseMove) wasmMouseMove(mouseCanvasX, mouseCanvasY);
+      } else if (e.pointerId === canvasAimPtr && canvasAimActive) {
+        const dx = e.clientX - swipeStartX;
+        const dy = e.clientY - swipeStartY;
+        if (Math.hypot(dx, dy) > 10) {
+          canvasAimX = dx;
+          canvasAimY = dy;
+        }
+      }
+    });
+    const endCanvasPtr = (e) => {
+      if (e.pointerType === 'mouse') {
+        if (e.button === 2) mousePrismHeld = false;
+        else if (e.button === 0) mouseSlideHeld = false;
+        else if (e.button === 1) touchMask &= ~BTN.CANCEL;
+      } else if (e.pointerId === canvasAimPtr) {
+        canvasAimActive = false;
+        canvasAimPtr = null;
+      }
+    };
+    window.addEventListener('pointerup', endCanvasPtr);
+    window.addEventListener('pointercancel', endCanvasPtr);
+    document.getElementById('btn-menu').addEventListener('click', () => { ensureAudio.unlock(); menuPulse = 2; });
+    document.getElementById('btn-map').addEventListener('click', () => { ensureAudio.unlock(); mapPulse = 2; });
+
+    let wasmSetSampleRate = () => {};
+    const ensureAudio = (() => {
+      let ac = null, procNode = null, ringL = new Float32Array(32768), ringR = new Float32Array(32768);
+      let rIdx = 0, wIdx = 0, primed = false, lastL = 0, lastR = 0;
+      const MASK = 32767;
+      const queued = () => (wIdx - rIdx) & MASK;
+      return {
+        get sampleRate() { return ac ? ac.sampleRate : 48000; },
+        unlock() {
+          if (ac) {
+            if (ac.state === 'suspended') ac.resume().catch(() => {});
+            wasmSetSampleRate(ac.sampleRate);
+            return;
+          }
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          ac = new AC({ latencyHint: 'playback' });
+          wasmSetSampleRate(ac.sampleRate);
+          procNode = ac.createScriptProcessor(2048, 0, 2);
+          procNode.onaudioprocess = (ev) => {
+            const outL = ev.outputBuffer.getChannelData(0);
+            const outR = ev.outputBuffer.getChannelData(1);
+            if (!primed) {
+              if (queued() < 4096) {
+                outL.fill(0);
+                outR.fill(0);
+                return;
+              }
+              primed = true;
+            }
+            for (let i = 0; i < outL.length; i++) {
+              if (rIdx !== wIdx) {
+                lastL = ringL[rIdx];
+                lastR = ringR[rIdx];
+                rIdx = (rIdx + 1) & MASK;
+              } else {
+                lastL *= 0.992;
+                lastR *= 0.992;
+              }
+              outL[i] = lastL;
+              outR[i] = lastR;
+            }
+          };
+          procNode.connect(ac.destination);
+        },
+        push(l, r) {
+          if (!ac || ac.state !== 'running') return;
+          if (queued() > 6144) {
+            rIdx = wIdx;
+            primed = false;
+          }
+          const n = l.length;
+          for (let i = 0; i < n; i++) {
+            const next = (wIdx + 1) & MASK;
+            if (next === rIdx) { rIdx = (rIdx + 1) & MASK; }
+            ringL[wIdx] = l[i];
+            ringR[wIdx] = r[i];
+            wIdx = next;
+          }
+        }
+      };
+    })();
+
+    const unlockOnce = () => {
+      ensureAudio.unlock();
+      if (window.__cubeBgm) window.__cubeBgm.unlock();
+    };
+    window.addEventListener('pointerdown', unlockOnce, { passive: true });
+    window.addEventListener('keydown', unlockOnce, { passive: true });
+
+    // Populated from WASM exports (`music_track_*`, `music_master_gain`) once loaded — single source of truth!
+    let MUSIC_FILES = [];
+    let BGM_MASTER_GAIN = 0.29;
+    window.__cubeBgm = (() => {
+      const el = new Audio();
+      el.loop = true;
+      el.volume = 1.0 * BGM_MASTER_GAIN;
+      el.preload = 'auto';
+      let curId = -1;
+      let unlocked = false;
+      let wantPlay = false;
+      // Dedicated loop start points (in seconds) so `title_intro.mp3` loops back to the Title
+      // theme at 0:22.0 instead of replaying the 22s intro cutscene!
+      const LOOP_START_BY_FILE = { './music/title_intro.mp3': 22.6 };
+      el.addEventListener('ended', () => {
+        const start = MUSIC_FILES[curId] ? (LOOP_START_BY_FILE[MUSIC_FILES[curId]] || 0) : 0;
+        try { el.currentTime = start; } catch (_) {}
+        if (wantPlay && unlocked) playEl();
+      });
+      const configure = (files, masterGain) => {
+        if (Array.isArray(files) && files.length > 0) MUSIC_FILES = files;
+        if (typeof masterGain === 'number' && masterGain > 0) {
+          BGM_MASTER_GAIN = masterGain;
+          el.volume = 1.0 * BGM_MASTER_GAIN;
+        }
+      };
+      const playEl = () => {
+        if (!el.src) return;
+        const p = el.play();
+        if (p && typeof p.catch === 'function') {
+          p.catch((err) => {
+            if (err && err.name === 'NotAllowedError') {
+              unlocked = false;
+            } else {
+              console.warn('[BGM] play() rejected:', err && err.name, err && err.message);
+            }
+          });
+        }
+      };
+      const sync = (id, enabled, vol) => {
+        wantPlay = !!enabled;
+        if (typeof vol === 'number') {
+          el.volume = Math.max(0, Math.min(1, vol)) * BGM_MASTER_GAIN;
+        }
+        if (!enabled || el.volume <= 0.001) {
+          if (!el.paused) el.pause();
+          return;
+        }
+        if (id !== curId && id >= 0 && id < MUSIC_FILES.length) {
+          curId = id;
+          const src = MUSIC_FILES[id];
+          el.loop = !(LOOP_START_BY_FILE[src] > 0);
+          el.src = src;
+          if (unlocked) playEl();
+        } else if (unlocked && el.paused && el.src) {
+          playEl();
+        }
+      };
+      const unlock = () => {
+        unlocked = true;
+        if (wantPlay && el.src && el.paused) {
+          playEl();
+        }
+      };
+      const getTime = () => el.currentTime || 0;
+      const setTime = (t) => { try { if (el.src) el.currentTime = t; } catch (_) {} };
+      return { configure, sync, unlock, getTime, setTime };
+    })();
+
+    togTouch.addEventListener('click', () => {
+      const on = touchRoot.classList.toggle('show');
+      togTouch.classList.toggle('on', on);
+    });
+    togMusic.addEventListener('click', () => {
+      musicEnabled = !musicEnabled;
+      togMusic.classList.toggle('on', musicEnabled);
+      if (wasmSetMusicEnabled) wasmSetMusicEnabled(musicEnabled ? 1 : 0);
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space',' ','Tab'].includes(e.key)) e.preventDefault();
+      if (!e.repeat) {
+        if (e.code === 'KeyM') {
+          musicEnabled = !musicEnabled;
+          togMusic.classList.toggle('on', musicEnabled);
+          if (wasmSetMusicEnabled) wasmSetMusicEnabled(musicEnabled ? 1 : 0);
+        }
+        if (e.code === 'F6') { stereoWarm = !stereoWarm; }
+        if (e.altKey && e.shiftKey && e.code === 'KeyR' && wasmRestart) { e.preventDefault(); wasmRestart(); }
+      }
+      keys.add(e.code);
+    });
+    window.addEventListener('keyup', (e) => keys.delete(e.code));
+
+    // Disappearing floating analog thumbstick (spawns wherever left thumb touches, hides on release!)
+    const stickZone = document.getElementById('stick-zone');
+    const stickHint = document.getElementById('stick-hint');
+    const stickBase = document.getElementById('stick-base');
+    const stickNub = document.getElementById('stick-nub');
+    const haptic = (ms) => { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (_) {} };
+    let stickPtrId = null, stickOriginX = 0, stickOriginY = 0;
+    let stickAimX = 0, stickAimY = 0;
+    function updateStick(clientX, clientY) {
+      const dx = clientX - stickOriginX;
+      const dy = clientY - stickOriginY;
+      const dist = Math.hypot(dx, dy);
+      const maxR = 40;
+      const clamp = Math.min(dist, maxR);
+      const nx = dist > 0.5 ? (dx / dist) * clamp : 0;
+      const ny = dist > 0.5 ? (dy / dist) * clamp : 0;
+      stickNub.style.transform = `translate(${nx.toFixed(1)}px, ${ny.toFixed(1)}px)`;
+      touchMask &= ~(BTN.UP | BTN.DOWN | BTN.LEFT | BTN.RIGHT);
+      const dead = 12;
+      if (dist > dead) {
+        stickAimX = dx / dist;
+        stickAimY = dy / dist;
+      } else {
+        stickAimX = 0;
+        stickAimY = 0;
+      }
+      if (dx < -dead) touchMask |= BTN.LEFT;
+      if (dx > dead) touchMask |= BTN.RIGHT;
+      if (dy < -dead) touchMask |= BTN.UP;
+      if (dy > dead) touchMask |= BTN.DOWN;
+    }
+    stickZone.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      ensureAudio.unlock();
+      stickPtrId = e.pointerId;
+      stickOriginX = e.clientX;
+      stickOriginY = e.clientY;
+      stickBase.style.left = `${e.clientX.toFixed(1)}px`;
+      stickBase.style.top = `${e.clientY.toFixed(1)}px`;
+      stickBase.classList.add('show');
+      stickHint.classList.add('hidden');
+      stickNub.style.transform = '';
+      stickZone.setPointerCapture(e.pointerId);
+      activeInputDevice = 3;
+      canvas.classList.add('cursor-hidden');
+      updateStick(e.clientX, e.clientY);
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (e.pointerId === stickPtrId) updateStick(e.clientX, e.clientY);
+    });
+    const clearStick = (e) => {
+      if (e.pointerId === stickPtrId || (stickPtrId !== null && (e.type === 'lostpointercapture' || e.type === 'pointercancel'))) {
+        stickPtrId = null;
+        stickAimX = 0;
+        stickAimY = 0;
+        stickBase.classList.remove('show');
+        stickNub.style.transform = '';
+        touchMask &= ~(BTN.UP | BTN.DOWN | BTN.LEFT | BTN.RIGHT);
+      }
+    };
+    window.addEventListener('pointerup', clearStick);
+    window.addEventListener('pointercancel', clearStick);
+    stickZone.addEventListener('lostpointercapture', clearStick);
+
+    function bindTouchBtn(id, onSet) {
+      const el = document.getElementById(id);
+      let activePtr = null;
+      const set = (v) => { el.classList.toggle('active', v); onSet(v); };
+      el.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        ensureAudio.unlock();
+        haptic(10);
+        activePtr = e.pointerId;
+        try { el.setPointerCapture(e.pointerId); } catch (_) {}
+        set(true);
+      });
+      const release = (e) => {
+        if (e.pointerId === activePtr || (activePtr !== null && (e.type === 'lostpointercapture' || e.type === 'pointercancel'))) {
+          activePtr = null;
+          set(false);
+        }
+      };
+      window.addEventListener('pointerup', release);
+      window.addEventListener('pointercancel', release);
+      el.addEventListener('lostpointercapture', release);
+    }
+    bindTouchBtn('btn-jump', (v) => { if (v) touchMask |= BTN.A; else touchMask &= ~BTN.A; });
+    // SPIKE button is hidden until Frost Spikes are unlocked, and works as a thumb-friendly toggle!
+    const btnPrism = document.getElementById('btn-prism');
+    btnPrism.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      ensureAudio.unlock();
+      haptic(10);
+      touchPrism = !touchPrism;
+      btnPrism.classList.toggle('toggled', touchPrism);
+    });
+
+    // DASH button supports reliable micro-tap (dashTapPulse), hold+drag 360° aim, and drag >88px to CANCEL!
+    const btnSlide = document.getElementById('btn-slide');
+    let dashPtrId = null, dashOriginX = 0, dashOriginY = 0;
+    let dashAimX = 0, dashAimY = 0, dashAimActive = false, dashAimGrace = 0;
+    let dashCancel = false, cancelPulse = 0, dashTapPulse = 0;
+    function updateDashDrag(clientX, clientY) {
+      const dx = clientX - dashOriginX;
+      const dy = clientY - dashOriginY;
+      const dist = Math.hypot(dx, dy);
+      const nowCancel = dist > 88;
+      if (nowCancel !== dashCancel) {
+        dashCancel = nowCancel;
+        haptic(nowCancel ? 14 : 8);
+        btnSlide.classList.toggle('cancel', nowCancel);
+        btnSlide.textContent = nowCancel ? 'CANCEL' : 'DASH';
+      }
+      if (dist > 8) {
+        dashAimActive = true;
+        dashAimX = dx;
+        dashAimY = dy;
+        const clamp = Math.min(dist, 24);
+        const nx = (dx / dist) * clamp;
+        const ny = (dy / dist) * clamp;
+        btnSlide.style.transform = `translate(${nx.toFixed(1)}px, ${ny.toFixed(1)}px)`;
+      } else {
+        dashAimActive = false;
+        dashAimX = 0;
+        dashAimY = 0;
+        btnSlide.style.transform = '';
+      }
+    }
+    btnSlide.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      ensureAudio.unlock();
+      haptic(10);
+      try { btnSlide.setPointerCapture(e.pointerId); } catch (_) {}
+      dashPtrId = e.pointerId;
+      dashOriginX = e.clientX;
+      dashOriginY = e.clientY;
+      dashAimActive = false;
+      dashAimX = 0;
+      dashAimY = 0;
+      dashAimGrace = 0;
+      dashCancel = false;
+      touchSlide = true;
+      dashTapPulse = 2; // guarantees even <16ms micro-taps always register!
+      btnSlide.classList.add('active');
+      btnSlide.classList.remove('cancel');
+      if (btnSlide.textContent !== 'DASH') btnSlide.textContent = 'DASH';
+      activeInputDevice = 3;
+      canvas.classList.add('cursor-hidden');
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (e.pointerId === dashPtrId && touchSlide) {
+        updateDashDrag(e.clientX, e.clientY);
+      }
+    });
+    const endDashPtr = (e) => {
+      if (e.pointerId === dashPtrId || (dashPtrId !== null && (e.type === 'lostpointercapture' || e.type === 'pointercancel'))) {
+        dashPtrId = null;
+        if (dashCancel) {
+          cancelPulse = 2;
+          dashTapPulse = 0;
+          dashAimActive = false;
+          dashAimGrace = 0;
+        } else if (dashAimActive) {
+          dashAimGrace = 2;
+        }
+        touchSlide = false;
+        dashCancel = false;
+        btnSlide.classList.remove('active', 'cancel');
+        if (btnSlide.textContent !== 'DASH') btnSlide.textContent = 'DASH';
+        btnSlide.style.transform = '';
+      }
+    };
+    window.addEventListener('pointerup', endDashPtr);
+    window.addEventListener('pointercancel', endDashPtr);
+    btnSlide.addEventListener('lostpointercapture', endDashPtr);
+    // Hardware touchscreen fallback: if all fingers leave the screen and pointerup was dropped,
+    // clear held pointers WITHOUT eating `dashTapPulse`, `dashAimGrace`, or `cancelPulse`!
+    function clearHeldPointers() {
+      stickPtrId = null;
+      stickAimX = 0;
+      stickAimY = 0;
+      dashPtrId = null;
+      touchSlide = false;
+      dashCancel = false;
+      touchMask = 0;
+      stickBase.classList.remove('show');
+      stickNub.style.transform = '';
+      btnSlide.classList.remove('active', 'cancel');
+      if (btnSlide.textContent !== 'DASH') btnSlide.textContent = 'DASH';
+      btnSlide.style.transform = '';
+      document.getElementById('btn-jump').classList.remove('active');
+    }
+    window.addEventListener('touchend', (e) => {
+      if (e.touches && e.touches.length === 0) clearHeldPointers();
+    }, { passive: true });
+    window.addEventListener('touchcancel', (e) => {
+      if (e.touches && e.touches.length === 0) clearHeldPointers();
+    }, { passive: true });
+
+    // Bulletproof global reset so no touch button or stick can ever get stuck held down.
+    function resetAllTouch() {
+      stickPtrId = null;
+      stickAimX = 0;
+      stickAimY = 0;
+      dashPtrId = null;
+      canvasAimPtr = null;
+      canvasAimActive = false;
+      touchSlide = false;
+      touchPrism = false;
+      dashCancel = false;
+      dashAimActive = false;
+      dashAimGrace = 0;
+      dashTapPulse = 0;
+      cancelPulse = 0;
+      touchMask = 0;
+      stickBase.classList.remove('show');
+      stickNub.style.transform = '';
+      btnSlide.classList.remove('active', 'cancel');
+      if (btnSlide.textContent !== 'DASH') btnSlide.textContent = 'DASH';
+      btnSlide.style.transform = '';
+      document.getElementById('btn-jump').classList.remove('active');
+      document.getElementById('btn-prism').classList.remove('active', 'toggled');
+      if (typeof keys !== 'undefined') keys.clear();
+      if (typeof mouseSlideHeld !== 'undefined') mouseSlideHeld = false;
+      if (typeof mousePrismHeld !== 'undefined') mousePrismHeld = false;
+    }
+    window.addEventListener('blur', resetAllTouch);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState !== 'visible') resetAllTouch();
+    });
+
+    let activeInputDevice = isTouchDevice ? 3 : 0; // 0=KB/M, 1=Xbox, 2=PlayStation, 3=Touch
+    function isPlayStationPad(gp) {
+      const s = (gp.id || '').toLowerCase();
+      return s.includes('playstation') || s.includes('dualsense') || s.includes('dualshock') || s.includes('054c') || s.includes('sony');
+    }
+
+    function readInputs() {
+      let m = touchMask;
+      const kbActive = keys.size > 0;
+      if (keys.has('ArrowLeft') || keys.has('KeyA')) m |= BTN.LEFT;
+      if (keys.has('ArrowRight') || keys.has('KeyD')) m |= BTN.RIGHT;
+      if (keys.has('ArrowUp') || keys.has('KeyW')) m |= BTN.UP;
+      if (keys.has('ArrowDown') || keys.has('KeyS')) m |= BTN.DOWN;
+      if (keys.has('KeyZ') || keys.has('Space')) m |= BTN.A;
+      if (keys.has('KeyX') || keys.has('KeyJ')) m |= BTN.B;
+      if (keys.has('Enter') || menuPulse > 0) { m |= BTN.START; if (menuPulse > 0) menuPulse--; }
+      if (keys.has('Escape')) { m |= BTN.ESCAPE; }
+      if (keys.has('ShiftLeft') || keys.has('KeyB')) { m |= BTN.CANCEL; }
+      if (keys.has('Tab') || keys.has('KeyP') || mapPulse > 0) { m |= BTN.SELECT; if (mapPulse > 0) mapPulse--; }
+      if (cancelPulse > 0) { m |= BTN.CANCEL; cancelPulse--; }
+      let slide = touchSlide || dashTapPulse > 0 || mouseSlideHeld || canvasAimActive || keys.has('KeyK') || keys.has('KeyX') || keys.has('KeyJ');
+      if (dashTapPulse > 0) dashTapPulse--;
+      let prism = touchPrism || mousePrismHeld || keys.has('KeyC') || keys.has('KeyQ') || keys.has('KeyE') || keys.has('KeyL');
+      let aimX = 0, aimY = 0;
+
+      if (touchMask !== 0 || touchSlide || touchPrism || canvasAimActive) {
+        activeInputDevice = 3;
+        canvas.classList.add('cursor-hidden');
+      } else if (kbActive || mouseSlideHeld || mousePrismHeld) {
+        activeInputDevice = 0;
+        canvas.classList.remove('cursor-hidden');
+      }
+
+      const kbDirs = (m & (BTN.LEFT | BTN.RIGHT | BTN.UP | BTN.DOWN | BTN.B)) !== 0 || prism;
+      if (kbDirs && !mouseSlideHeld && !mousePrismHeld) {
+        mouseAimActive = false;
+      }
+
+      // Touch DASH-drag, canvas swipe-to-dash, or live mouse cursor aim (preserved across release frame!)
+      if ((dashAimActive && touchSlide) || dashAimGrace > 0) {
+        aimX = dashAimX;
+        aimY = dashAimY;
+        if (dashAimGrace > 0) {
+          dashAimGrace--;
+          if (dashAimGrace === 0) dashAimActive = false;
+        }
+      } else if (stickPtrId !== null && Math.hypot(stickAimX, stickAimY) > 0.1) {
+        // Holding DASH + tilting the floating left stick gives smooth 360° analog aim!
+        aimX = stickAimX;
+        aimY = stickAimY;
+      } else if (canvasAimActive && Math.hypot(canvasAimX, canvasAimY) > 10) {
+        aimX = canvasAimX;
+        aimY = canvasAimY;
+      } else if (mouseSlideHeld || mousePrismHeld || mouseAimActive) {
+        const dx = mouseCanvasX - lastPlayerSX();
+        const dy = mouseCanvasY - lastPlayerSY();
+        if (Math.hypot(dx, dy) > 4) { aimX = dx; aimY = dy; }
+      }
+
+      // Standard Browser Gamepad API (PS5 DualSense / Xbox!)
+      const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+      for (const gp of pads) {
+        if (!gp) continue;
+        const ax = gp.axes[0] || 0, ay = gp.axes[1] || 0;
+        let gpUsed = false;
+        if (Math.hypot(ax, ay) > 0.22) { aimX = ax; aimY = ay; mouseAimActive = false; gpUsed = true; }
+        if (gp.buttons[14]?.pressed || ax < -0.35) { m |= BTN.LEFT; gpUsed = true; }
+        if (gp.buttons[15]?.pressed || ax > 0.35) { m |= BTN.RIGHT; gpUsed = true; }
+        if (gp.buttons[12]?.pressed || ay < -0.35) { m |= BTN.UP; gpUsed = true; }
+        if (gp.buttons[13]?.pressed || ay > 0.35) { m |= BTN.DOWN; gpUsed = true; }
+        if (gp.buttons[0]?.pressed) { m |= BTN.A; gpUsed = true; }
+        if (gp.buttons[1]?.pressed) { m |= BTN.CANCEL; gpUsed = true; }
+        if (gp.buttons[2]?.pressed || gp.buttons[5]?.pressed || gp.buttons[7]?.pressed) { slide = true; gpUsed = true; }
+        if (gp.buttons[3]?.pressed || gp.buttons[4]?.pressed || gp.buttons[6]?.pressed) { prism = true; gpUsed = true; }
+        if (gp.buttons[9]?.pressed) { m |= BTN.START; gpUsed = true; }
+        if (gp.buttons[8]?.pressed) { m |= BTN.SELECT; gpUsed = true; }
+        if (gpUsed) {
+          activeInputDevice = isPlayStationPad(gp) ? 2 : 1;
+          canvas.classList.add('cursor-hidden');
+        }
+      }
+      return { mask: m, slide, spikes: prism, aimX, aimY, device: activeInputDevice };
+    }
+
+    let wasmRestart = null;
+
+    async function start() {
+    // Keep mobile screens awake during active play (re-requested cleanly when tab returns).
+    let wakeLock = null;
+    async function requestWakeLock() {
+      if (!isTouchDevice || !navigator.wakeLock) return;
+      try { wakeLock = await navigator.wakeLock.request('screen'); } catch (_) {}
+    }
+    requestWakeLock();
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') requestWakeLock();
+    });
+
+      const WASM_URL = './cube_web.wasm?v=f583b7d';
+      let res = await fetch(WASM_URL);
+      let instance;
+      if (WebAssembly.instantiateStreaming) {
+        try {
+          ({ instance } = await WebAssembly.instantiateStreaming(res, {}));
+        } catch {
+          res = await fetch(WASM_URL);
+          ({ instance } = await WebAssembly.instantiate(await res.arrayBuffer(), {}));
+        }
+      } else {
+        ({ instance } = await WebAssembly.instantiate(await res.arrayBuffer(), {}));
+      }
+      const ex = instance.exports;
+      if (ex.player_screen_x) lastPlayerSX = () => ex.player_screen_x();
+      if (ex.player_screen_y) lastPlayerSY = () => ex.player_screen_y();
+      if (ex.mouse_scroll) wasmMouseScroll = (dy) => ex.mouse_scroll(dy);
+      if (ex.mouse_menu_move) wasmMouseMove = (x, y) => ex.mouse_menu_move(x, y);
+      if (ex.mouse_menu_click) wasmMouseClick = (x, y, r) => ex.mouse_menu_click(x, y, r);
+      if (ex.set_mouse_pos) wasmSetMousePos = (x, y, v) => ex.set_mouse_pos(x, y, v);
+      if (ex.set_sample_rate) wasmSetSampleRate = (sr) => ex.set_sample_rate(sr);
+      if (ex.is_in_menu) wasmIsInMenu = () => ex.is_in_menu() !== 0;
+      if (ex.set_music_enabled) wasmSetMusicEnabled = (on) => ex.set_music_enabled(on ? 1 : 0);
+
+      const W = ex.screen_w();
+      const H = ex.screen_h();
+      canvas.width = W;
+      canvas.height = H;
+      const img = ctx.createImageData(W, H);
+
+      const randSeed = () => [((Math.random() * 0xFFFFFFFF) >>> 0), ((Date.now() ^ (Math.random() * 0xFFFFFFFF)) >>> 0)];
+      const [sLo, sHi] = randSeed();
+      const META_KEY = 'the_cube_v1';
+      ex.init(sLo, sHi, 48000);
+      if (window.__cubeBgm && ex.music_track_count && ex.music_track_filename_ptr && ex.music_track_filename_len) {
+        const dec = new TextDecoder();
+        const count = ex.music_track_count();
+        const files = [];
+        for (let i = 0; i < count; i++) {
+          const ptr = ex.music_track_filename_ptr(i);
+          const len = ex.music_track_filename_len(i);
+          if (ptr && len > 0) {
+            files.push('./music/' + dec.decode(new Uint8Array(ex.memory.buffer, ptr, len)));
+          }
+        }
+        const gain = ex.music_master_gain ? ex.music_master_gain() : undefined;
+        window.__cubeBgm.configure(files, gain);
+      }
+      try {
+        const saved = localStorage.getItem(META_KEY);
+        if (saved) {
+          const bytes = new TextEncoder().encode(saved);
+          const ptr = ex.meta_import_prepare(bytes.length);
+          if (ptr) {
+            new Uint8Array(ex.memory.buffer, ptr, bytes.length).set(bytes);
+            ex.meta_import_commit();
+          }
+        }
+      } catch {}
+
+      function writeMetaToStorage() {
+        try {
+          const n = ex.meta_export_prepare();
+          if (n > 0) {
+            const ptr = ex.meta_buf_ptr();
+            const text = new TextDecoder().decode(new Uint8Array(ex.memory.buffer, ptr, n));
+            localStorage.setItem(META_KEY, text);
+            if (ex.meta_dirty_clear) ex.meta_dirty_clear();
+          }
+        } catch {}
+      }
+      function persistMetaIfDirty() {
+        if (!ex.meta_dirty()) return;
+        writeMetaToStorage();
+      }
+      function flushAndPersistSave() {
+        if (ex.flush_save && ex.flush_save()) {
+          writeMetaToStorage();
+        }
+      }
+      window.addEventListener('pagehide', flushAndPersistSave);
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') flushAndPersistSave();
+      });
+
+      // Preload WAV SFX overrides from WASM `Sfx::filename()` metadata (falls back to YM2612 if absent)
+      if (ex.sfx_upload_prepare && ex.sfx_upload_commit && ex.sfx_filename_ptr && ex.sfx_filename_len) {
+        const dec = new TextDecoder();
+        const sfxMap = [];
+        for (let id = 0; id < 32; id++) {
+          const ptr = ex.sfx_filename_ptr(id);
+          const len = ex.sfx_filename_len(id);
+          if (ptr && len > 0) {
+            sfxMap.push([id, './sfx/' + dec.decode(new Uint8Array(ex.memory.buffer, ptr, len))]);
+          }
+        }
+        for (const [id, url] of sfxMap) {
+          fetch(url).then((r) => r.ok ? r.arrayBuffer() : null).then((buf) => {
+            if (!buf) return;
+            const bytes = new Uint8Array(buf);
+            const ptr = ex.sfx_upload_prepare(bytes.length);
+            if (!ptr) return;
+            new Uint8Array(ex.memory.buffer, ptr, bytes.length).set(bytes);
+            ex.sfx_upload_commit(id);
+          }).catch(() => {});
+        }
+      }
+
+      wasmRestart = () => {
+        ensureAudio.unlock();
+        const [a, b] = randSeed();
+        ex.restart(a, b);
+      };
+      document.getElementById('btn-new').addEventListener('click', () => {
+        if (confirm('Restart current run from scratch?')) wasmRestart();
+      });
+
+      const startGate = document.getElementById('btn-start-gate');
+      let started = false;
+      let wasInIntro = false;
+      let introSeekedOnce = false;
+      let last = performance.now();
+      let acc = 0;
+      let fpsFrames = 0, fpsLast = last;
+      const FRAME_MS = 1000 / 60;
+
+      // Sync audio playback position ONCE at intro start (never re-seek every frame, which stalls decoding!)
+      // and jump cleanly to the 22.0s Frost Walk groove when skipping/finishing the intro.
+      const syncIntroSeek = () => {
+        if (!window.__cubeBgm || !ex.is_in_intro) return;
+        const inIntro = ex.is_in_intro() !== 0;
+        if (inIntro && !introSeekedOnce && ex.current_intro_tick) {
+          introSeekedOnce = true;
+          const targetSec = ex.current_intro_tick() / 60;
+          if (targetSec > 0.35) {
+            window.__cubeBgm.setTime(targetSec);
+          }
+        } else if (wasInIntro && !inIntro) {
+          // Only jump to 22.0s when the player skipped early; if the intro played through naturally,
+          // let the audio flow seamlessly across the 0:22.0 beat into the Title Screen with no cut!
+          if (window.__cubeBgm.getTime() < 22.2) {
+            window.__cubeBgm.setTime(22.6);
+          }
+        }
+        wasInIntro = inIntro;
+      };
+
+      function beginSynced() {
+        if (started) return;
+        started = true;
+        ensureAudio.unlock();
+        if (window.__cubeBgm && ex.current_music_track_id) {
+          if (wasmSetMusicEnabled) wasmSetMusicEnabled(musicEnabled ? 1 : 0);
+          const engMusic = ex.is_music_enabled ? ex.is_music_enabled() !== 0 : true;
+          const mVol = ex.current_music_volume ? ex.current_music_volume() : 1.0;
+          window.__cubeBgm.sync(ex.current_music_track_id(), musicEnabled && engMusic, mVol);
+          // Unlock & start playback synchronously inside the PLAY click/key gesture AFTER `el.src` is set!
+          window.__cubeBgm.unlock();
+        }
+        syncIntroSeek();
+        loading.style.display = 'none';
+        last = performance.now();
+        fpsLast = last;
+        requestAnimationFrame(tick);
+      }
+      if (isTouchDevice) {
+        // Mobile keeps the clean one-tap PLAY gate so iOS/Android autoplay unlocks on frame 0.
+        startGate.style.display = 'inline-block';
+        startGate.addEventListener('pointerdown', (e) => e.stopPropagation());
+        startGate.addEventListener('click', (e) => { e.stopPropagation(); beginSynced(); });
+      } else {
+        // Desktop auto-starts immediately with zero PLAY button.
+        beginSynced();
+      }
+      window.addEventListener('keydown', (e) => {
+        if (!started && (e.code === 'Enter' || e.code === 'Space' || e.code === 'KeyZ')) {
+          e.preventDefault();
+          beginSynced();
+        }
+      });
+
+      function tick(now) {
+        fpsFrames++;
+        if (now - fpsLast >= 1000) {
+          if (ex.set_fps_display) ex.set_fps_display(fpsFrames);
+          fpsFrames = 0;
+          fpsLast = now;
+        }
+        const dt = Math.min(now - last, 50);
+        last = now;
+        acc += dt;
+        while (acc >= FRAME_MS) {
+          acc -= FRAME_MS;
+          const { mask, slide, spikes, aimX, aimY, device } = readInputs();
+          if (ex.set_input_device) ex.set_input_device(device);
+          if (ex.set_aim) ex.set_aim(aimX, aimY);
+          ex.step(mask, slide ? 1 : 0, spikes ? 1 : 0, musicEnabled ? 1 : 0, stereoWarm ? 1 : 0);
+          if (ex.is_spikes_unlocked) {
+            const spOn = ex.is_spikes_unlocked() !== 0;
+            btnPrism.classList.toggle('unlocked', spOn);
+            if (!spOn && touchPrism) {
+              touchPrism = false;
+              btnPrism.classList.remove('toggled');
+            }
+          }
+          if (ex.current_music_track_id && window.__cubeBgm) {
+            const engMusic = ex.is_music_enabled ? ex.is_music_enabled() !== 0 : musicEnabled;
+            if (engMusic !== musicEnabled) {
+              musicEnabled = engMusic;
+              togMusic.classList.toggle('on', musicEnabled);
+            }
+            const mVol = ex.current_music_volume ? ex.current_music_volume() : 0.5;
+            window.__cubeBgm.sync(ex.current_music_track_id(), engMusic, mVol);
+            syncIntroSeek();
+          }
+          persistMetaIfDirty();
+          if (ex.should_quit && ex.should_quit()) {
+            flushAndPersistSave();
+            window.__cubeBgm.sync(0, false, 0);
+            try { window.close(); } catch {}
+            loading.style.display = 'flex';
+            loading.innerHTML = '<div style="font-size:20px;letter-spacing:2px;color:#7cf3ff">THE CUBE</div><div style="font-size:12px;color:#e8c89b">Sanctuary progress saved — safe to close this tab.</div><button class="pill" style="margin-top:8px" onclick="location.reload()">Play Again</button>';
+            return;
+          }
+          const aLen = ex.audio_len();
+          if (aLen > 0) {
+            const memF32 = new Float32Array(ex.memory.buffer);
+            const lp = ex.audio_l_ptr() / 4;
+            const rp = ex.audio_r_ptr() / 4;
+            ensureAudio.push(memF32.subarray(lp, lp + aLen), memF32.subarray(rp, rp + aLen));
+          }
+        }
+        const fbPtr = ex.fb_ptr();
+        const fbLen = ex.fb_len();
+        img.data.set(new Uint8ClampedArray(ex.memory.buffer, fbPtr, fbLen));
+        ctx.putImageData(img, 0, 0);
+        requestAnimationFrame(tick);
+      }
+      // Frame 0 is already rendered inside `ex.init()`; reuse `img` (safe even if WASM memory grows).
+      const f0Ptr = ex.fb_ptr();
+      const f0Len = ex.fb_len();
+      if (f0Ptr && f0Len) {
+        img.data.set(new Uint8ClampedArray(ex.memory.buffer, f0Ptr, f0Len));
+        ctx.putImageData(img, 0, 0);
+      }
+    }
+
+    start().catch((e) => {
+      loading.innerHTML = '';
+      const t = document.createElement('div');
+      t.style.color = '#ff6b6b';
+      t.textContent = 'Failed to load WASM';
+      const d = document.createElement('div');
+      d.style.fontSize = '11px';
+      d.style.color = '#ccc';
+      d.textContent = String(e);
+      loading.append(t, d);
+    });
+  })();
+  </script>
+</body>
+</html>
