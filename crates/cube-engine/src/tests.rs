@@ -1704,7 +1704,10 @@ fn all_rooms_have_flush_kickers_flush_door_thresholds_no_wall_notches_and_jumpab
                     let ahead_tile = at(ahead, row);
                     let ahead_below = at(ahead, row + 1);
                     let flush_hazard = r.kind == RoomKind::Boss
-                        || ahead_tile == RoomTile::Spike
+                        || matches!(
+                            ahead_tile,
+                            RoomTile::Spike | RoomTile::KickerLeft | RoomTile::KickerRight
+                        )
                         || matches!(
                             ahead_below,
                             RoomTile::Air | RoomTile::SlopeUpLeft | RoomTile::SlopeUpRight
