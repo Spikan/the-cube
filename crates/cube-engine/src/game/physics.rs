@@ -56,7 +56,6 @@ impl CubeGame {
 
 
     pub(super) fn fire_slide(&mut self, _heavy: bool, _left_now: bool, _right_now: bool) {
-        self.world.progress.seen_flags |= 1 << 14;
         if !self.world.player.on_ground && self.world.player.clinging_wall == 0 {
             self.world.player.air_launches_left = self.world.player.air_launches_left.saturating_sub(1);
         }
@@ -441,7 +440,7 @@ impl CubeGame {
         }
         let fast = self.world.player.skating
             || self.world.player.slide_timer > 0
-            || self.world.player.vx.abs() >= 3.0;
+            || self.world.player.vx.abs() >= 2.35;
         let Some((ty, nvx, nvy)) = self.find_ice_kicker(
             self.world.player.px,
             self.world.player.py,

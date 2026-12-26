@@ -401,20 +401,17 @@ impl CubeGame {
 
             let rows: &[(i32, &str, FaceBtn, u32, &str)] = &[
                 (114, "Jump / Long-Jump", FaceBtn::South, 0x7CF3FF, ""),
-                (132, "Dash / Tackle (1 dmg)", FaceBtn::West, 0x9DEFFF, sh_dash),
-                (150, "Aimed Launch (2 dmg)", FaceBtn::West, 0x7CF3FF, sh_dash),
-                (168, "Frost Spikes (1 side)", FaceBtn::North, 0xFFD23F, sh_spike),
-                (186, "Back / Cancel Aim", FaceBtn::East, 0xFF8C9E, ""),
+                (134, "360 Aim & Launch (2 dmg)", FaceBtn::West, 0x7CF3FF, sh_dash),
+                (156, "Frost Spikes (1 side)", FaceBtn::North, 0xFFD23F, sh_spike),
+                (178, "Back / Cancel Aim", FaceBtn::East, 0xFF8C9E, ""),
             ];
             for &(ry, label, btn_side, accent, extra) in rows {
                 draw_text_shadow(fb, 58, ry, label, accent, 1);
                 draw_face_glyph(fb, 232, ry + 4, btn_side, accent, self.world.tick, false);
-                if ry == 132 {
-                    draw_text_shadow(fb, 246, ry, &format!("Tap  /  {extra}"), 0xDCE6F7, 1);
-                } else if ry == 150 {
-                    draw_text_shadow(fb, 246, ry, &format!("Hold /  {extra}"), 0xDCE6F7, 1);
+                if ry == 134 {
+                    draw_text_shadow(fb, 246, ry, &format!("Hold / {extra}"), 0xDCE6F7, 1);
                 } else if !extra.is_empty() {
-                    draw_text_shadow(fb, 246, ry, &format!("Hold /  {extra}"), 0xDCE6F7, 1);
+                    draw_text_shadow(fb, 246, ry, &format!("Hold / {extra}"), 0xDCE6F7, 1);
                 }
             }
             draw_text_shadow(fb, 58, 202, meta_s, 0x9C94B8, 1);
@@ -424,16 +421,16 @@ impl CubeGame {
             InputDevice::KeyboardMouse => (
                 "Move / Slope Dive        Arrows (Hold Down)",
                 "Jump / Long-Jump         Z / Space",
-                "Dash / Tackle (1 dmg)    Tap X / L-Click",
-                "Aimed Launch (2 dmg)     Hold X / L-Click (aim)",
+                "360 Aim & Launch (2 dmg) Tap/Hold X or L-Click",
+                "Cancel Aim-Freeze        Esc / L-Shift / Mid-Click",
                 "Frost Spikes (1 side)    Hold C / R-Click",
                 "Menus: Wheel / L-Click / R-Click   Map: Tab",
             ),
             InputDevice::Touch | InputDevice::Xbox | InputDevice::PlayStation => (
                 "Move / Slope Dive        Floating Stick (Down: Dive)",
                 "Jump / Long-Jump         Jump Button",
-                "Dash / Tackle (1 dmg)    Tap DASH Button",
-                "Aimed Launch (2 dmg)     Hold & Drag DASH (360)",
+                "360 Aim & Launch (2 dmg) Hold & Drag DASH (360)",
+                "Cancel Aim-Freeze        Back / Circle / B",
                 "Frost Spikes (1 side)    Toggle SPIKE Button",
                 "Interact: Up    Map: Map    Pause: Menu",
             ),

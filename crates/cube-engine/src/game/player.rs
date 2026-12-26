@@ -385,6 +385,9 @@ impl CubeGame {
                 if self.world.player.aim_ticks == 3 {
                     // Anti-strobe: only chime when actually holding into Bullet-Time Aim!
                     self.audio.trigger(Sfx::UiMove);
+                } else if self.world.player.aim_ticks == 6 {
+                    // Mark Aim tutorial seen ONLY once the player actually holds into Bullet-Time Aim!
+                    self.world.progress.seen_flags |= 1 << 14;
                 }
                 if slide_now {
                     let (ax, ay) = Self::resolve_aim_dir(

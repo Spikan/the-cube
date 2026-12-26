@@ -539,33 +539,45 @@ impl CubeGame {
             }
         } else if room.id == 1
             && (self.world.progress.seen_flags & (1 << 14)) == 0
-            && self.world.player.px > 210.0
+            && self.world.player.px > 96.0
             && self.world.dialogue.is_none()
         {
             if dev.is_gamepad() {
                 hud::draw_glyph_row_centered(
                     fb,
-                    260 + ox,
+                    240 + ox,
                     177 + oy,
                     &[
-                        hud::GlyphPart::Text("Tap"),
-                        hud::GlyphPart::Gap(3),
-                        hud::GlyphPart::Btn(hud::FaceBtn::West, 0xFFE27A),
-                        hud::GlyphPart::Gap(3),
-                        hud::GlyphPart::Text("Tackle"),
-                        hud::GlyphPart::Gap(10),
                         hud::GlyphPart::Text("Hold"),
                         hud::GlyphPart::Gap(3),
                         hud::GlyphPart::Btn(hud::FaceBtn::West, 0x7CF3FF),
                         hud::GlyphPart::Gap(3),
-                        hud::GlyphPart::Text("Aim"),
+                        hud::GlyphPart::Text("Aim  >  Release Launch"),
                     ],
                     0xFFE27A,
                     self.world.tick,
                 );
             } else {
-                let msg = format!("Tap [{}] Tackle  /  Hold [{}] Aim", dev.dash(), dev.dash());
-                draw_text_centered(fb, 260 + ox, 178 + oy, &msg, 0xFFE27A, 1);
+                let msg = format!("Hold [{}] / L-Click: Aim  >  Release: Launch", dev.dash());
+                draw_text_centered(fb, 240 + ox, 178 + oy, &msg, 0xFFE27A, 1);
+            }
+        }
+
+        // Animated rising launch chevrons above every Ice Kicker so boost ramps read instantly!
+        let k_bob = ((self.world.tick / 6) % 4) as i32;
+        let k_col = if (self.world.tick / 10) % 2 == 0 { 0xFFD23F } else { 0x70FFDF };
+        for ty in 0..room.h {
+            for tx in 0..room.w {
+                let tile = room.tiles[ty * room.w + tx];
+                if !matches!(tile, crate::rooms::RoomTile::KickerRight | crate::rooms::RoomTile::KickerLeft) {
+                    continue;
+                }
+                let dir = if tile == crate::rooms::RoomTile::KickerRight { 1 } else { -1 };
+                let cx = tx as i32 * TILE + 8 + ox;
+                let cy = ty as i32 * TILE - 4 - k_bob + oy;
+                draw_line(fb, cx - dir * 3, cy + 2, cx + dir * 2, cy - 3, 1, k_col);
+                put_px(fb, cx + dir * 2, cy - 2, 0xFFFFFF);
+                put_px(fb, cx + dir * 1, cy - 3, 0xFFFFFF);
             }
         }
 
