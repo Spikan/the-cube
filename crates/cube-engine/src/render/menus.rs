@@ -396,50 +396,58 @@ impl CubeGame {
             } else {
                 ("RB / RT", "LB / LT", "Up: Interact   View: Map    Menu: Pause")
             };
-            draw_text_shadow(fb, 58, 96, "Move / Slope Dive", 0xECFCFF, 1);
-            draw_text_shadow(fb, 224, 96, "D-Pad / Stick  (Down: Dive)", 0xECFCFF, 1);
+            let aim_verb = if self.direct_aim_enabled() {
+                "Left Stick (Point & Scale)"
+            } else {
+                "Left Stick (Pull Back)"
+            };
+            draw_text_shadow(fb, 58, 96, "360 Slingshot Aim", 0xECFCFF, 1);
+            draw_text_shadow(fb, 224, 96, aim_verb, 0xECFCFF, 1);
 
             let rows: &[(i32, &str, FaceBtn, u32, &str)] = &[
-                (114, "Jump / Long-Jump", FaceBtn::South, 0x7CF3FF, ""),
-                (134, "360 Aim & Launch (2 dmg)", FaceBtn::West, 0x7CF3FF, sh_dash),
-                (156, "Frost Spikes (1 side)", FaceBtn::North, 0xFFD23F, sh_spike),
-                (178, "Back / Cancel Aim", FaceBtn::East, 0xFF8C9E, ""),
+                (114, "Slingshot Launch", FaceBtn::South, 0x7CF3FF, sh_dash),
+                (134, "Alt Launch / Slam", FaceBtn::West, 0x9DEFFF, sh_dash),
+                (156, "Frost Spikes / Brake", FaceBtn::North, 0xFFD23F, sh_spike),
+                (178, "Cancel Aim / Back", FaceBtn::East, 0xFF8C9E, ""),
             ];
             for &(ry, label, btn_side, accent, extra) in rows {
                 draw_text_shadow(fb, 58, ry, label, accent, 1);
                 draw_face_glyph(fb, 232, ry + 4, btn_side, accent, self.world.tick, false);
-                if ry == 134 {
-                    draw_text_shadow(fb, 246, ry, &format!("Hold / {extra}"), 0xDCE6F7, 1);
+                if ry == 114 || ry == 134 {
+                    draw_text_shadow(fb, 246, ry, &format!("Hold & Release / {extra}"), 0xDCE6F7, 1);
                 } else if ry == 156 {
                     let mode_word = if self.hold_spikes_enabled() { "Hold" } else { "Toggle" };
                     draw_text_shadow(fb, 246, ry, &format!("{mode_word} / {extra}"), 0xDCE6F7, 1);
-                } else if !extra.is_empty() {
-                    draw_text_shadow(fb, 246, ry, &format!("Hold / {extra}"), 0xDCE6F7, 1);
                 }
             }
             draw_text_shadow(fb, 58, 202, meta_s, 0x9C94B8, 1);
             return;
         }
-        let kb_spike = if self.hold_spikes_enabled() {
-            "Frost Spikes (1 side)    Hold C / R-Click"
+        let kb_launch = if self.direct_aim_enabled() {
+            "360 Aim & Launch         Hold L-Click (Point) / X"
         } else {
-            "Frost Spikes (1 side)    Toggle C / R-Click"
+            "Slingshot Launch         Hold L-Click & Pull Back"
+        };
+        let kb_spike = if self.hold_spikes_enabled() {
+            "Frost Spikes / Brake     Hold R-Click / Space / C"
+        } else {
+            "Frost Spikes / Brake     Toggle R-Click / Space / C"
         };
         let (move_s, jump_s, tackle_s, launch_s, spike_s, meta_s) = match dev {
             InputDevice::KeyboardMouse => (
-                "Move / Slope Dive        Arrows (Hold Down)",
-                "Jump / Long-Jump         Z / Space",
-                "360 Aim & Launch (2 dmg) Tap/Hold X or L-Click",
-                "Cancel Aim-Freeze        Esc / L-Shift / Mid-Click",
+                kb_launch,
+                "Power-Slam (2 dmg)       Pull >= 60% (Gold Sling)",
+                "Cancel Slingshot         Return to Anchor / Esc",
+                "Fast-Fall / Slope Dive   Hold S / Down in Air",
                 kb_spike,
-                "Menus: Wheel / L-Click / R-Click   Map: Tab",
+                "Interact: W / Up    Map: Tab    Pause: Esc",
             ),
             InputDevice::Touch | InputDevice::Xbox | InputDevice::PlayStation => (
-                "Move / Slope Dive        Floating Stick (Down: Dive)",
-                "Jump / Long-Jump         Jump Button",
-                "360 Aim & Launch (2 dmg) Hold & Drag DASH (360)",
-                "Cancel Aim-Freeze        Back / Circle / B",
-                "Frost Spikes (1 side)    Toggle SPIKE Button",
+                "Slingshot Launch         Hold & Drag DASH (360)",
+                "Power-Slam (2 dmg)       Pull >= 60% Strength",
+                "Cancel Aim-Freeze        Release in Center / Back",
+                "Fast-Fall / Slope Dive   Hold Down on Stick",
+                "Frost Spikes / Brake     Toggle SPIKE Button",
                 "Interact: Up    Map: Map    Pause: Menu",
             ),
         };
@@ -468,6 +476,7 @@ impl CubeGame {
         let scan_on = self.scanlines_enabled();
         let fps_on = self.show_fps_enabled();
         let hold_spikes = self.hold_spikes_enabled();
+        let direct_aim = self.direct_aim_enabled();
 
         let labels = [
             "Music Volume",
@@ -477,15 +486,16 @@ impl CubeGame {
             "CRT Scanlines",
             "Show FPS",
             "Spikes Input",
+            "Aim Style",
             "Back",
         ];
         for (i, &lbl) in labels.iter().enumerate() {
             let sel = i as u8 == self.world.menu.settings_cursor;
-            let y = 68 + i as i32 * 18;
+            let y = 66 + i as i32 * 16;
             if sel {
-                crate::gfx::draw_bevel_panel(fb, 116, y - 4, 248, 15, 0x172A46, 0x07040C, 0x7CF3FF, 0x2A4F7A);
+                crate::gfx::draw_bevel_panel(fb, 116, y - 4, 248, 14, 0x172A46, 0x07040C, 0x7CF3FF, 0x2A4F7A);
             }
-            if i == 7 {
+            if i == 8 {
                 draw_text_centered(fb, 240, y, lbl, if sel { 0xFFFFFF } else { 0xB8C6DB }, 1);
                 continue;
             }
@@ -514,8 +524,17 @@ impl CubeGame {
                 } else {
                     (0x164454, 0x7CF3FF, "TOGGLE", 0xE6FCFF)
                 };
-                fill_rect(fb, 298, y - 2, 52, 11, bg);
-                stroke_rect(fb, 298, y - 2, 52, 11, border);
+                fill_rect(fb, 294, y - 2, 60, 11, bg);
+                stroke_rect(fb, 294, y - 2, 60, 11, border);
+                draw_text_centered(fb, 324, y, txt, tcol, 1);
+            } else if i == 7 {
+                let (bg, border, txt, tcol) = if direct_aim {
+                    (0x3D2C14, 0xFFD23F, "DIRECT", 0xFFF2A6)
+                } else {
+                    (0x164454, 0x7CF3FF, "SLING", 0xE6FCFF)
+                };
+                fill_rect(fb, 294, y - 2, 60, 11, bg);
+                stroke_rect(fb, 294, y - 2, 60, 11, border);
                 draw_text_centered(fb, 324, y, txt, tcol, 1);
             } else {
                 let on = match i {

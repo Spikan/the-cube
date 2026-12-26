@@ -499,6 +499,10 @@ impl CubeGame {
                     self.world.player.parry_timer = 0;
                     self.world.player.aim_lock_pt = None;
                     self.world.player.aim_ticks = 0;
+                    self.world.player.aim_power = 1.0;
+                    self.world.player.aim_cancel_zone = false;
+                    self.world.input.drag_anchor = None;
+                    self.world.input.drag_left_anchor = false;
                     self.world.player.jump_buf = 0;
                     self.world.player.coyote = 0;
                     self.world.player.spikes_out = false;
@@ -631,9 +635,9 @@ impl CubeGame {
 
     fn hover_settings(&mut self, sx: f32, sy: f32) {
         if (114.0..=366.0).contains(&sx) {
-            for i in 0..8u8 {
-                let y = 68.0 + i as f32 * 18.0;
-                if sy >= y - 4.0 && sy <= y + 12.0 {
+            for i in 0..9u8 {
+                let y = 66.0 + i as f32 * 16.0;
+                if sy >= y - 4.0 && sy <= y + 11.0 {
                     if self.world.menu.settings_cursor != i {
                         self.world.menu.settings_cursor = i;
                         self.audio.trigger(Sfx::UiMove);
@@ -646,9 +650,9 @@ impl CubeGame {
 
     fn click_settings(&mut self, sx: f32, sy: f32) {
         if (114.0..=366.0).contains(&sx) {
-            for i in 0..8u8 {
-                let y = 68.0 + i as f32 * 18.0;
-                if sy >= y - 4.0 && sy <= y + 12.0 {
+            for i in 0..9u8 {
+                let y = 66.0 + i as f32 * 16.0;
+                if sy >= y - 4.0 && sy <= y + 11.0 {
                     self.world.menu.settings_cursor = i;
                     // Direct click-to-set on the 10-segment slider bars (x = 248..316, width 68px).
                     if (i == 0 || i == 1) && (244.0..=320.0).contains(&sx) {
@@ -687,7 +691,7 @@ impl CubeGame {
         menu_ok: bool,
         menu_back: bool,
     ) {
-        const N: u8 = 8;
+        const N: u8 = 9;
         let adjust_step = |cur_f: f32, delta: i32| -> (f32, u8) {
             let cur_i = ((cur_f * 10.0).round() as i32).clamp(0, 10);
             let next_i = (cur_i + delta).clamp(0, 10) as u8;
@@ -741,6 +745,10 @@ impl CubeGame {
                     self.toggle_named_opt("opt:hold_spikes");
                     self.audio.trigger(Sfx::UiMove);
                 }
+                7 => {
+                    self.toggle_named_opt("opt:direct_aim");
+                    self.audio.trigger(Sfx::UiMove);
+                }
                 _ => {}
             }
         } else if menu_ok {
@@ -785,6 +793,10 @@ impl CubeGame {
                 }
                 6 => {
                     self.toggle_named_opt("opt:hold_spikes");
+                    self.audio.trigger(Sfx::UiMove);
+                }
+                7 => {
+                    self.toggle_named_opt("opt:direct_aim");
                     self.audio.trigger(Sfx::UiMove);
                 }
                 _ => {

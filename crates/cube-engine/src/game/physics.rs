@@ -5,7 +5,8 @@ use crate::rooms::RoomTile;
 use crate::types::{DamagePop, SpikeFace};
 use crate::world::DoorSide;
 use super::{
-    CubeGame, CUBE_H, GRAVITY, HALF_W, MAX_FALL, SLIDE_FRAMES, SLIDE_SPD,
+    CubeGame, CUBE_H, GRAVITY, HALF_W, MAX_FALL, SCOOT_MIN_SPD, SLAM_ATK_SPD, SLIDE_FRAMES,
+    SLIDE_SPD,
 };
 
 impl CubeGame {
@@ -55,20 +56,32 @@ impl CubeGame {
     }
 
 
+    /// Exact slingshot launch speed shared 1:1 between live `fire_slide` and `simulate_aim_preview`.
+    #[inline]
+    pub(crate) fn current_launch_speed(&self) -> f32 {
+        let p = self.world.player.aim_power.clamp(0.0, 1.0);
+        SCOOT_MIN_SPD + p * (SLIDE_SPD - SCOOT_MIN_SPD) + self.world.progress.stats.launch_bonus
+    }
+
     pub(super) fn fire_slide(&mut self, _heavy: bool, _left_now: bool, _right_now: bool) {
-        if !self.world.player.on_ground && self.world.player.clinging_wall == 0 {
+        let grounded_launch = self.world.player.on_ground
+            || self.world.player.coyote > 0
+            || self.world.player.clinging_wall != 0
+            || self.world.player.wall_coyote > 0;
+        if !grounded_launch {
             self.world.player.air_launches_left = self.world.player.air_launches_left.saturating_sub(1);
         }
-        self.world.player.clinging_wall = 0;
+        self.world.player.coyote = 0;
         self.world.player.wall_coyote = 0;
+        self.world.player.clinging_wall = 0;
         self.world.player.jump_launched = false;
-        self.world.player.is_heavy_launch = true;
         self.world.player.last_launch_banked = false;
-        let boost = self.world.progress.stats.launch_bonus;
-        let spd = SLIDE_SPD + boost;
+        let spd = self.current_launch_speed();
+        self.world.player.is_heavy_launch = spd >= SLAM_ATK_SPD;
+        self.world.player.skating = true;
         self.world.player.slide_timer = SLIDE_FRAMES;
         self.world.player.parry_timer = 8;
-        self.world.player.slide_cd = 10;
+        self.world.player.slide_cd = if grounded_launch { 5 } else { 10 };
         self.world.player.vx = self.world.player.aim_dx * spd;
         self.world.player.vy = self.world.player.aim_dy * spd;
         if self.world.player.on_ground && self.world.player.vy > 0.0 {
@@ -76,7 +89,7 @@ impl CubeGame {
             self.world.player.vx = (if self.world.player.aim_dx >= 0.0 { 1.0 } else { -1.0 }) * spd;
         } else if self.world.player.on_ground && self.world.player.vy < -0.2 {
             self.world.player.on_ground = false;
-            self.world.player.vy = self.world.player.vy.min(-2.4);
+            self.world.player.vy = self.world.player.vy.min(-2.2);
         }
         self.world.player.shade_glint = 12;
         self.world.player.squash = -0.35;
@@ -317,7 +330,7 @@ impl CubeGame {
         self.world.player.slide_cd = 0;
         self.world.player.is_heavy_launch = true;
         self.world.player.last_launch_banked = true;
-        self.world.player.air_launches_left = self.max_air_launches();
+        self.world.player.air_launches_left = self.earned_air_launches();
         self.world.player.prism_cd = 6;
         self.world.player.shade_glint = 12;
         self.world.player.squash = -0.32;
@@ -459,7 +472,7 @@ impl CubeGame {
         // Arm slide_timer so Kicker ski-jumps naturally ring Tarnished Bells & trigger 45° Prisms!
         self.world.player.slide_timer = 16;
         self.world.player.slide_cd = 0;
-        self.world.player.air_launches_left = self.max_air_launches();
+        self.world.player.air_launches_left = self.earned_air_launches();
         self.world.player.prism_cd = 8;
         self.world.player.shade_glint = 10;
         self.world.player.squash = 0.44;
@@ -509,8 +522,8 @@ impl CubeGame {
         if slide_timer > 0 {
             slide_timer -= 1;
         }
-        // Horizontal cardinal Prism laser rail: zero gravity while zipping cleanly between 45° mirrors!
-        if slide_timer > SLIDE_FRAMES.saturating_sub(18) && vy.abs() < 0.05 && vx.abs() > 7.5 {
+        // Horizontal cardinal Prism laser rail: zero gravity in mid-air while zipping cleanly between 45° mirrors!
+        if !on_ground && slide_timer > SLIDE_FRAMES.saturating_sub(18) && vy.abs() < 0.05 && vx.abs() > 7.5 {
             return (vx, 0.0, slide_timer);
         }
         let grav = if was_sliding {
@@ -524,13 +537,14 @@ impl CubeGame {
             }
         } else {
             if on_ground {
-                vx *= 0.68;
-                if vx.abs() < 0.25 {
+                vx *= 0.955;
+                if vx.abs() < 0.18 {
                     vx = 0.0;
                 }
             } else {
-                vx *= if skating { 0.988 } else { 0.92 };
+                vx *= 0.988;
             }
+            let _ = skating;
             if vy > 1.2 {
                 GRAVITY * 1.14
             } else {
@@ -600,8 +614,11 @@ impl CubeGame {
     /// Exact 1-frame trajectory simulator in logical world units.
     pub fn simulate_aim_preview(&self) -> (Vec<(f32, f32, bool)>, Option<(f32, f32)>) {
         let mut pts = Vec::with_capacity(28);
+        if self.world.player.aim_cancel_zone {
+            return (pts, None);
+        }
         let mut bounce_pt = None;
-        let spd = SLIDE_SPD + self.world.progress.stats.launch_bonus;
+        let spd = self.current_launch_speed();
         let mut px = self.world.player.px;
         let mut py = self.world.player.py;
         let mut vx = self.world.player.aim_dx * spd;
@@ -612,7 +629,7 @@ impl CubeGame {
             vx = (if self.world.player.aim_dx >= 0.0 { 1.0 } else { -1.0 }) * spd;
         } else if on_ground && vy < -0.2 {
             on_ground = false;
-            vy = vy.min(-2.4);
+            vy = vy.min(-2.2);
         }
         let mut bounced = false;
         let mut prism_bounces = 0u8;
@@ -926,7 +943,7 @@ impl CubeGame {
                         self.world.player.jump_launched = false;
                         self.world.player.slide_timer = bst;
                         self.world.player.last_launch_banked = true;
-                        self.world.player.air_launches_left = self.max_air_launches();
+                        self.world.player.air_launches_left = self.earned_air_launches();
                         self.world.player.squash = -0.35;
                         let spin_dir = if self.world.player.vx >= 0.0 { 1.0 } else { -1.0 };
                         self.apply_bounce_spin(spin_dir, self.world.player.vx, self.world.player.vy);
@@ -975,7 +992,7 @@ impl CubeGame {
                         self.world.player.py = bot as f32 * 16.0;
                         self.world.player.vy = -6.2;
                         self.world.player.jump_launched = false;
-                        self.world.player.air_launches_left = self.max_air_launches();
+                        self.world.player.air_launches_left = self.earned_air_launches();
                         self.audio.trigger(Sfx::Deflect);
                         self.spawn_burst(self.world.player.px, self.world.player.py - 2.0, 0x9DEFFF, 6);
                     } else if self.world.player.hurt_timer > 0 {
@@ -1148,12 +1165,8 @@ impl CubeGame {
             let moving_downhill =
                 (downhill_dir > 0.0 && right_now && !left_now)
                     || (downhill_dir < 0.0 && left_now && !right_now);
-            let moving_uphill =
-                (downhill_dir > 0.0 && left_now && !right_now)
-                    || (downhill_dir < 0.0 && right_now && !left_now);
-            let walk_spd = super::WALK_SPD + self.world.progress.stats.skate_bonus * 0.45;
 
-            if down_now || moving_downhill {
+            if down_now || moving_downhill || (self.world.player.vx * downhill_dir > 0.3) {
                 // Automatic downhill acceleration — holding Down pumps even harder (*Tiny Wings*)!
                 let accel = if down_now { 0.46 } else { 0.30 };
                 let cap = if down_now { 8.4 } else { 6.8 };
@@ -1161,19 +1174,10 @@ impl CubeGame {
                 if self.world.player.vx.abs() > 1.2 {
                     self.world.player.skating = true;
                 }
-            } else if moving_uphill {
-                // Uphill booster: running up a 45° ramp builds crisp launch momentum into Kickers!
-                let uphill_dir = -downhill_dir;
-                let boost_cap = (walk_spd + 1.75).max(5.2);
-                if self.world.player.vx.abs() < boost_cap {
-                    self.world.player.vx =
-                        (self.world.player.vx + uphill_dir * 0.22).clamp(-boost_cap, boost_cap);
-                } else {
-                    self.world.player.vx += downhill_dir * 0.06;
-                }
-                if self.world.player.vx.abs() > 2.4 {
-                    self.world.player.skating = true;
-                }
+            } else if self.world.player.vx * (-downhill_dir) > 1.2 {
+                // Gliding uphill from a launch carries momentum smoothly into top Kickers!
+                self.world.player.vx *= 0.992;
+                self.world.player.skating = true;
             } else if self.world.player.vx.abs() < 1.8 {
                 // Stay calmly planted when standing idle on a slope instead of creeping backward!
                 self.world.player.vx *= 0.6;

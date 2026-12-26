@@ -534,32 +534,32 @@ impl CubeGame {
         }
 
         if room.id == 0 && self.world.dialogue.is_none() {
-            if (self.world.progress.seen_flags & (1 << 12)) == 0 {
-                draw_text_centered(fb, 88 + ox, 108 + oy, "Hold Down on slopes", 0x9DEFFF, 1);
-            }
-        } else if room.id == 1
-            && (self.world.progress.seen_flags & (1 << 14)) == 0
-            && self.world.player.px > 96.0
-            && self.world.dialogue.is_none()
-        {
-            if dev.is_gamepad() {
-                hud::draw_glyph_row_centered(
-                    fb,
-                    240 + ox,
-                    177 + oy,
-                    &[
-                        hud::GlyphPart::Text("Hold"),
-                        hud::GlyphPart::Gap(3),
-                        hud::GlyphPart::Btn(hud::FaceBtn::West, 0x7CF3FF),
-                        hud::GlyphPart::Gap(3),
-                        hud::GlyphPart::Text("Aim  >  Release Launch"),
-                    ],
-                    0xFFE27A,
-                    self.world.tick,
-                );
-            } else {
-                let msg = format!("Hold [{}] / L-Click: Aim  >  Release: Launch", dev.dash());
-                draw_text_centered(fb, 240 + ox, 178 + oy, &msg, 0xFFE27A, 1);
+            if (self.world.progress.seen_flags & (1 << 14)) == 0 {
+                if dev.is_gamepad() {
+                    hud::draw_glyph_row_centered(
+                        fb,
+                        136 + ox,
+                        168 + oy,
+                        &[
+                            hud::GlyphPart::Text("Hold"),
+                            hud::GlyphPart::Gap(3),
+                            hud::GlyphPart::Btn(hud::FaceBtn::South, 0x7CF3FF),
+                            hud::GlyphPart::Gap(3),
+                            hud::GlyphPart::Text("Pull Stick Back  >  Release"),
+                        ],
+                        0xFFE27A,
+                        self.world.tick,
+                    );
+                } else {
+                    let msg = if self.direct_aim_enabled() {
+                        "Hold L-Click & Point  >  Release: Launch"
+                    } else {
+                        "Hold L-Click & Pull Back  >  Release: Launch"
+                    };
+                    draw_text_centered(fb, 148 + ox, 168 + oy, msg, 0xFFE27A, 1);
+                }
+            } else if (self.world.progress.seen_flags & (1 << 12)) == 0 {
+                draw_text_centered(fb, 104 + ox, 108 + oy, "Hold Down to dive slopes", 0x9DEFFF, 1);
             }
         }
 
@@ -834,22 +834,83 @@ impl CubeGame {
         }
 
         if self.world.player.aiming && self.world.mode == Mode::Playing {
-            let show_dim = self.world.player.aim_ticks >= 3;
+            let show_dim = self.world.player.aim_ticks >= 2;
             if show_dim {
                 fill_rect_alpha(fb, 0, 0, SCREEN_W as i32, SCREEN_H as i32, 0x06081A, 128);
             }
-            // Steady pulsing bullet-time aura ring (no auto-fire timer — fire on release or cancel with Esc/Circle/B).
+            let cube_cx = self.world.player.px as i32 + ox;
+            let cube_cy = self.world.player.py as i32 - 12 + oy;
+            let is_cancel = self.world.player.aim_cancel_zone;
+            let is_slam = !is_cancel
+                && self.current_launch_speed() >= crate::game::SLAM_ATK_SPD;
+            let sling_col = if is_cancel {
+                0xFF8C9E
+            } else if is_slam {
+                0xFFE27A
+            } else {
+                0x7CF3FF
+            };
             let pulse = ((self.world.tick as f32 * 0.14).sin() * 2.0).round() as i32;
             if show_dim {
                 draw_ring(
                     fb,
-                    self.world.player.px as i32 + ox,
-                    self.world.player.py as i32 - 12 + oy,
-                    19 + pulse,
+                    cube_cx,
+                    cube_cy,
+                    18 + pulse,
                     1,
-                    0x7CF3FF,
-                    195,
+                    sling_col,
+                    205,
                 );
+            }
+            // Click-anywhere mouse anchor ring & pull line (in Pull-Back Slingshot mode)
+            if let Some((ax_0, ay_0)) = self.world.input.drag_anchor {
+                if !self.direct_aim_enabled()
+                    && self.world.input.input_device == crate::types::InputDevice::KeyboardMouse
+                {
+                    let aix = ax_0.round() as i32;
+                    let aiy = ay_0.round() as i32;
+                    let mix = self.world.input.mouse_x.round() as i32;
+                    let miy = self.world.input.mouse_y.round() as i32;
+                    draw_ring(fb, aix, aiy, 6, 1, sling_col, 195);
+                    if is_cancel && self.world.input.drag_left_anchor {
+                        draw_text_centered(fb, aix, aiy - 14, "CANCEL", 0xFF8C9E, 1);
+                    } else if !is_cancel {
+                        draw_line(fb, aix, aiy, mix, miy, 1, sling_col);
+                        fill_circle_alpha(fb, mix, miy, 2, 0xFFFFFF, 220);
+                    }
+                }
+            }
+            // Diegetic twin-strand crystalline sling pouch behind The Cube proportional to pull power!
+            if !is_cancel && self.world.player.aim_power > 0.04 {
+                let pull_len = 6.0 + self.world.player.aim_power * 20.0;
+                let px_end = (cube_cx as f32 - self.world.player.aim_dx * pull_len).round() as i32;
+                let py_end = (cube_cy as f32 - self.world.player.aim_dy * pull_len).round() as i32;
+                let nx = (-self.world.player.aim_dy * 5.0).round() as i32;
+                let ny = (self.world.player.aim_dx * 5.0).round() as i32;
+                draw_line(fb, cube_cx + nx, cube_cy + ny, px_end, py_end, 1, sling_col);
+                draw_line(fb, cube_cx - nx, cube_cy - ny, px_end, py_end, 1, sling_col);
+                fill_circle(fb, px_end, py_end, 2, if is_slam { 0xFFFFFF } else { sling_col });
+            }
+            // 2.5s Mid-Air Focus Bar when aiming on an earned mid-air redirect!
+            let midair_aim = !self.world.player.on_ground && self.world.player.clinging_wall == 0;
+            if midair_aim {
+                let rem = crate::game::MIDAIR_FOCUS_MAX
+                    .saturating_sub(self.world.player.aim_ticks) as i32;
+                let bw = 24;
+                let fill_w = ((rem * bw) / crate::game::MIDAIR_FOCUS_MAX as i32).clamp(0, bw);
+                let bx = cube_cx - bw / 2;
+                let by = cube_cy - 20;
+                fill_rect(fb, bx - 1, by - 1, bw + 2, 4, 0x090612);
+                let fcol = if rem < 35 {
+                    0xFF7B7B
+                } else if rem < 75 {
+                    0xFFD23F
+                } else {
+                    0x7CF3FF
+                };
+                if fill_w > 0 {
+                    fill_rect(fb, bx, by, fill_w, 2, fcol);
+                }
             }
             for b in &room.bumpers {
                 let sway = bell_sway_px(b.sway_timer);
@@ -857,9 +918,15 @@ impl CubeGame {
             }
             let (pts, bounce_pt) = self.simulate_aim_preview();
             for (i, &(px, py, post)) in pts.iter().enumerate() {
-                let col = if post { 0xFFD23F } else { 0x9DEFFF };
+                let col = if post {
+                    0xFFD23F
+                } else if is_slam {
+                    0xFFE89E
+                } else {
+                    0x7CF3FF
+                };
                 let r = if i % 2 == 0 { 2 } else { 1 };
-                fill_circle_alpha(fb, px as i32 + ox, py as i32 + oy, r, col, if post { 245 } else { 220 });
+                fill_circle_alpha(fb, px as i32 + ox, py as i32 + oy, r, col, if post { 245 } else { 225 });
             }
             // Gold lock-on halo around any Tarnished Bell hit along the simulated arc (including bank shots!)
             for b in &room.bumpers {
@@ -1091,7 +1158,22 @@ impl CubeGame {
                 put_px(fb, gx, gy - 1, 0xE8FCFF);
                 put_px(fb, gx, gy + 1, 0xE8FCFF);
             }
-            // Diegetic recharging frost bar under The Cube while Dash is on cooldown (`slide_cd > 0`).
+            // Earned mid-air redirect charge pip floating above The Cube while airborne!
+            if !self.world.player.on_ground
+                && self.world.player.clinging_wall == 0
+                && !self.world.player.aiming
+                && self.world.player.air_launches_left > 0
+            {
+                let pip_y = cube_sy - 29 - ((self.world.tick / 8) % 2) as i32;
+                for c_idx in 0..self.world.player.air_launches_left.min(2) as i32 {
+                    let span = (self.world.player.air_launches_left.min(2) as i32 - 1) * 4;
+                    let pip_x = cube_sx - span + c_idx * 8;
+                    fill_circle(fb, pip_x, pip_y, 3, 0x090612);
+                    fill_circle(fb, pip_x, pip_y, 2, 0x7CF3FF);
+                    put_px(fb, pip_x, pip_y - 1, 0xFFFFFF);
+                }
+            }
+            // Diegetic recharging frost bar under The Cube while Launch is on cooldown (`slide_cd > 0`).
             if self.world.mode == Mode::Playing && self.world.player.slide_cd > 0 {
                 let cd = self.world.player.slide_cd.min(24) as i32;
                 let bw = 20;

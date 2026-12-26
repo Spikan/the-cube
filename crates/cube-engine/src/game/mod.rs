@@ -27,11 +27,12 @@ use crate::world::DoorSide;
 
 pub(super) const GRAVITY: f32 = 0.36;
 pub(super) const MAX_FALL: f32 = 7.4;
-pub(super) const JUMP_VEL: f32 = -6.9;
-pub(super) const WALK_SPD: f32 = 3.45; // Snappy modern base run speed (no double-tap needed)
-pub(super) const SKATE_SPD: f32 = 4.25; // Upper push cap while holding Slick from rest
-pub(super) const SLIDE_SPD: f32 = 6.4;
+pub(super) const WALK_SPD: f32 = 3.45;
+pub(super) const SCOOT_MIN_SPD: f32 = 3.6;
+pub(super) const SLAM_ATK_SPD: f32 = 5.2;
+pub(super) const SLIDE_SPD: f32 = 8.0;
 pub(super) const SLIDE_FRAMES: u8 = 26;
+pub(super) const MIDAIR_FOCUS_MAX: u16 = 150;
 pub(super) const HALF_W: f32 = 10.0;
 pub(super) const CUBE_H: f32 = 24.0;
 
@@ -101,6 +102,11 @@ impl CubeGame {
         self.meta.named_flags.contains("opt:hold_spikes")
     }
 
+    /// Aiming defaults to Pull-Back Slingshot; players can opt into Direct Point-to-Target in Settings.
+    pub fn direct_aim_enabled(&self) -> bool {
+        self.meta.named_flags.contains("opt:direct_aim")
+    }
+
     pub(super) fn toggle_named_opt(&mut self, key: &str) {
         if !self.meta.named_flags.remove(key) {
             self.meta.named_flags.insert(key.to_string());
@@ -119,12 +125,15 @@ impl CubeGame {
 
     pub fn set_analog_aim(&mut self, ax: f32, ay: f32) {
         let mag = (ax * ax + ay * ay).sqrt();
-        if mag > 0.22 {
+        if mag > 0.18 {
             self.world.input.analog_x = ax / mag;
             self.world.input.analog_y = ay / mag;
+            // Smoothly map stick/vector pull `[0.18..0.92]` -> `[0.0..1.0]`; unit vectors (`1.0`) get full power!
+            self.world.input.analog_mag = ((mag - 0.18) / 0.74).clamp(0.0, 1.0);
         } else {
             self.world.input.analog_x = 0.0;
             self.world.input.analog_y = 0.0;
+            self.world.input.analog_mag = 0.0;
         }
     }
 
@@ -561,7 +570,11 @@ impl CubeGame {
 
         let b = input.buttons;
         let jump_now = (b & btn::JUMP) != 0;
-        let slide_btn = (b & btn::SLIDE) != 0;
+        let pad_south_launch = self.world.input.input_device.is_gamepad()
+            && self.world.mode == Mode::Playing
+            && self.world.dialogue.is_none()
+            && jump_now;
+        let slide_btn = (b & btn::SLIDE) != 0 || pad_south_launch;
         let up_now = (b & btn::UP) != 0;
         let down_now = (b & btn::DOWN) != 0;
         let left_now = (b & btn::LEFT) != 0;
@@ -790,10 +803,12 @@ impl CubeGame {
             self.world.player.coyote = 7;
             self.world.player.wall_coyote = 0;
             self.world.player.air_launches_left = self.max_air_launches();
+            self.world.player.slide_cd = self.world.player.slide_cd.min(5);
         } else if self.world.player.clinging_wall != 0 {
             self.world.player.wall_coyote = 6;
             self.world.player.last_wall = self.world.player.clinging_wall;
             self.world.player.air_launches_left = self.max_air_launches();
+            self.world.player.slide_cd = self.world.player.slide_cd.min(5);
         } else {
             if self.world.player.coyote > 0 {
                 self.world.player.coyote -= 1;
@@ -804,14 +819,12 @@ impl CubeGame {
         }
         let block_down_drop = self.is_door_gated_closed(self.world.cur_room, DoorSide::Down);
         let on_plat = self.is_standing_on_platform();
-        let down_jump_drop = on_plat && down_now && jump_edge && !block_down_drop;
         let calm_down_drop = on_plat
             && down_edge
-            && !self.world.player.skating
-            && self.world.player.vx.abs() < 1.2
+            && self.world.player.vx.abs() < 2.4
             && self.world.player.slide_timer == 0
             && !block_down_drop;
-        let drop_through = !self.world.player.aiming && (down_jump_drop || calm_down_drop);
+        let drop_through = !self.world.player.aiming && calm_down_drop;
         if drop_through {
             // Instant crisp platform drop (clears the 4px snap band without catching a held Down dive!).
             self.world.player.py += 5.0;
@@ -819,10 +832,6 @@ impl CubeGame {
             self.world.player.on_ground = false;
             self.world.player.coyote = 0;
             self.world.player.jump_buf = 0;
-        } else if jump_edge {
-            self.world.player.jump_buf = 8;
-        } else if self.world.player.jump_buf > 0 {
-            self.world.player.jump_buf -= 1;
         }
 
         if self.world.player.on_ground && down_now && self.world.player.visual_angle.abs() > 0.1 {
@@ -864,8 +873,8 @@ impl CubeGame {
             slow_step,
         );
 
-        // --- Move + Collisions ---
-        if slow_step && self.world.player.clinging_wall == 0 {
+        // --- Move + Collisions (skipped while frozen in Bullet-Time Aim so `on_ground` is preserved!) ---
+        if slow_step && !self.world.player.aiming && self.world.player.clinging_wall == 0 {
             let was_ground = self.world.player.on_ground;
             let fall_v = self.world.player.vy;
             let prev_x = self.world.player.px;

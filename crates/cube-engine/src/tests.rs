@@ -118,52 +118,31 @@ fn double_tap_ice_skate_glide_carries_momentum_into_long_jump_and_skids_on_turn(
     g.world.fx.fade_dir = 0;
     g.world.fx.fade_alpha = 0;
 
-    // Single hold RIGHT = crisp modern base run (~3.45 after smooth acceleration), no unprompted skate glow!
-    for _ in 0..8 {
-        let _ = g.step_frame(InputState { buttons: btn::RIGHT }, false, false);
+    // 1. Launch-Only rule: holding RIGHT or pressing JUMP does NOT walk or jump!
+    let x0 = g.world.player.px;
+    let y0 = g.world.player.py;
+    for _ in 0..10 {
+        let _ = g.step_frame(InputState { buttons: btn::RIGHT | btn::JUMP }, false, false);
     }
-    assert!(!g.world.player.skating);
-    let walk_v = g.world.player.vx;
-    assert!((walk_v - 3.45).abs() < 0.1, "got {walk_v}");
+    assert!((g.world.player.px - x0).abs() < 0.01, "Holding RIGHT must not walk!");
+    assert!((g.world.player.py - y0).abs() < 0.01 && g.world.player.on_ground, "JUMP button must not jump!");
 
-    // Earned momentum glides smoothly with Down and responds immediately to braking/reversal!
-    g.world.player.vx = 5.2;
+    // 2. Balanced Ice Glide preserves floor momentum smoothly, even further when holding Down!
+    g.world.player.vx = 5.4;
     g.world.player.skating = true;
     for _ in 0..8 {
-        let _ = g.step_frame(
-            InputState {
-                buttons: btn::DOWN,
-            },
-            false,
-            false,
-        );
+        let _ = g.step_frame(InputState { buttons: btn::DOWN }, false, false);
     }
-    assert!(g.world.player.skating, "Holding Down while gliding must preserve slope flow!");
-    assert!(
-        g.world.player.vx > 4.8,
-        "Down-tuck glide must preserve momentum (got {})",
-        g.world.player.vx
-    );
+    assert!(g.world.player.vx > 4.6, "Down-tuck ice glide must preserve momentum (got {})", g.world.player.vx);
 
-    // Jump while gliding -> preserves high horizontal momentum mid-air!
-    let _ = g.step_frame(
-        InputState {
-            buttons: btn::RIGHT | btn::JUMP,
-        },
-        false,
-        false,
-    );
-    assert!(!g.world.player.on_ground && g.world.player.skating && g.world.player.vx > 4.5);
-
-    // Land and brake left -> responsive turnaround instead of locked sliding!
-    g.world.player.on_ground = true;
-    g.world.player.py = 240.0;
-    g.world.player.vy = 0.0;
+    // 3. Toggling Frost Spikes ON acts as an immediate high-friction hockey-stop brake!
+    g.world.progress.spikes_unlocked = true;
     let v_before = g.world.player.vx;
-    let _ = g.step_frame(InputState { buttons: btn::LEFT }, false, false);
+    let _ = g.step_frame(InputState::default(), false, true);
+    assert!(g.world.player.spikes_out);
     assert!(
-        g.world.player.vx < v_before - 0.5,
-        "Opposing input on ground must brake immediately (before={v_before}, after={})",
+        g.world.player.vx < v_before * 0.78,
+        "Frost Spikes on ground must hockey-brake cleanly (before={v_before}, after={})",
         g.world.player.vx
     );
 }
@@ -189,6 +168,8 @@ fn quick_tap_tackle_hold_aim_360_preview_and_grounded_mouse_upward_dash() {
     g.world.player.px = 280.0;
     g.world.player.py = 200.0;
     g.world.player.on_ground = false;
+    g.world.player.coyote = 0;
+    g.world.player.air_launches_left = 1; // earned mid-air redirect
     g.world.player.vy = 0.0;
     g.unlock_power("aim_launch");
     g.set_analog_aim(0.866, -0.5);
@@ -248,6 +229,8 @@ fn quick_tap_tackle_hold_aim_360_preview_and_grounded_mouse_upward_dash() {
     g.world.player.px = 260.0;
     g.world.player.py = 180.0;
     g.world.player.on_ground = false;
+    g.world.player.coyote = 0;
+    g.world.player.air_launches_left = 1; // earned mid-air redirect
     g.world.player.facing_right = true;
     g.set_analog_aim(-0.6, -0.8);
     let _ = g.step_frame(InputState::default(), true, false);
@@ -807,6 +790,10 @@ fn all_10_rooms_spawn_entities_in_air_not_entombed_in_solid_masonry() {
 fn aim_cancel_aborts_without_launching_and_spike_pogo_bounces_off_spikes() {
     let mut g = CubeGame::new(48_000, 0);
     g.world.mode = Mode::Playing;
+    g.world.player.px = 260.0;
+    g.world.player.py = 140.0;
+    g.world.player.on_ground = false;
+    g.world.player.coyote = 0;
     g.world.player.aiming = true;
     g.world.player.aim_ticks = 40;
     g.world.player.air_launches_left = 1;
@@ -1165,7 +1152,7 @@ fn qa_kicker_aim_preview_matches_live_trajectory_within_1px() {
     assert!(bounce.is_some(), "Drawbridge kicker must trigger in aim preview!");
 
     g.world.player.slide_timer = 26;
-    g.world.player.vx = 6.4;
+    g.world.player.vx = g.current_launch_speed();
     g.world.player.vy = 0.0;
     for (i, &(px, py, _)) in preview.iter().enumerate() {
         run_inputs(&mut g, &[(0, 2)]);
@@ -1230,11 +1217,15 @@ fn qa_aim_preview_includes_enemy_bounce_and_cleave() {
 fn qa_double_launch_power_and_camera_lookahead() {
     let mut g = CubeGame::new(48_000, 0);
     g.restart(0, true);
-    assert_eq!(g.max_air_launches(), 1);
+    // Committed Arc: 0 free mid-air redirects base (1 earned off Bell/Kicker/Prism/Enemy);
+    // Quicksilver Glaze grants +1 free mid-air redirect (2 when earned)!
+    assert_eq!(g.max_air_launches(), 0);
+    assert_eq!(g.earned_air_launches(), 1);
     g.grant_item(ItemId::QuicksilverGlaze);
     assert!(g.has_power("double_launch"));
-    assert_eq!(g.max_air_launches(), 2);
-    assert_eq!(g.world.player.air_launches_left, 2);
+    assert_eq!(g.max_air_launches(), 1);
+    assert_eq!(g.earned_air_launches(), 2);
+    assert_eq!(g.world.player.air_launches_left, 1);
 
     g.grant_item(ItemId::RimeHeart);
     assert!(g.has_power("rime_shell"));
@@ -1272,33 +1263,56 @@ fn dash_buffers_across_cooldown_and_wavedash_works_inside_hold_window() {
     }
     assert!(g.world.player.slide_timer > 0, "Buffered Dash must fire as soon as cooldown expires!");
 
-    // Default (aim_launch unlocked): Dash followed by Jump 1 frame later triggers a wavedash (never drops Dash!)
+    // 2. Click-Anywhere Relative Pull-Back Slingshot scales power (3.6 -> 8.0), cancels on Return-to-Anchor,
+    // and enforces the 5.2 Power-Slam combat threshold + 150f Mid-Air Focus auto-fire!
     g.restart(0, true);
-    assert!(g.has_power("aim_launch"));
     g.world.fx.fade_alpha = 0;
     g.world.fx.fade_dir = 0;
     g.world.player.px = 260.0;
     g.world.player.py = 240.0;
     g.world.player.on_ground = true;
-    g.step_frame(InputState { buttons: btn::RIGHT }, true, false);
+    g.set_input_device(InputDevice::KeyboardMouse);
+    g.set_mouse_pos(200.0, 140.0, true); // click anywhere on screen!
+    g.step_frame(InputState::default(), true, false);
     assert!(g.world.player.aiming);
-    g.step_frame(InputState { buttons: btn::RIGHT | btn::JUMP }, true, false);
+
+    // Short pull back 12px left -> gentle rightward scoot (< 5.2 speed, non-attacking!)
+    g.set_mouse_pos(188.0, 140.0, true);
+    g.step_frame(InputState::default(), true, false);
+    assert!(!g.world.player.aim_cancel_zone);
+    let scoot_spd = g.current_launch_speed();
+    assert!(scoot_spd >= 3.6 && scoot_spd < 5.2, "short pull must be non-slam scoot: {scoot_spd}");
+
+    // Return back inside < 5px of click anchor (200, 140) and release -> auto-cancels with 0 velocity!
+    g.set_mouse_pos(198.0, 141.0, true);
+    g.step_frame(InputState::default(), true, false);
+    assert!(g.world.player.aim_cancel_zone);
+    g.step_frame(InputState::default(), false, false);
+    assert!(!g.world.player.aiming && g.world.player.slide_timer == 0 && g.world.player.vx == 0.0);
+
+    // Full pull back 60px down-left -> full 8.0 Power-Slam up-right (`is_heavy_launch == true`)!
+    g.set_mouse_pos(240.0, 120.0, true);
+    g.step_frame(InputState::default(), true, false);
+    g.set_mouse_pos(190.0, 170.0, true);
+    g.step_frame(InputState::default(), true, false);
+    g.step_frame(InputState::default(), false, false);
     assert!(
-        !g.world.player.on_ground && g.world.player.skating && g.world.player.vx > 4.5,
-        "Jump during Dash hold window must wavedash! vx={}, skating={}, on_ground={}",
-        g.world.player.vx, g.world.player.skating, g.world.player.on_ground
+        g.world.player.is_heavy_launch && g.world.player.vx.hypot(g.world.player.vy) >= 7.8,
+        "full pull must fire 8.0 Power-Slam!"
     );
 
-    // Responsive mid-air counter-steering while skating (no greased-glass lockout!)
-    let v_air = g.world.player.vx;
-    for _ in 0..5 {
-        g.step_frame(InputState { buttons: btn::LEFT }, false, false);
+    // Mid-air earned redirect auto-fires after 150 frames (2.5s Focus Window)!
+    g.world.player.on_ground = false;
+    g.world.player.coyote = 0;
+    g.world.player.slide_cd = 0;
+    g.world.player.air_launches_left = 1;
+    g.set_mouse_pos(240.0, 135.0, true);
+    g.step_frame(InputState::default(), true, false);
+    g.set_mouse_pos(180.0, 135.0, true);
+    for _ in 0..150 {
+        g.step_frame(InputState::default(), true, false);
     }
-    assert!(
-        g.world.player.vx < v_air - 1.5,
-        "Opposing input mid-air while skating must steer sharply (before={v_air:.2}, after={:.2})",
-        g.world.player.vx
-    );
+    assert!(!g.world.player.aiming && g.world.player.vx > 7.5, "Mid-air focus must auto-fire at 150f!");
 }
 
 #[test]
@@ -1323,19 +1337,19 @@ fn slopes_respect_uphill_and_idle_and_r04_slope_feeds_kicker() {
         g.world.player.vx
     );
 
-    // Running uphill on R01 SlopeUpRight (col 17, row 21) boosts momentum cleanly into the top Kickers!
+    // Gliding uphill on R01 SlopeUpRight (col 17, row 21) from a horizontal launch preserves momentum into top Kickers!
     g.world.cur_room = g.room_by_key("silent_narthex").unwrap();
     g.world.player.px = 17.0 * 16.0 + 2.0;
     g.world.player.py = 22.0 * 16.0 - 2.0;
-    g.world.player.vx = 0.0;
-    g.world.player.skating = false;
+    g.world.player.vx = 4.6;
+    g.world.player.skating = true;
     g.world.player.on_ground = true;
-    for _ in 0..8 {
-        g.step_frame(InputState { buttons: btn::RIGHT }, false, false);
+    for _ in 0..6 {
+        g.step_frame(InputState::default(), false, false);
     }
     assert!(
-        g.world.player.skating && g.world.player.vx > 2.8,
-        "Running uphill on slope must boost momentum! skating={}, vx={}",
+        g.world.player.skating && g.world.player.vx > 3.2,
+        "Gliding uphill on slope must carry momentum! skating={}, vx={}",
         g.world.player.skating, g.world.player.vx
     );
 
@@ -1390,33 +1404,18 @@ fn down_dive_lands_on_platforms_short_hop_works_and_ceiling_jump_drops() {
         g.world.player.py, g.world.player.on_ground
     );
 
-    // Down + Jump on that platform drops cleanly through without hopping upward!
-    g.step_frame(InputState { buttons: btn::DOWN | btn::JUMP }, false, false);
-    assert!(g.world.player.vy >= 0.0, "Down+Jump on platform must drop instead of hopping! vy={}", g.world.player.vy);
+    // Release Down briefly then tap Down on that platform -> drops cleanly through!
+    g.step_frame(InputState::default(), false, false);
+    g.step_frame(InputState { buttons: btn::DOWN }, false, false);
     for _ in 0..6 {
         g.step_frame(InputState::default(), false, false);
     }
-    assert!(g.world.player.py > 356.0, "Down+Jump must drop through platform! py={}", g.world.player.py);
+    assert!(g.world.player.py > 356.0, "Tap Down must drop through platform! py={}", g.world.player.py);
 
-    // Variable jump height (short-hop) cuts upward velocity even while skating!
+    // Ceiling cling + downward Slingshot Launch fires cleanly off the ceiling!
     g.world.cur_room = 0;
-    g.world.player.px = 260.0;
-    g.world.player.py = 240.0;
-    g.world.player.on_ground = true;
-    g.world.player.skating = true;
-    g.world.player.vx = 4.5;
-    g.world.player.vy = 0.0;
-    g.step_frame(InputState { buttons: btn::RIGHT | btn::JUMP }, false, false);
-    let vy_jump = g.world.player.vy;
-    g.step_frame(InputState { buttons: btn::RIGHT }, false, false);
-    assert!(
-        g.world.player.vy > vy_jump + 1.5,
-        "Releasing Jump early while skating must short-hop! initial={vy_jump:.2}, next={:.2}",
-        g.world.player.vy
-    );
-
-    // Ceiling cling + Jump drops cleanly downward instead of bonking up into ceiling!
     g.world.progress.spikes_unlocked = true;
+    g.world.player.spikes_out = true;
     g.world.player.px = 260.0;
     g.world.player.py = 56.0;
     g.world.player.on_ground = false;
@@ -1424,25 +1423,31 @@ fn down_dive_lands_on_platforms_short_hop_works_and_ceiling_jump_drops() {
     g.world.player.clinging_wall = 2;
     g.world.player.last_wall = 2;
     g.world.player.wall_coyote = 6;
-    g.step_frame(InputState { buttons: btn::JUMP }, false, true);
+    g.set_analog_aim(0.0, 1.0);
+    g.step_frame(InputState::default(), true, false);
+    g.step_frame(InputState::default(), false, false);
     assert_eq!(g.world.player.clinging_wall, 0);
-    assert!(g.world.player.vy > 0.0, "Jump while clinging to ceiling must drop downward! vy={}", g.world.player.vy);
+    assert!(g.world.player.vy > 4.0, "Slingshot launch from ceiling cling must fire downward! vy={}", g.world.player.vy);
 
-    // Wall-coyote lets player wall-kick 3 frames after releasing Frost Spikes!
+    // Wall-coyote lets player slingshot-launch 3 frames after releasing Frost Spikes (with 0 air charges)!
     g.world.player.px = 260.0;
     g.world.player.py = 120.0;
     g.world.player.vy = 0.0;
+    g.world.player.slide_cd = 0;
+    g.world.player.air_launches_left = 0;
     g.world.player.clinging_wall = 0;
     g.world.player.last_wall = -1;
     g.world.player.wall_coyote = 6;
     g.world.player.coyote = 0;
     g.world.player.on_ground = false;
+    g.set_analog_aim(0.7, -0.714);
     g.step_frame(InputState::default(), false, false);
     g.step_frame(InputState::default(), false, false);
-    g.step_frame(InputState { buttons: btn::JUMP }, false, false);
+    g.step_frame(InputState::default(), true, false);
+    g.step_frame(InputState::default(), false, false);
     assert!(
-        g.world.player.vx > 4.0 && g.world.player.vy < -5.5,
-        "Wall-coyote must allow wall-kick shortly after releasing Spikes! vx={}, vy={}",
+        g.world.player.vx > 4.0 && g.world.player.vy < -5.0,
+        "Wall-coyote must allow free Slingshot Launch shortly after releasing Spikes! vx={}, vy={}",
         g.world.player.vx, g.world.player.vy
     );
 
@@ -1487,7 +1492,7 @@ fn sightline_coins_float_and_collect_and_double_tap_skates_into_kicker() {
     assert_eq!(g.world.progress.gold, gold_before + 1, "Floating guide coins must be collectable!");
     assert_eq!(g.world.pickups.len(), 3);
 
-    // 3. Running RIGHT at modern base speed (3.45) launches cleanly off a KickerRight — no double-tap required!
+    // 3. Gliding RIGHT across flat stone into a KickerRight launches cleanly across the moat!
     g.restart(0, true);
     let w0 = g.world.rooms[0].w;
     g.world.rooms[0].tiles[14 * w0 + 30] = crate::rooms::RoomTile::KickerRight;
@@ -1496,20 +1501,19 @@ fn sightline_coins_float_and_collect_and_double_tap_skates_into_kicker() {
     g.world.player.px = 456.0;
     g.world.player.py = 240.0;
     g.world.player.on_ground = true;
-    g.world.player.vx = 0.0;
-    g.step_frame(InputState { buttons: btn::RIGHT }, false, false);
-    assert!(!g.world.player.skating, "Normal running must not pop into unprompted skate mode!");
+    g.world.player.vx = 4.2;
+    g.world.player.skating = true;
     let mut launched = false;
     for _ in 0..14 {
-        g.step_frame(InputState { buttons: btn::RIGHT }, false, false);
+        g.step_frame(InputState::default(), false, false);
         if g.world.player.vy < -5.0 {
             launched = true;
             break;
         }
     }
-    assert!(launched, "Running into R00 KickerRight must launch across the moat!");
+    assert!(launched, "Gliding into R00 KickerRight must launch across the moat!");
 
-    // 3b. Horizontal room transition preserves both run/skate velocity and skating state!
+    // 3b. Horizontal room transition preserves both glide velocity and skating state!
     g.world.player.vx = 4.6;
     g.world.player.skating = true;
     g.enter_room(1, 32.0, 240.0, Some((1, 0)));
@@ -1520,7 +1524,7 @@ fn sightline_coins_float_and_collect_and_double_tap_skates_into_kicker() {
         g.world.player.vx
     );
 
-    // 4. Turning around while skating preserves the run state into the opposite direction!
+    // 4. Re-launching in the opposite direction cleanly reverses momentum!
     g.transition = None;
     g.world.cur_room = g.room_by_key("cryo_sanctuary").unwrap();
     g.world.player.px = 260.0;
@@ -1529,12 +1533,12 @@ fn sightline_coins_float_and_collect_and_double_tap_skates_into_kicker() {
     g.world.player.skating = true;
     g.world.player.vx = 4.25;
     g.world.player.vy = 0.0;
-    for _ in 0..20 {
-        g.step_frame(InputState { buttons: btn::LEFT }, false, false);
-    }
+    g.set_analog_aim(-1.0, 0.0);
+    g.step_frame(InputState::default(), true, false);
+    g.step_frame(InputState::default(), false, false);
     assert!(
-        g.world.player.skating && g.world.player.vx <= -4.15,
-        "Turning around must preserve run/skate momentum! skating={}, vx={:.2}",
+        g.world.player.skating && g.world.player.vx <= -7.5,
+        "Opposite slingshot launch must reverse momentum cleanly! skating={}, vx={:.2}",
         g.world.player.skating, g.world.player.vx
     );
 }
@@ -1766,25 +1770,27 @@ fn all_rooms_have_flush_kickers_flush_door_thresholds_no_wall_notches_and_jumpab
         }
     }
 
-    // 4. Verify pure normal jumps (no Aimed Launch required!) can climb every vertical step of R05 -> R04!
+    // 4. Verify an upward Slingshot Launch from R05 top catwalk reaches DoorSide::Up into R04!
     let mut g = CubeGame::new(48_000, 0);
     g.restart(0, true);
     g.world.fx.fade_alpha = 0;
     g.world.fx.fade_dir = 0;
     let r5 = g.room_by_key("soot_cistern").unwrap();
     let r4 = g.room_by_key("bell_rope_nave").unwrap();
-    // Top R05 catwalk (row 5 => y = 80, col 55 => x = 888): normal jump reaches DoorSide::Up into R04!
     g.enter_room(r5, 888.0, 80.0, None);
     g.world.fx.room_grace = 0;
     g.world.enemies.clear();
     g.world.player.on_ground = true;
+    g.set_analog_aim(0.0, -1.0);
+    g.step_frame(InputState::default(), true, false);
+    g.step_frame(InputState::default(), false, false);
     for _ in 0..24 {
-        g.step_frame(InputState { buttons: btn::JUMP }, false, false);
+        g.step_frame(InputState::default(), false, false);
         if g.world.cur_room == r4 {
             break;
         }
     }
-    assert_eq!(g.world.cur_room, r4, "Normal jump from R05 top catwalk must reach R04 Up exit!");
+    assert_eq!(g.world.cur_room, r4, "Upward launch from R05 top catwalk must reach R04 Up exit!");
 }
 
 #[test]
@@ -1950,20 +1956,21 @@ fn r00_aim_to_bell_tutorial_gap_requires_aimed_launch_or_bell_bounce() {
     }
     let _ = max_x_wd;
 
-    // 3. Running straight into the R00 KickerRight automatically rings the hero Bell arc and lands on x >= 720!
+    // 3. Gliding straight into the R00 KickerRight automatically rings the hero Bell arc and lands on x >= 720!
     let mut g3 = CubeGame::new(48_000, 0);
     g3.restart(0, true);
     g3.world.fx.fade_alpha = 0;
     g3.world.fx.fade_dir = 0;
-    g3.world.player.px = 430.0;
+    g3.world.player.px = 456.0;
     g3.world.player.py = 240.0;
     g3.world.player.on_ground = true;
-    g3.world.player.vx = 3.45;
+    g3.world.player.vx = 4.2;
+    g3.world.player.skating = true;
     let mut landed_far = false;
     let mut hit_bell = false;
     let mut max_x = 0.0f32;
     for _ in 0..140 {
-        let _ = g3.step_frame(InputState { buttons: btn::RIGHT }, false, false);
+        let _ = g3.step_frame(InputState::default(), false, false);
         if g3.world.player.py < 260.0 {
             max_x = max_x.max(g3.world.player.px);
         }
@@ -2319,8 +2326,9 @@ fn r01_kicker_automatically_chains_two_bells_into_prism() {
     g.world.fx.fade_alpha = 0;
     g.world.fx.fade_dir = 0;
     let r1 = g.room_by_key("silent_narthex").unwrap();
-    g.enter_room(r1, 320.0, 304.0, None);
-    g.world.player.vx = 3.45;
+    g.enter_room(r1, 356.0, 304.0, None);
+    g.world.player.vx = 4.2;
+    g.world.player.skating = true;
     g.world.player.on_ground = true;
 
     let mut max_combo = 0u8;
@@ -2359,7 +2367,9 @@ fn r07_floor_kickers_launch_directly_into_bells() {
     g.world.dialogue = None;
     g.world.fx.room_grace = 0;
     g.world.fx.boss_drop_timer = 0;
-    g.world.player.vx = 3.45;
+    g.world.player.px = 184.0;
+    g.world.player.vx = 5.4;
+    g.world.player.skating = true;
     g.world.player.on_ground = true;
 
     let mut hit_bell = false;
@@ -2390,7 +2400,9 @@ fn r11_passive_kicker_touches_nothing_and_aim_launch_hits_bell() {
     g.world.progress.seen_flags = u64::MAX;
     g.world.dialogue = None;
     g.world.fx.room_grace = 0;
-    g.world.player.vx = 3.45;
+    g.world.player.px = 136.0;
+    g.world.player.vx = 4.4;
+    g.world.player.skating = true;
     g.world.player.on_ground = true;
 
     let mut max_combo = 0u8;
@@ -2413,13 +2425,15 @@ fn r11_passive_kicker_touches_nothing_and_aim_launch_hits_bell() {
     g2.world.progress.seen_flags = u64::MAX;
     g2.world.dialogue = None;
     g2.world.fx.room_grace = 0;
-    g2.world.player.vx = 3.45;
+    g2.world.player.px = 136.0;
+    g2.world.player.vx = 4.4;
+    g2.world.player.skating = true;
     g2.world.player.on_ground = true;
 
     let mut hit_bell = false;
     g2.set_analog_aim(1.0, -0.18);
     for f in 0..200 {
-        let slide_held = (45..52).contains(&f);
+        let slide_held = (24..32).contains(&f);
         let _ = g2.step_frame(InputState { buttons: btn::RIGHT }, slide_held, false);
         if g2.world.player.bell_pitch_step > 0 {
             hit_bell = true;
@@ -2463,28 +2477,31 @@ fn math_check_r02_zigzag_r04_kicker_and_r11_bay3_prism() {
     g4p.world.progress.seen_flags = u64::MAX;
     g4p.world.dialogue = None;
     g4p.world.fx.room_grace = 0;
-    g4p.world.player.vx = 3.45;
+    g4p.world.player.px = 136.0;
+    g4p.world.player.vx = 4.4;
+    g4p.world.player.skating = true;
     g4p.world.player.on_ground = true;
     let mut r4_pass_hits = 0u8;
     for _ in 0..80 {
-        let _ = g4p.step_frame(InputState { buttons: btn::RIGHT }, false, false);
+        let _ = g4p.step_frame(InputState::default(), false, false);
         r4_pass_hits = r4_pass_hits.max(g4p.world.player.bell_pitch_step);
     }
     let mut g4a = CubeGame::new(48_000, 0);
     g4a.restart(0, true);
     g4a.world.fx.fade_alpha = 0;
     g4a.world.fx.fade_dir = 0;
-    g4a.enter_room(r4, 112.0, 352.0, None);
+    g4a.enter_room(r4, 136.0, 352.0, None);
     g4a.world.enemies.clear();
     g4a.world.progress.seen_flags = u64::MAX;
     g4a.world.dialogue = None;
     g4a.world.fx.room_grace = 0;
-    g4a.world.player.vx = 3.45;
+    g4a.world.player.vx = 4.4;
+    g4a.world.player.skating = true;
     g4a.world.player.on_ground = true;
     g4a.set_analog_aim(0.95, -0.32);
     let mut r4_aim_hits = 0u8;
     for f in 0..140 {
-        let slide_held = (36..48).contains(&f);
+        let slide_held = (22..32).contains(&f);
         let _ = g4a.step_frame(InputState { buttons: btn::RIGHT }, slide_held, false);
         r4_aim_hits = r4_aim_hits.max(g4a.world.player.bell_pitch_step);
     }
@@ -2496,18 +2513,19 @@ fn math_check_r02_zigzag_r04_kicker_and_r11_bay3_prism() {
     g11.world.fx.fade_alpha = 0;
     g11.world.fx.fade_dir = 0;
     let r11 = g11.room_by_key("ember_gauntlet").unwrap();
-    g11.enter_room(r11, 992.0, 240.0, None);
+    g11.enter_room(r11, 1016.0, 240.0, None);
     g11.world.progress.seen_flags = u64::MAX;
     g11.world.dialogue = None;
     g11.world.fx.room_grace = 0;
-    g11.world.player.vx = 3.45;
+    g11.world.player.vx = 4.4;
+    g11.world.player.skating = true;
     g11.world.player.on_ground = true;
     g11.set_analog_aim(1.0, -0.18);
     let mut r11_hits = 0u8;
     let mut reached_vault = false;
     let mut b3_trace = Vec::new();
     for f in 0..160 {
-        let slide_held = (35..46).contains(&f);
+        let slide_held = (22..30).contains(&f);
         let _ = g11.step_frame(InputState { buttons: btn::RIGHT }, slide_held, false);
         r11_hits = r11_hits.max(g11.world.player.bell_pitch_step);
         if f % 8 == 0 {
@@ -2543,9 +2561,12 @@ fn r10_skipping_stone_blocks_straight_launch_and_rewards_floor_bounce() {
         let r10 = g.room_by_key("prism_cloister").unwrap();
         g.enter_room(r10, 612.0, 180.0, None);
         g.world.player.on_ground = false;
+        g.world.player.coyote = 0;
+        g.world.player.air_launches_left = 1; // earned mid-air redirect
         g.world.player.vx = 0.0;
         g.world.player.vy = 0.0;
-        g.set_analog_aim(aim_x, aim_y);
+        // Scale analog vector so skipping-stone pull matches ~6.4 launch speed (`aim_power ~ 0.64`)
+        g.set_analog_aim(aim_x * 0.65, aim_y * 0.65);
         let mut hits = 0u8;
         let mut bounced = false;
         let mut preview_locks_bell = false;
@@ -2614,16 +2635,22 @@ fn r01_r04_and_r05_stone_bounce_setups_compel_wall_and_ceiling_banks() {
             }
         }
         g.world.player.on_ground = og;
+        if !og {
+            g.world.player.coyote = 0;
+            g.world.player.air_launches_left = 1; // earned from prior Bell
+        }
         g.world.player.vx = 0.0;
         g.world.player.vy = 0.0;
         let rad = deg.to_radians();
+        // ~65% pull (`~6.4` speed) hits the classic tightly-banked angles cleanly; full 8.0 also banks wider!
+        g.set_analog_aim(rad.cos() * 0.65, rad.sin() * 0.65);
         g.world.player.aim_dx = rad.cos();
         g.world.player.aim_dy = rad.sin();
+        g.world.player.aim_power = g.world.input.analog_mag;
         let (pts, _) = g.simulate_aim_preview();
         let preview_hit = pts.iter().any(|&(px, py, _)| {
             (px - target_bell.0).abs() < 0.5 && (py - target_bell.1).abs() < 0.5
         });
-        g.set_analog_aim(rad.cos(), rad.sin());
         let mut live_hit = false;
         for f in 0..60 {
             let _ = g.step_frame(InputState::default(), f < 5, false);
@@ -3204,18 +3231,19 @@ fn render_kiln_vent_demo_frames() {
 fn bounce_imparts_momentum_tumble_spin_and_settles_upright() {
     let mut g = CubeGame::new(48_000, 0);
     let r01 = g.room_by_key("silent_narthex").unwrap();
-    g.enter_room(r01, 140.0, 352.0, None);
+    g.enter_room(r01, 356.0, 304.0, None);
     g.world.mode = Mode::Playing;
     g.world.fx.fade_alpha = 0;
     g.world.fx.fade_dir = 0;
     g.world.enemies.clear();
     g.world.player.on_ground = true;
+    g.world.player.vx = 4.2;
+    g.world.player.skating = true;
 
     let mut max_ang_vel = 0.0f32;
     let mut max_angle = 0.0f32;
-    for f in 0..95 {
-        let buttons = if f < 42 { btn::RIGHT } else { 0 };
-        let _ = g.step_frame(InputState { buttons }, f == 42, false);
+    for _ in 0..95 {
+        let _ = g.step_frame(InputState::default(), false, false);
         max_ang_vel = max_ang_vel.max(g.world.player.ang_vel.abs());
         max_angle = max_angle.max(g.world.player.visual_angle.abs());
     }
@@ -3560,6 +3588,37 @@ fn render_ambient_rooms_preview() {
         std::fs::write(&ppm_path, bytes).expect("write ppm");
         println!("WROTE {ppm_path} (target {path})");
     }
+
+    // Also render an active Pull-Back Slingshot aiming preview in R01!
+    let mut gs = CubeGame::new(48_000, 0);
+    gs.restart(0, true);
+    let r1 = gs.room_by_key("silent_narthex").unwrap();
+    gs.enter_room(r1, 232.0, 352.0, None);
+    gs.world.fx.fade_dir = 0;
+    gs.world.fx.fade_alpha = 0;
+    gs.world.fx.biome_card = None;
+    gs.world.fx.room_toast = 0;
+    for _ in 0..2 {
+        let _ = gs.step_frame(InputState::default(), false, false);
+    }
+    gs.set_input_device(InputDevice::KeyboardMouse);
+    gs.set_mouse_pos(200.0, 150.0, true);
+    let _ = gs.step_frame(InputState::default(), true, false);
+    gs.set_mouse_pos(150.0, 196.0, true);
+    for _ in 0..5 {
+        let _ = gs.step_frame(InputState::default(), true, false);
+    }
+    gs.render();
+    let mut raw = Vec::with_capacity(SCREEN_W * SCREEN_H * 3);
+    for &c in &gs.fb {
+        raw.push(((c >> 16) & 0xFF) as u8);
+        raw.push(((c >> 8) & 0xFF) as u8);
+        raw.push((c & 0xFF) as u8);
+    }
+    let ppm_path = format!("{out_dir}/slingshot_aim_preview.png.ppm");
+    let mut bytes = format!("P6\n{} {}\n255\n", SCREEN_W, SCREEN_H).into_bytes();
+    bytes.extend_from_slice(&raw);
+    std::fs::write(&ppm_path, bytes).expect("write slingshot ppm");
 }
 
 #[test]

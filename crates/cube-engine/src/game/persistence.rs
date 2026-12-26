@@ -207,8 +207,14 @@ impl CubeGame {
         fresh
     }
 
+    /// Base free mid-air redirects on a bare leap (Committed Arc: `0` base, `1` with Quicksilver Glaze).
     pub(crate) fn max_air_launches(&self) -> u8 {
-        if self.has_power("double_launch") { 2 } else { 1 }
+        if self.has_power("double_launch") { 1 } else { 0 }
+    }
+
+    /// Mid-air redirect budget earned upon ringing a Bell, riding a Kicker, banking a Prism, or hitting an Enemy.
+    pub(crate) fn earned_air_launches(&self) -> u8 {
+        self.max_air_launches() + 1
     }
 
     pub(crate) fn sync_save(&mut self) {
@@ -326,9 +332,11 @@ impl CubeGame {
                 aiming: false,
                 aim_dx: 1.0,
                 aim_dy: 0.0,
+                aim_power: 1.0,
+                aim_cancel_zone: false,
                 aim_ticks: 0,
                 aim_lock_pt: None,
-                air_launches_left: 1,
+                air_launches_left: 0,
                 bell_pitch_step: 0,
                 bells_in_chain: 0,
                 squash: 0.0,
@@ -401,9 +409,12 @@ impl CubeGame {
                 input_device: InputDevice::default(),
                 analog_x: 0.0,
                 analog_y: 0.0,
+                analog_mag: 0.0,
                 mouse_x: 240.0,
                 mouse_y: 135.0,
                 mouse_visible: false,
+                drag_anchor: None,
+                drag_left_anchor: false,
             },
             fx: FxState {
                 particles: Vec::new(),

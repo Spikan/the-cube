@@ -46,7 +46,7 @@ impl ItemId {
     pub fn desc(self) -> &'static str {
         match self {
             ItemId::RimeHeart => "+1 Max Frost Vessel & heal",
-            ItemId::QuicksilverGlaze => "2x Air-Launch + faster slide",
+            ItemId::QuicksilverGlaze => "+1 Free Air-Launch + slicker glide",
             ItemId::IroncladRime => "+2 Frost Armor at Font",
             ItemId::BellClapper => "Bell/Wisp bounces pulse wave",
             ItemId::GlacierCore => "+1 Tackle & Launch dmg",

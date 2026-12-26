@@ -1,8 +1,12 @@
-//! Player horizontal movement, automatic slope momentum, Down dive-pump, wavedash,
-//! jump/wall-kick, Frost Spikes, and 360° bullet-time aimed launch.
+//! Launch-Only Slingshot Locomotion:
+//! - Zero walking & zero standard jump: The Cube moves strictly via 360° Pull-Back Slingshot Launches,
+//!   balanced icy floor glides, 45° slope momentum, Tarnished Bells, Prisms, Kickers, and Frost-Spike anchors!
+//! - Pure ballistic mid-air trajectories (1:1 with `simulate_aim_preview`) + optional `Down` Fast-Fall Dive.
+//! - Unlimited Ground/Wall Bullet-Time Aim + 2.5s (`MIDAIR_FOCUS_MAX`) Focus Window on earned mid-air redirects.
 
 use crate::audio::Sfx;
-use super::{CubeGame, GRAVITY, JUMP_VEL, MAX_FALL, SKATE_SPD, WALK_SPD};
+use crate::types::InputDevice;
+use super::{CubeGame, GRAVITY, MAX_FALL, MIDAIR_FOCUS_MAX, WALK_SPD};
 
 impl CubeGame {
     #[allow(clippy::too_many_arguments)]
@@ -10,40 +14,29 @@ impl CubeGame {
         &mut self,
         left_now: bool,
         right_now: bool,
-        left_edge: bool,
-        right_edge: bool,
+        _left_edge: bool,
+        _right_edge: bool,
         down_now: bool,
-        jump_now: bool,
+        _jump_now: bool,
         _slow_step: bool,
     ) {
-        // Normal movement uses one crisp, modern run curve (`WALK_SPD`) with no accidental
-        // double-tap bursts and no unprompted skate glow/audio. True `skating` boost/glow is
-        // reserved for player-earned momentum (Dash/Wavedash, Slopes, Kickers, Prisms, Bells).
-        let _ = (left_edge, right_edge);
-
-        // --- Horizontal Movement (Always Responsive + Smooth Slope/Dash Momentum!) ---
-        let spike_drag = if self.world.player.spikes_out
-            && self.world.player.on_ground
+        if self.world.player.clinging_wall != 0
+            && !self.world.player.aiming
             && self.world.player.slide_timer == 0
         {
-            0.78
-        } else {
-            1.0
-        };
-        let walk_spd = (WALK_SPD + self.world.progress.stats.skate_bonus * 0.45) * spike_drag;
-        let skate_spd = (SKATE_SPD + self.world.progress.stats.skate_bonus) * spike_drag;
-        let target_spd = if self.world.player.skating {
-            skate_spd
-        } else {
-            walk_spd
-        };
-
-        if self.world.player.clinging_wall != 0 && !self.world.player.aiming && self.world.player.slide_timer == 0 {
             self.world.player.vx = 0.0;
             self.world.player.vy = 0.0;
             self.world.player.skating = false;
         } else if self.world.player.aiming {
-            // Freeze The Cube completely while aiming (world/enemies stay in slow-mo).
+            // Instant Aim-Freeze brake & anchor (world/enemies crawl in slow-mo).
+            if self.world.player.on_ground && self.world.player.vx.abs() > 2.4 {
+                self.spawn_dust(
+                    self.world.player.px,
+                    self.world.player.py,
+                    self.world.player.vx.signum() * 0.8,
+                    3,
+                );
+            }
             self.world.player.vx = 0.0;
             self.world.player.vy = 0.0;
         } else if self.world.player.slide_timer > 0 {
@@ -58,202 +51,83 @@ impl CubeGame {
                     0x4CE3FF
                 };
                 self.world
-                    .fx.afterimages
+                    .fx
+                    .afterimages
                     .push((self.world.player.px, self.world.player.py, 8, acol));
             }
             if self.world.player.on_ground {
-                let opposing =
-                    (self.world.player.vx > 0.5 && left_now) || (self.world.player.vx < -0.5 && right_now);
-                if opposing {
-                    self.world.player.vx *= 0.78;
-                    if self.world.tick % 3 == 0 {
-                        self.spawn_dust(self.world.player.px, self.world.player.py, self.world.player.vx.signum(), 1);
+                // Frost Spikes act as an active hockey-stop edge brake on stone!
+                if self.world.player.spikes_out {
+                    if self.world.player.vx.abs() > 2.0 && self.world.tick % 3 == 0 {
+                        self.spawn_dust(
+                            self.world.player.px,
+                            self.world.player.py,
+                            self.world.player.vx.signum(),
+                            2,
+                        );
                     }
-                    if self.world.player.vx.abs() < 2.2 {
+                    self.world.player.vx *= 0.80;
+                    if self.world.player.vx.abs() < 1.6 {
                         self.world.player.slide_timer = 0;
                     }
                 } else {
-                    self.world.player.vx *= if down_now { 0.994 } else { 0.985 };
-                    // Flowing out of a grounded Dash preserves momentum automatically!
-                    if self.world.player.slide_timer == 0
-                        && ((right_now && self.world.player.vx > 1.5)
-                            || (left_now && self.world.player.vx < -1.5))
-                    {
+                    let glide = if down_now { 0.992 } else { 0.985 };
+                    self.world.player.vx *= glide;
+                    if self.world.player.vx.abs() > 2.0 {
                         self.world.player.skating = true;
                     }
                 }
             }
-        } else if right_now && !left_now {
-            self.world.player.facing_right = true;
-            if !self.world.player.on_ground && self.world.player.skating {
-                // Crisp mid-air steering while preserving high ramp/kicker/wavedash speed!
-                if self.world.player.vx < 0.0 {
-                    let brake = if self.world.player.vx < -walk_spd { 0.38 } else { 0.58 };
-                    self.world.player.vx = (self.world.player.vx + brake).min(walk_spd);
-                } else if self.world.player.vx < walk_spd {
-                    self.world.player.vx = (self.world.player.vx + 0.36).min(walk_spd);
-                } else {
-                    self.world.player.vx = (self.world.player.vx + 0.03).min(self.world.player.vx.max(walk_spd));
-                }
-            } else {
-                // Crisp icy acceleration curve (reaches top speed in ~5 frames, snappy turnaround!)
-                let accel = if self.world.player.vx < -walk_spd {
-                    1.05
-                } else if self.world.player.vx < 0.0 {
-                    0.95
-                } else if self.world.player.on_ground {
-                    0.62
-                } else {
-                    0.46
-                };
-                if self.world.player.on_ground && self.world.player.vx < -3.5 {
-                    self.world.player.skid_timer = 6;
-                }
-                if self.world.player.vx < target_spd {
-                    self.world.player.vx = (self.world.player.vx + accel).min(target_spd);
-                } else if self.world.player.on_ground {
-                    // Smooth momentum coast coming off slopes, kickers, or dashes!
-                    let drag = if down_now { 0.992 } else { 0.978 };
-                    self.world.player.vx = (self.world.player.vx * drag).max(target_spd);
-                } else {
-                    self.world.player.vx = (self.world.player.vx - accel).max(target_spd);
-                }
-            }
-            if self.world.player.skating && self.world.player.on_ground && self.world.tick % 5 == 0 {
-                self.spawn_dust(self.world.player.px - 6.0, self.world.player.py, -0.7, 1);
-            }
-        } else if left_now && !right_now {
-            self.world.player.facing_right = false;
-            if !self.world.player.on_ground && self.world.player.skating {
-                if self.world.player.vx > 0.0 {
-                    let brake = if self.world.player.vx > walk_spd { 0.38 } else { 0.58 };
-                    self.world.player.vx = (self.world.player.vx - brake).max(-walk_spd);
-                } else if self.world.player.vx > -walk_spd {
-                    self.world.player.vx = (self.world.player.vx - 0.36).max(-walk_spd);
-                } else {
-                    self.world.player.vx = (self.world.player.vx - 0.03).max(self.world.player.vx.min(-walk_spd));
-                }
-            } else {
-                let accel = if self.world.player.vx > walk_spd {
-                    1.05
-                } else if self.world.player.vx > 0.0 {
-                    0.95
-                } else if self.world.player.on_ground {
-                    0.62
-                } else {
-                    0.46
-                };
-                if self.world.player.on_ground && self.world.player.vx > 3.5 {
-                    self.world.player.skid_timer = 6;
-                }
-                if self.world.player.vx > -target_spd {
-                    self.world.player.vx = (self.world.player.vx - accel).max(-target_spd);
-                } else if self.world.player.on_ground {
-                    let drag = if down_now { 0.992 } else { 0.978 };
-                    self.world.player.vx = (self.world.player.vx * drag).min(-target_spd);
-                } else {
-                    self.world.player.vx = (self.world.player.vx + accel).min(-target_spd);
-                }
-            }
-            if self.world.player.skating && self.world.player.on_ground && self.world.tick % 5 == 0 {
-                self.spawn_dust(self.world.player.px + 6.0, self.world.player.py, 0.7, 1);
-            }
         } else if self.world.player.on_ground {
-            if down_now && self.world.player.vx.abs() > 0.3 {
-                // Holding Down on ground/slopes lets you tuck & glide effortlessly!
-                self.world.player.vx *= 0.993;
-            } else if self.world.player.skating && self.world.player.vx.abs() > walk_spd + 0.4 {
-                // Gentle bleed when briefly releasing direction at speed so key transitions stay smooth!
-                self.world.player.vx *= 0.88;
-            } else {
-                self.world.player.vx *= if self.world.player.skid_timer > 0 { 0.76 } else { 0.68 };
-                if self.world.player.vx.abs() < 0.25 {
-                    self.world.player.vx = 0.0;
-                }
-            }
-        } else {
-            // Mid-air momentum decays gently on skate jumps (matching step_slide_gravity) and stops cleanly on walk hops!
-            self.world.player.vx *= if self.world.player.skating {
-                0.988
-            } else {
-                0.92
-            };
-        }
-
-        // --- Jump / Skate Momentum Long-Jump / Wall-Kick (with Wall-Coyote & Ceiling Drop) ---
-        let active_wall = if self.world.player.clinging_wall != 0 {
-            self.world.player.clinging_wall
-        } else if self.world.player.wall_coyote > 0 {
-            self.world.player.last_wall
-        } else {
-            0
-        };
-        if self.world.player.jump_buf > 0 && (self.world.player.coyote > 0 || active_wall != 0) {
-            self.world.progress.seen_flags |= 1 << 13;
-            // Pressing Jump while grounded in Bullet-Time Aim fires a wavedash!
-            if self.world.player.aiming && self.world.player.coyote > 0 {
-                self.world.player.aiming = false;
-                self.fire_slide(true, left_now, right_now);
-            }
-            self.world.player.aiming = false;
-            self.world.player.aim_lock_pt = None;
-            self.world.player.jump_buf = 0;
-            if self.world.player.coyote == 0 && active_wall == 2 {
-                // Jumping off a ceiling cling drops cleanly instead of bonking straight upward!
-                self.world.player.clinging_wall = 0;
-                self.world.player.wall_coyote = 0;
-                self.world.player.vy = 0.8;
-                self.world.player.jump_launched = false;
-                self.audio.trigger(Sfx::UiCancel);
-            } else {
-                if self.world.player.coyote == 0 && active_wall == -1 {
-                    self.world.player.vx = walk_spd + 1.85;
-                    self.world.player.facing_right = true;
-                } else if self.world.player.coyote == 0 && active_wall == 1 {
-                    self.world.player.vx = -(walk_spd + 1.85);
-                    self.world.player.facing_right = false;
-                }
-                if self.world.player.skating && self.world.player.on_ground && self.world.player.vx.abs() > 3.2 && self.world.tick % 3 == 0 {
+            // Balanced Ice Glide on flat stone (carries momentum smoothly into Slopes & Kickers!),
+            // with crisp Frost-Spike hockey brake when spikes are deployed.
+            if self.world.player.spikes_out {
+                if self.world.player.vx.abs() > 1.8 && self.world.tick % 3 == 0 {
                     self.spawn_dust(
                         self.world.player.px,
                         self.world.player.py,
-                        -self.world.player.vx.signum() * 0.85,
+                        self.world.player.vx.signum(),
                         2,
                     );
-                }
-                self.world.player.clinging_wall = 0;
-                self.world.player.wall_coyote = 0;
-                self.world.player.vy = JUMP_VEL;
-                self.world.player.jump_launched = true;
-                self.world.player.on_ground = false;
-                self.world.player.coyote = 0;
-
-                if self.world.player.slide_timer > 0 {
-                    self.world.player.slide_timer = 0;
-                    // Ice Wavedash: jumping out of a grounded slide preserves speed up to SLIDE_SPD!
-                    if self.world.player.vx.abs() > 2.8 {
-                        self.world.player.skating = true;
+                    if self.world.fx.frost_marks.len() < 48 {
+                        self.world.fx.frost_marks.push(crate::types::FrostMark {
+                            x: self.world.player.px - 4.0,
+                            y: self.world.player.py,
+                            w: 8,
+                            life: 90,
+                            max_life: 90,
+                        });
                     }
-                    self.world.player.vx =
-                        self.world.player.vx.clamp(-super::SLIDE_SPD, super::SLIDE_SPD);
                 }
-                self.world.player.squash = 0.34;
-                self.audio.trigger(Sfx::Jump);
-                self.spawn_dust(
-                    self.world.player.px,
-                    self.world.player.py,
-                    if self.world.player.skating {
-                        -self.world.player.vx.signum()
-                    } else {
-                        0.0
-                    },
-                    if self.world.player.skating { 5 } else { 3 },
-                );
+                self.world.player.vx *= 0.72;
+            } else {
+                let slick_bonus = (self.world.progress.stats.skate_bonus * 0.015).min(0.018);
+                let coast = if down_now {
+                    0.985
+                } else {
+                    (0.955 + slick_bonus).min(0.978)
+                };
+                self.world.player.vx *= coast;
+                if self.world.player.vx.abs() > 3.0 && self.world.tick % 5 == 0 {
+                    self.spawn_dust(
+                        self.world.player.px - self.world.player.vx.signum() * 6.0,
+                        self.world.player.py,
+                        -self.world.player.vx.signum() * 0.7,
+                        1,
+                    );
+                }
             }
+            if self.world.player.vx.abs() < 0.18 {
+                self.world.player.vx = 0.0;
+                self.world.player.skating = false;
+            }
+        } else {
+            // Pure Ballistic Mid-Air Trajectory: zero Left/Right steering drift so live flight
+            // matches `simulate_aim_preview` 1:1!
+            let _ = (left_now, right_now);
+            self.world.player.vx *= 0.988;
         }
-        if !jump_now && self.world.player.jump_launched && self.world.player.vy < -2.2 {
-            self.world.player.vy *= 0.68;
-        }
+
         if self.world.player.clinging_wall != 0 {
             self.world.player.vy = 0.0;
         } else if !self.world.player.aiming
@@ -261,8 +135,7 @@ impl CubeGame {
                 || self.world.player.vy.abs() > 0.25
                 || !self.world.player.on_ground)
         {
-            // Tiny Wings active dive: holding Down near apex/descent slams you into downslopes
-            // without chopping fresh upward Kicker or Bell launch arcs!
+            // Optional Fast-Fall Dive (Hold Down): drop early onto platforms or dive-pump 45° slopes!
             let diving = down_now
                 && !self.world.player.on_ground
                 && self.world.player.vy > -1.2
@@ -271,18 +144,12 @@ impl CubeGame {
                 0.58
             } else if diving {
                 1.95
-            } else if self.world.player.vy.abs() < 1.1 && jump_now {
-                0.55
             } else if self.world.player.vy > 1.2 {
                 1.14
             } else {
                 1.0
             };
-            let max_fall = if diving {
-                MAX_FALL * 1.25
-            } else {
-                MAX_FALL
-            };
+            let max_fall = if diving { MAX_FALL * 1.25 } else { MAX_FALL };
             let zero_grav_rail = self.world.player.slide_timer > 8
                 && self.world.player.vy.abs() < 0.05
                 && self.world.player.vx.abs() > 7.5;
@@ -292,7 +159,87 @@ impl CubeGame {
                 self.world.player.vy = (self.world.player.vy + GRAVITY * grav_mult).min(max_fall);
             }
         }
+    }
 
+    /// Compute slingshot `(aim_dx, aim_dy, aim_power, cancel_zone)` across Mouse drag, Analog Stick, and Keyboard.
+    fn update_slingshot_aim(
+        &mut self,
+        left_now: bool,
+        right_now: bool,
+        up_now: bool,
+        down_now: bool,
+    ) {
+        let direct = self.direct_aim_enabled();
+        let use_mouse_drag = self.world.input.input_device == InputDevice::KeyboardMouse
+            && self.world.input.mouse_visible
+            && self.world.input.drag_anchor.is_some();
+
+        if let Some((ax_0, ay_0)) = self.world.input.drag_anchor.filter(|_| use_mouse_drag) {
+            let (raw_dx, raw_dy) = if direct {
+                let cx = self.world.player.px - self.world.cam_x;
+                let cy = self.world.player.py - 12.0 - self.world.cam_y;
+                (self.world.input.mouse_x - cx, self.world.input.mouse_y - cy)
+            } else {
+                // Click-Anywhere Relative Pull-Back Slingshot: pull opposite to launch direction!
+                (ax_0 - self.world.input.mouse_x, ay_0 - self.world.input.mouse_y)
+            };
+            let dist = raw_dx.hypot(raw_dy);
+            if dist > 6.5 {
+                self.world.input.drag_left_anchor = true;
+            }
+            if dist < 5.0 {
+                // Inside center anchor deadzone: returning here cancels cleanly on release!
+                self.world.player.aim_cancel_zone = true;
+                self.world.player.aim_power = 0.0;
+            } else {
+                self.world.player.aim_cancel_zone = false;
+                self.world.player.aim_dx = raw_dx / dist;
+                self.world.player.aim_dy = raw_dy / dist;
+                self.world.player.aim_power = ((dist - 5.0) / 48.0).clamp(0.0, 1.0);
+            }
+        } else if self.world.input.analog_mag > 0.01
+            || (self.world.input.analog_x.abs() > 0.01 || self.world.input.analog_y.abs() > 0.01)
+        {
+            self.world.player.aim_cancel_zone = false;
+            // On Gamepad, pull Left Stick backward like a physical slingshot unless Direct Aim is enabled!
+            let sign = if self.world.input.input_device.is_gamepad() && !direct {
+                -1.0
+            } else {
+                1.0
+            };
+            self.world.player.aim_dx = self.world.input.analog_x * sign;
+            self.world.player.aim_dy = self.world.input.analog_y * sign;
+            self.world.player.aim_power = if self.world.input.analog_mag > 0.0 {
+                self.world.input.analog_mag.clamp(0.0, 1.0)
+            } else {
+                1.0
+            };
+        } else {
+            // Digital D-pad / Keyboard fallback: direction keys aim, hold duration ramps power smoothly!
+            self.world.player.aim_cancel_zone = false;
+            let (dx, dy) = Self::resolve_aim_dir(
+                0.0,
+                0.0,
+                left_now,
+                right_now,
+                up_now,
+                down_now,
+                self.world.player.facing_right,
+            );
+            self.world.player.aim_dx = dx;
+            self.world.player.aim_dy = dy;
+            self.world.player.aim_power = if self.world.player.aim_ticks == 0 {
+                1.0
+            } else {
+                (0.25 + self.world.player.aim_ticks as f32 / 14.0).clamp(0.25, 1.0)
+            };
+        }
+
+        if self.world.player.aim_dx > 0.1 {
+            self.world.player.facing_right = true;
+        } else if self.world.player.aim_dx < -0.1 {
+            self.world.player.facing_right = false;
+        }
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -330,16 +277,18 @@ impl CubeGame {
             self.audio.trigger(Sfx::UiCancel);
         }
 
-        // --- UNIFIED FRAME-1 360° AIM / LAUNCH (no Quick Tackle split!) ---
+        // --- SLINGSHOT AIM & LAUNCH ---
         if slide_edge && !self.world.player.aiming && !cancel_edge {
             self.world.player.dash_buf = 8;
         }
         if cancel_edge {
             self.world.player.dash_buf = 0;
         }
-        let can_start_slide = self.world.player.on_ground
+        let grounded_ready = self.world.player.on_ground
+            || self.world.player.coyote > 0
             || self.world.player.clinging_wall != 0
-            || self.world.player.air_launches_left > 0;
+            || self.world.player.wall_coyote > 0;
+        let can_start_slide = grounded_ready || self.world.player.air_launches_left > 0;
 
         if self.world.player.dash_buf > 0
             && self.world.player.slide_cd == 0
@@ -347,21 +296,21 @@ impl CubeGame {
             && can_start_slide
         {
             self.world.player.dash_buf = 0;
-            let (ax, ay) = Self::resolve_aim_dir(
-                self.world.input.analog_x,
-                self.world.input.analog_y,
-                left_now,
-                right_now,
-                up_now,
-                down_now,
-                self.world.player.facing_right,
-            );
-            self.world.player.aim_dx = ax;
-            self.world.player.aim_dy = ay;
+            if self.world.input.input_device == InputDevice::KeyboardMouse
+                && self.world.input.mouse_visible
+            {
+                self.world.input.drag_anchor =
+                    Some((self.world.input.mouse_x, self.world.input.mouse_y));
+                self.world.input.drag_left_anchor = false;
+            } else {
+                self.world.input.drag_anchor = None;
+                self.world.input.drag_left_anchor = false;
+            }
+            self.world.player.aim_ticks = 0;
+            self.update_slingshot_aim(left_now, right_now, up_now, down_now);
+
             if self.has_power("aim_launch") {
-                // Frame-1 instant Bullet-Time Aim freeze (0ms panic-save)!
                 self.world.player.aiming = true;
-                self.world.player.aim_ticks = 0;
                 self.world.player.slide_timer = 0;
                 self.world.player.parry_timer = 0;
                 self.world.player.is_heavy_launch = false;
@@ -370,50 +319,37 @@ impl CubeGame {
                 self.world.player.squash = -0.22;
                 self.world.player.shade_glint = 6;
                 if !slide_now {
-                    // 1-frame tap/flick fires the real 360° Launch immediately with no screen flash!
                     self.world.player.aiming = false;
-                    self.fire_slide(true, left_now, right_now);
+                    self.world.input.drag_anchor = None;
+                    if !self.world.player.aim_cancel_zone {
+                        self.fire_slide(true, left_now, right_now);
+                    }
                 }
             } else {
                 self.fire_slide(true, left_now, right_now);
             }
         } else if self.world.player.aiming {
+            let abort_midair = !self.world.player.on_ground && self.world.player.clinging_wall == 0;
             if cancel_edge {
                 self.world.player.aiming = false;
                 self.world.player.aim_ticks = 0;
                 self.world.player.aim_lock_pt = None;
-                // Brief cooldown on mid-air cancel prevents infinite SLIDE -> CANCEL gravity-reset stalls.
-                if !self.world.player.on_ground && self.world.player.clinging_wall == 0 {
+                self.world.player.aim_cancel_zone = false;
+                self.world.input.drag_anchor = None;
+                if abort_midair {
                     self.world.player.slide_cd = self.world.player.slide_cd.max(12);
                 }
                 self.audio.trigger(Sfx::UiCancel);
             } else {
                 self.world.player.aim_ticks = self.world.player.aim_ticks.saturating_add(1);
                 if self.world.player.aim_ticks == 3 {
-                    // Anti-strobe: only chime when actually holding into Bullet-Time Aim!
                     self.audio.trigger(Sfx::UiMove);
                 } else if self.world.player.aim_ticks == 6 {
-                    // Mark Aim tutorial seen ONLY once the player actually holds into Bullet-Time Aim!
                     self.world.progress.seen_flags |= 1 << 14;
                 }
                 if slide_now {
-                    let (ax, ay) = Self::resolve_aim_dir(
-                        self.world.input.analog_x,
-                        self.world.input.analog_y,
-                        left_now,
-                        right_now,
-                        up_now,
-                        down_now,
-                        self.world.player.facing_right,
-                    );
-                    self.world.player.aim_dx = ax;
-                    self.world.player.aim_dy = ay;
-                    if ax > 0.1 {
-                        self.world.player.facing_right = true;
-                    } else if ax < -0.1 {
-                        self.world.player.facing_right = false;
-                    }
-                    if self.world.player.aim_ticks >= 3 {
+                    self.update_slingshot_aim(left_now, right_now, up_now, down_now);
+                    if self.world.player.aim_ticks >= 2 && !self.world.player.aim_cancel_zone {
                         let (_, lock) = self.simulate_aim_preview();
                         let lock_i = lock.map(|(x, y)| (x.round() as i32, y.round() as i32));
                         if lock_i.is_some() && lock_i != self.world.player.aim_lock_pt {
@@ -422,10 +358,24 @@ impl CubeGame {
                         self.world.player.aim_lock_pt = lock_i;
                     }
                 }
-                if !slide_now {
+
+                // 2.5s (`MIDAIR_FOCUS_MAX`) Mid-Air Focus limit (Grounded & Wall-Cling aim are unlimited!)
+                let focus_expired = abort_midair && self.world.player.aim_ticks >= MIDAIR_FOCUS_MAX;
+                if !slide_now || focus_expired {
                     self.world.player.aiming = false;
                     self.world.player.aim_lock_pt = None;
-                    self.fire_slide(true, left_now, right_now);
+                    self.world.input.drag_anchor = None;
+                    if self.world.player.aim_cancel_zone {
+                        self.world.player.aim_cancel_zone = false;
+                        if abort_midair {
+                            self.world.player.slide_cd = self.world.player.slide_cd.max(12);
+                        }
+                        if self.world.input.drag_left_anchor || focus_expired {
+                            self.audio.trigger(Sfx::UiCancel);
+                        }
+                    } else {
+                        self.fire_slide(true, left_now, right_now);
+                    }
                 }
             }
         }
@@ -436,26 +386,16 @@ impl CubeGame {
         }
     }
 
-
-    pub(super) fn step_slick_mode(&mut self, left_now: bool, right_now: bool, down_now: bool) {
+    pub(super) fn step_slick_mode(&mut self, _left_now: bool, _right_now: bool, down_now: bool) {
         if self.world.player.clinging_wall != 0 || self.world.player.aiming {
             self.world.player.skating = false;
             return;
         }
-        let holding_dir = left_now || right_now;
         if self.world.player.on_ground && self.world.player.skating {
-            let still_fast = self.world.player.vx.abs() > super::WALK_SPD + 0.35;
-            // Preserve the player's run/skate state while actively pivoting left <-> right!
-            if !down_now && !still_fast && !holding_dir && self.world.player.slide_timer == 0 {
+            let still_fast = self.world.player.vx.abs() > WALK_SPD * 0.55;
+            if !down_now && !still_fast && self.world.player.slide_timer == 0 {
                 self.world.player.skating = false;
             }
-        } else if !self.world.player.on_ground
-            && self.world.player.skating
-            && self.world.player.slide_timer == 0
-            && self.world.player.vx.abs() < super::WALK_SPD * 0.65
-        {
-            // Once aerial speed drops back under walking pace, restore full crisp aerial control!
-            self.world.player.skating = false;
         }
     }
 }

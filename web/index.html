@@ -759,7 +759,7 @@
       if (keys.has('ArrowRight') || keys.has('KeyD')) m |= BTN.RIGHT;
       if (keys.has('ArrowUp') || keys.has('KeyW')) m |= BTN.UP;
       if (keys.has('ArrowDown') || keys.has('KeyS')) m |= BTN.DOWN;
-      if (keys.has('KeyZ') || keys.has('Space')) m |= BTN.A;
+      if (keys.has('KeyZ')) m |= BTN.A;
       if (keys.has('KeyX') || keys.has('KeyJ')) m |= BTN.B;
       if (keys.has('Enter') || menuPulse > 0) { m |= BTN.START; if (menuPulse > 0) menuPulse--; }
       if (keys.has('Escape')) { m |= BTN.ESCAPE; }
@@ -768,7 +768,9 @@
       if (cancelPulse > 0) { m |= BTN.CANCEL; cancelPulse--; }
       let slide = touchSlide || dashTapPulse > 0 || mouseSlideHeld || canvasAimActive || keys.has('KeyK') || keys.has('KeyX') || keys.has('KeyJ');
       if (dashTapPulse > 0) dashTapPulse--;
-      let prism = touchPrism || mousePrismHeld || keys.has('KeyC') || keys.has('KeyQ') || keys.has('KeyE') || keys.has('KeyL');
+      const spaceUI = wasmIsInMenu();
+      if (keys.has('Space') && spaceUI) m |= BTN.A;
+      let prism = touchPrism || mousePrismHeld || (keys.has('Space') && !spaceUI) || keys.has('KeyC') || keys.has('KeyQ') || keys.has('KeyE') || keys.has('KeyL');
       let aimX = 0, aimY = 0;
 
       if (touchMask !== 0 || touchSlide || touchPrism || canvasAimActive) {

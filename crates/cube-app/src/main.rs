@@ -145,7 +145,7 @@ fn read_keyboard(win: &Window, binds: &KeyBindings) -> (u16, bool, bool) {
     if win.is_key_down(Key::Down) || win.is_key_down(Key::S) {
         m |= btn::DOWN;
     }
-    if win.is_key_down(binds.jump) || win.is_key_down(Key::Space) {
+    if win.is_key_down(binds.jump) {
         m |= btn::JUMP;
     }
     if win.is_key_down(binds.dash) || win.is_key_down(Key::J) {
@@ -559,6 +559,11 @@ fn main() {
         } else if kb_mask != 0 || kb_slide || kb_spikes || mouse_slide || mouse_spikes {
             game.set_input_device(InputDevice::KeyboardMouse);
         }
+
+        let space_down = win.is_key_down(Key::Space);
+        let space_in_ui = in_menu || game.world.dialogue.is_some();
+        let kb_mask = kb_mask | if space_down && space_in_ui { btn::JUMP } else { 0 };
+        let kb_spikes = kb_spikes || (space_down && !space_in_ui);
 
         let input = InputState {
             buttons: kb_mask

@@ -114,7 +114,7 @@ impl CubeGame {
             self.world.player.slide_timer = 10;
             self.world.player.slide_cd = 0;
             self.world.player.is_heavy_launch = false;
-            self.world.player.air_launches_left = self.max_air_launches();
+            self.world.player.air_launches_left = self.earned_air_launches();
             self.world.player.shade_glint = 12;
             self.world.player.squash = 0.34;
             let spin_dir = if nvx >= 0.0 { 1.0 } else { -1.0 };
@@ -667,10 +667,13 @@ impl CubeGame {
                 let from_above = self.world.player.vy > 0.2
                     && !self.world.player.on_ground
                     && (py - 4.0) < ey_mid + 4.0;
-                if !self.world.player.aiming && (sliding || spike_aligned || from_above) {
+                let cur_spd = self.world.player.vx.hypot(self.world.player.vy);
+                let power_slam = sliding
+                    && (self.world.player.is_heavy_launch || cur_spd >= super::SLAM_ATK_SPD);
+                if !self.world.player.aiming && (power_slam || spike_aligned || from_above) {
                     if self.world.player.enemy_hit_cd == 0 {
                         let b_dir = if px < e.x { -1.0 } else { 1.0 };
-                        let is_stomp = from_above && !sliding && !spike_aligned;
+                        let is_stomp = from_above && !power_slam && !spike_aligned;
                         let blocked_by_shield = e.kind == EnemyKind::ShieldAcolyte
                             && ((px >= e.x) == e.facing_right)
                             && !from_above
@@ -702,8 +705,8 @@ impl CubeGame {
         if let Some((ei, ex, ey, dmg, bounced_dir, refreshes_air, is_stomp)) = hit_event {
             self.world.player.enemy_hit_cd = 7;
             if dmg > 0 || refreshes_air {
-                // Every clean hit turns enemies into Ori-style momentum extenders!
-                self.world.player.air_launches_left = self.max_air_launches();
+                // Every clean hit earns a mid-air Bullet-Time redirect!
+                self.world.player.air_launches_left = self.earned_air_launches();
                 self.world.player.slide_cd = 0;
             }
             if is_stomp {

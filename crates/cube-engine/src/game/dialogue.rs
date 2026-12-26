@@ -433,8 +433,8 @@ impl CubeGame {
             .iter()
             .find(|lv| {
                 (self.world.progress.gates_open & (1u8 << lv.flag_id)) == 0
-                    && (self.world.player.px - lv.x).abs() < 26.0
-                    && (self.world.player.py - lv.y).abs() < 34.0
+                    && (self.world.player.px - lv.x).abs() < 34.0
+                    && (self.world.player.py - lv.y).abs() < 36.0
             })
             .map(|lv| lv.flag_id)
         {
@@ -444,7 +444,7 @@ impl CubeGame {
         let tab_data = self.world.rooms[cur]
             .tablets
             .iter()
-            .find(|t| (self.world.player.px - t.x).abs() < 28.0 && (self.world.player.py - t.y).abs() < 34.0)
+            .find(|t| (self.world.player.px - t.x).abs() < 34.0 && (self.world.player.py - t.y).abs() < 36.0)
             .map(|t| (t.flag_bit, t.inscription, t.cube_lines.clone()));
         if let Some((fbit, inscr, c_lines)) = tab_data {
             self.world.progress.seen_flags |= 1u64 << (fbit.min(10));
@@ -477,7 +477,7 @@ impl CubeGame {
             return;
         }
         if let Some((ax, ay)) = self.world.rooms[cur].ashton {
-            if (self.world.player.px - ax).abs() < 30.0 && (self.world.player.py - ay).abs() < 34.0 {
+            if (self.world.player.px - ax).abs() < 36.0 && (self.world.player.py - ay).abs() < 36.0 {
                 let room_key = self.world.rooms[cur].key;
                 if let Some(sc) = self.select_ashton_scene_owned(room_key).cloned() {
                     if let Some(bit) = sc.flag_bit {
@@ -504,8 +504,8 @@ impl CubeGame {
         let mut claimed = None;
         for (i, p) in self.world.rooms[cur].pedestals.iter().enumerate() {
             if !p.taken
-                && (self.world.player.px - p.x).abs() < 24.0
-                && (self.world.player.py - p.y).abs() < 34.0
+                && (self.world.player.px - p.x).abs() < 32.0
+                && (self.world.player.py - p.y).abs() < 36.0
             {
                 if p.price == 0 || self.world.progress.gold >= p.price {
                     claimed = Some((i, p.kind, p.price, p.shop_bit));

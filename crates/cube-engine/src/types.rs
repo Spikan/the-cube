@@ -427,6 +427,10 @@ pub struct PlayerState {
     pub aiming: bool,
     pub aim_dx: f32,
     pub aim_dy: f32,
+    /// Normalized slingshot pull strength (`0.0..=1.0`, scaling launch speed `SCOOT_MIN_SPD..=SLIDE_SPD`).
+    pub aim_power: f32,
+    /// True when the slingshot drag has been returned inside the center anchor deadzone (release cancels).
+    pub aim_cancel_zone: bool,
     pub aim_ticks: u16,
     /// Last Aim-Preview bounce/lock point so the subtle lock-on tick fires once per new target.
     pub aim_lock_pt: Option<(i32, i32)>,
@@ -511,9 +515,15 @@ pub struct InputTracker {
     pub input_device: InputDevice,
     pub analog_x: f32,
     pub analog_y: f32,
+    /// Raw analog vector magnitude (`0.0..=1.0`) prior to direction normalization.
+    pub analog_mag: f32,
     pub mouse_x: f32,
     pub mouse_y: f32,
     pub mouse_visible: bool,
+    /// Screen-space (`480×270`) click-anywhere slingshot anchor captured when starting a mouse drag.
+    pub drag_anchor: Option<(f32, f32)>,
+    /// True once the current drag has pulled outside the center cancel deadzone.
+    pub drag_left_anchor: bool,
 }
 
 #[derive(Debug, Clone, Copy)]
