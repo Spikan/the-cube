@@ -25322,6 +25322,40 @@
               "fieldInstances": [],
               "__worldX": -904,
               "__worldY": 544
+            },
+            {
+              "__identifier": "Tablet",
+              "__grid": [
+                16,
+                15
+              ],
+              "__pivot": [
+                0.5,
+                1
+              ],
+              "__tags": [],
+              "__tile": null,
+              "__smartColor": "#FFFFFF",
+              "iid": "695b7d0b-44bc-442a-9fd2-6e1c0e4c86ac",
+              "width": 16,
+              "height": 24,
+              "defUid": 20,
+              "px": [
+                264,
+                240
+              ],
+              "fieldInstances": [
+                {
+                  "__identifier": "flag_bit",
+                  "__type": "Int",
+                  "__value": 5,
+                  "__tile": null,
+                  "defUid": 36,
+                  "realEditorValues": []
+                }
+              ],
+              "__worldX": -180,
+              "__worldY": 656
             }
           ]
         },
@@ -26090,6 +26124,40 @@
               "fieldInstances": [],
               "__worldX": -904,
               "__worldY": 544
+            },
+            {
+              "__identifier": "Tablet",
+              "__grid": [
+                30,
+                15
+              ],
+              "__pivot": [
+                0.5,
+                1
+              ],
+              "__tags": [],
+              "__tile": null,
+              "__smartColor": "#FFFFFF",
+              "iid": "0b220553-e82d-455c-80e3-95a1d0780f4d",
+              "width": 16,
+              "height": 24,
+              "defUid": 20,
+              "px": [
+                480,
+                240
+              ],
+              "fieldInstances": [
+                {
+                  "__identifier": "flag_bit",
+                  "__type": "Int",
+                  "__value": 6,
+                  "__tile": null,
+                  "defUid": 36,
+                  "realEditorValues": []
+                }
+              ],
+              "__worldX": -180,
+              "__worldY": 656
             }
           ]
         },

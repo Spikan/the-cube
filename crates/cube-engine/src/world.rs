@@ -210,6 +210,8 @@ pub fn build_world() -> Vec<WorldRoom> {
         ("cryo_sanctuary", 248.0, 240.0, 2),
         ("kiln_threshold", 168.0, 240.0, 3),
         ("high_spire_overlook", 240.0, 240.0, 4),
+        ("bell_foundry", 264.0, 240.0, 5),
+        ("kiln_bridge_overlook", 480.0, 240.0, 6),
     ];
 
     const BOSS_DEFS: &[(&str, u8, &str)] = &[("first_kiln", 0, "THE BELFRY KEEPER")];

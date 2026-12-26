@@ -2,12 +2,12 @@
   "version": 1,
   "events": {
     "boss_intro": [
-      "Enemy picture of a big furnace guy inbound? Definitely an Ashton prank, yeah.",
-      "Um, The Cube can see the cameras behind those pillars, yeah?",
+      "Enemy picture of a big bronze bell dude inbound. Definitely an Ashton prank, yeah.",
+      "Um, The Cube can see the cameras behind those pillars, yeah.",
       "Okay Ashton, come on out! Sliding anyway, uh yeah."
     ],
     "boss_phase2": [
-      "Whoa! The big toaster turned up the dial? Ashton is going all out, uh yeah."
+      "Whoa! The big bell guy turned up the dial. Ashton is going all out, uh yeah."
     ],
     "spikes_unlocked": [
       "Whoa... pointy frost triangles? Coming right out of The Cube's side?",
@@ -18,7 +18,7 @@
     "r00_ashton_intro": [
       ["ashton", "Whoa, hey! Hold it right there. You cannot go in there."],
       ["cube", "WAIT. Hold everything. Is that Ashton from Prank'd?!"],
-      ["ashton", "That show ended years ago. The First Kiln is waking up down there. Turn around."],
+      ["ashton", "That show ended years ago. The First Kiln is waking up across the chasm, and the Belfry is already overheating. Turn around."],
       ["cube", "An entire burning abbey just for The Cube? Huge budget, uh yeah."],
       ["cube", "Where's the camera guy, behind that bell, yeah?"],
       ["ashton", "...There are no cameras. Why am I talking to an ice cube."],
@@ -59,19 +59,35 @@
     {
       "room_key": "kiln_threshold",
       "flag_bit": 3,
-      "inscription": "Beyond stands the First Warden. Freeze time to thread his ember fans, and ring the Bells to interrupt him.",
+      "inscription": "Beyond waits the Belfry Keeper, sworn guardian of the bridge seal. Freeze time to thread his embers, and ring the Bells to shatter his poise.",
       "cube_lines": [
-        "Warning: hostile really big toaster inbound? Shades are getting all foggy, yeah.",
-        "Um, Ashton, come out before The Cube gets toasted! Pretty big prank, uh yeah."
+        "Warning, hostile really big bell dude inbound. Shades are getting all foggy, yeah.",
+        "Okay Ashton, come out before The Cube gets toasted. Huge prank, uh yeah."
       ]
     },
     {
       "room_key": "high_spire_overlook",
       "flag_bit": 4,
-      "inscription": "Ahead rises the Clockwork Keep, where the Second Kiln slumbers.",
+      "inscription": "Across the chasm rises the Clockwork Keep, where the First Kiln wakes.",
       "cube_lines": [
         "Big castle in the clouds! The Cube bets there is a giant trophy up there. Or a dog?",
         "Episode 1 complete! Okay Ashton, come on out with the cameras, uh yeah!"
+      ]
+    },
+    {
+      "room_key": "bell_foundry",
+      "flag_bit": 5,
+      "inscription": "Here the abbey cast its cooling bells, until the foundry froze over and the molds cracked.",
+      "cube_lines": [
+        "Enemy picture of a cracked bell inbound. Um, The Cube is still gonna ring the good ones, uh yeah."
+      ]
+    },
+    {
+      "room_key": "kiln_bridge_overlook",
+      "flag_bit": 6,
+      "inscription": "The bridge to the First Kiln was broken when the gears began to turn. Only the Spire Keystone still opens the high crossing.",
+      "cube_lines": [
+        "Whoa, big glowing factory across the gap. Ashton really splurged on the season finale set, uh yeah."
       ]
     }
   ],
@@ -146,8 +162,8 @@
       "flag_bit": 4,
       "cond": "visited_any:kiln_threshold,first_kiln",
       "lines": [
-        ["cube", "Enemy picture of a mad furnace guy inbound! Um, is that your cousin, yeah?"],
-        ["ashton", "That's the Kiln Warden. You're going to get yourself killed."],
+        ["cube", "Enemy picture of a mad bronze bell guy inbound! Um, is that your cousin, yeah?"],
+        ["ashton", "That's the Belfry Keeper. He's supposed to keep the bridge sealed, and you're going to get yourself melted."],
         ["cube", "Ooh, spooky voice! Ashton is so good at pretending, uh yeah."]
       ]
     },
