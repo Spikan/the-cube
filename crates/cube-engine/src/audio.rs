@@ -373,13 +373,11 @@ impl ChiptuneEngine {
                 self.ym.play_sfx(PATCH_SOFT_WOOD, 370.0, 510.0, 16.0, 0.055, 0.17, 0, 0.0, 40.0, 0.2);
             }
             Sfx::Bounce => {
-                // Tight, chunky Sega Genesis FM hit thump + crisp short bronze bell accent (low resonance!)
-                self.ym.play_sfx(PATCH_WOOD_SMASH, 192.0, 52.0, 24.0, 0.075, 0.44, 0, 0.16, 38.0, 0.20);
-                self.ym.play_sfx(PATCH_FM_BRASS, 136.0, 68.0, 22.0, 0.042, 0.20, 0, 0.03, 42.0, 0.18);
-                let notes = [48, 50, 52, 55, 57, 60, 62, 64, 67];
+                // Dedicated single-voice Tarnished Bell slot: rings warmly without stacking into mud!
+                let notes = [57, 60, 62, 65, 67, 69, 72, 74, 77];
                 let n = notes[(param as usize).min(notes.len() - 1)];
                 let hz = Self::midi_hz(n);
-                self.ym.play_bell(PATCH_BRONZE_BELL, hz, 0.16, 0.20, 0);
+                self.ym.play_bell(PATCH_BRONZE_BELL, hz, 0.42, 0.38, 0);
             }
             Sfx::ItemGet => {
                 let notes = [74, 78, 81];
@@ -433,9 +431,9 @@ impl ChiptuneEngine {
                 self.ym.play_sfx(PATCH_SOFT_WOOD, 680.0, 960.0, 16.0, 0.032, 0.11, 0, 0.10, 42.0, 0.20);
             }
             Sfx::Bank => {
-                // Chunky Genesis FM impact knock for wall/floor/ceiling ricochets (zero shrill ping!)
-                self.ym.play_sfx(PATCH_WOOD_SMASH, 178.0, 50.0, 22.0, 0.075, 0.42, 0, 0.16, 38.0, 0.20);
-                self.ym.play_sfx(PATCH_FM_BRASS, 215.0, 108.0, 20.0, 0.048, 0.24, 0, 0.0, 40.0, 0.20);
+                // Tight, chunky Genesis FM impact thud for ground/wall/ceiling bounces (dry, low resonance!)
+                self.ym.play_sfx(PATCH_WOOD_SMASH, 168.0, 48.0, 26.0, 0.055, 0.42, 0, 0.14, 46.0, 0.18);
+                self.ym.play_sfx(PATCH_FM_BRASS, 195.0, 92.0, 24.0, 0.030, 0.18, 0, 0.0, 48.0, 0.16);
             }
             Sfx::Prism => {
                 // Warm mid-register glass reflection chime (full octave lower, zero shrill overtone!)
