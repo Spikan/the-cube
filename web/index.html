@@ -306,9 +306,11 @@
           float mx = max(c.r, max(c.g, c.b));
           float mn = min(c.r, min(c.g, c.b));
           float sat = mx - mn;
-          // Extract saturated glowing cyan ice & warm embers/torches without blooming white HUD text or dark stone.
-          float glow = smoothstep(0.42, 0.92, mx) * smoothstep(0.18, 0.55, sat);
-          return c * glow;
+          // Catch glowing cyan ice, stained glass, torches, fireballs, coins & furnace vents
+          // while keeping dark stone & crisp white HUD text un-bloomed.
+          float bright = smoothstep(0.34, 0.88, mx);
+          float colored = smoothstep(0.14, 0.44, sat);
+          return c * (bright * colored);
         }
 
         void main() {
@@ -317,17 +319,18 @@
             outCol = vec4(texture(uTex, uv).rgb, 1.0);
             return;
           }
-          // Subtle furnace heat-haze shimmer in lower-mid arena (masked cleanly away from top/bottom HUD).
-          float hudMask = smoothstep(0.12, 0.22, uv.y) * smoothstep(0.96, 0.84, uv.y);
+          // Organic rising furnace heat-haze shimmer in fiery zones (masked away from HUD).
+          float hudMask = smoothstep(0.11, 0.22, uv.y) * smoothstep(0.96, 0.84, uv.y);
           if (uHeat > 0.01) {
-            float wave = sin(uv.y * 46.0 - uTime * 5.2 + uv.x * 11.0) * 0.0011 * uHeat * hudMask;
-            uv.x = clamp(uv.x + wave, 0.0, 1.0);
+            float w1 = sin(uv.y * 42.0 - uTime * 5.6 + uv.x * 9.0);
+            float w2 = cos(uv.y * 78.0 - uTime * 8.4 - uv.x * 15.0) * 0.45;
+            uv.x = clamp(uv.x + (w1 + w2) * 0.0026 * uHeat * hudMask, 0.0, 1.0);
           }
 
-          // Hit-impact radial chromatic aberration on boss slams, Bell staggers & heavy hits.
+          // Punchy hit-impact radial chromatic aberration on boss slams, Bell staggers & heavy hits.
           vec3 base;
           if (uChroma > 0.02) {
-            vec2 dir = (uv - 0.5) * (0.0065 * uChroma);
+            vec2 dir = (uv - 0.5) * (0.0135 * uChroma);
             base.r = texture(uTex, clamp(uv + dir, 0.0, 1.0)).r;
             base.g = texture(uTex, uv).g;
             base.b = texture(uTex, clamp(uv - dir, 0.0, 1.0)).b;
@@ -335,26 +338,36 @@
             base = texture(uTex, uv).rgb;
           }
 
-          // Dual-radius 12-tap selective emissive GPU bloom (silky smooth at native DPR over crisp pixel art!).
+          // 3-ring 24-tap wide atmospheric GPU bloom (3px tight core + 9px halo + 19px ambient spill!).
           vec2 px = 1.0 / uTexSize;
-          vec3 bloom = vec3(0.0);
-          const vec2 K[12] = vec2[12](
+          vec3 bTight = vec3(0.0);
+          vec3 bMid   = vec3(0.0);
+          vec3 bWide  = vec3(0.0);
+          const vec2 D8[8] = vec2[8](
             vec2( 1.0,  0.0), vec2(-1.0,  0.0), vec2( 0.0,  1.0), vec2( 0.0, -1.0),
-            vec2( 0.7,  0.7), vec2(-0.7,  0.7), vec2( 0.7, -0.7), vec2(-0.7, -0.7),
-            vec2( 2.2,  0.8), vec2(-2.2, -0.8), vec2(-0.8,  2.2), vec2( 0.8, -2.2)
+            vec2( 0.707,  0.707), vec2(-0.707,  0.707), vec2( 0.707, -0.707), vec2(-0.707, -0.707)
           );
           for (int i = 0; i < 8; i++) {
-            bloom += emissive(texture(uTex, clamp(uv + K[i] * px * 2.2, 0.0, 1.0)).rgb) * 0.10;
+            vec2 d = D8[i];
+            vec2 dRot = vec2(d.x * 0.9239 - d.y * 0.3827, d.x * 0.3827 + d.y * 0.9239);
+            bTight += emissive(texture(uTex, clamp(uv + d    * px *  3.0, 0.0, 1.0)).rgb);
+            bMid   += emissive(texture(uTex, clamp(uv + dRot * px *  9.0, 0.0, 1.0)).rgb);
+            bWide  += emissive(texture(uTex, clamp(uv + d    * px * 19.0, 0.0, 1.0)).rgb);
           }
-          for (int i = 8; i < 12; i++) {
-            bloom += emissive(texture(uTex, clamp(uv + K[i] * px * 2.6, 0.0, 1.0)).rgb) * 0.09;
-          }
+          vec3 bloom = (bTight * 0.065 + bMid * 0.055 + bWide * 0.048) * (1.0 + uHeat * 0.25);
 
-          vec3 col = base + bloom * (0.68 + uHeat * 0.22);
-          // Subtle icy focus tint at screen edges during Bullet-Time Aim.
+          // Rich twilight filmic contrast & subtle saturation lift so cold cyan & warm amber pop.
+          vec3 col = pow(max(base, vec3(0.0)), vec3(1.06));
+          float lum = dot(col, vec3(0.299, 0.587, 0.114));
+          col = mix(vec3(lum), col, 1.12);
+          // Screen-style soft bloom blend (luminous halos without blowing out highlights to flat white).
+          col = 1.0 - (1.0 - clamp(col, 0.0, 1.0)) * (1.0 - clamp(bloom, 0.0, 0.85));
+
+          // Atmospheric edge vignette + Bullet-Time icy focus lens.
+          float rEdge = smoothstep(0.32, 0.92, length(vUv - 0.5));
+          col *= mix(1.0, 0.84, rEdge);
           if (uAimDim > 0.01) {
-            float edge = smoothstep(0.28, 0.85, length(vUv - 0.5));
-            col = mix(col, col * vec3(0.84, 0.96, 1.12), edge * 0.45 * uAimDim);
+            col = mix(col, col * vec3(0.76, 0.98, 1.22) + vec3(0.0, 0.03, 0.07), rEdge * 0.65 * uAimDim);
           }
           outCol = vec4(clamp(col, 0.0, 1.0), 1.0);
         }`;
