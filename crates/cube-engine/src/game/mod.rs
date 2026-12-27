@@ -631,11 +631,25 @@ impl CubeGame {
     }
 
     pub(super) fn advance_chain(&mut self) -> u8 {
-        self.world.player.bell_pitch_step = self.world.player.bell_pitch_step.saturating_add(1).min(99);
-        if self.world.player.bell_pitch_step > self.world.progress.max_chain {
-            self.world.progress.max_chain = self.world.player.bell_pitch_step;
+        let prev = self.world.player.bell_pitch_step;
+        self.world.player.bell_pitch_step = prev.saturating_add(1).min(99);
+        let next = self.world.player.bell_pitch_step;
+        if next > self.world.progress.max_chain {
+            self.world.progress.max_chain = next;
         }
-        self.world.player.bell_pitch_step
+        // Trigger ascending Genesis FM rank-up stinger on Style tier thresholds!
+        let tier = match next {
+            4 if prev < 4 => Some(1),  // B
+            7 if prev < 7 => Some(2),  // A
+            10 if prev < 10 => Some(3), // S
+            15 if prev < 15 => Some(4), // SS
+            20 if prev < 20 => Some(5), // SSS
+            _ => None,
+        };
+        if let Some(t) = tier {
+            self.audio.trigger_style_rank_up(t);
+        }
+        next
     }
 
     pub(super) fn reset_chain(&mut self) {

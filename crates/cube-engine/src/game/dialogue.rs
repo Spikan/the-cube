@@ -424,7 +424,7 @@ impl CubeGame {
                     115,
                 );
                 self.spawn_burst(sx, sy - 18.0, 0x9DEFFF, 16);
-                self.audio.trigger(Sfx::ItemGet);
+                self.audio.trigger_font_rest();
                 return;
             }
         }

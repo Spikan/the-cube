@@ -619,6 +619,10 @@ pub extern "C" fn sprite_upload_commit(slot: u8, w: u32, h: u32, cols: u32, rows
         9 => SpriteKey::KilnWardenLeap,
         10 => SpriteKey::KilnWardenStagger,
         11 => SpriteKey::KilnWardenSwing,
+        12 => SpriteKey::TarnishedBell,
+        13 => SpriteKey::CryoFont,
+        14 => SpriteKey::RuneTablet,
+        15 => SpriteKey::RimeBarrier,
         _ => return 0,
     };
     STATE.with(|s| {

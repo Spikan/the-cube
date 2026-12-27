@@ -596,8 +596,7 @@ impl CubeGame {
                                 grazed: false,
                             });
                         }
-                        self.audio.trigger(Sfx::Dash);
-                        self.audio.trigger_vent_puff(0.8);
+                        self.audio.trigger_boss_cleave();
                         self.world.fx.shake = self.world.fx.shake.max(6);
                     } else if cyc == jump_at && e.y >= floor_y {
                         e.vy = -6.0;
@@ -675,8 +674,10 @@ impl CubeGame {
         self.world.projectiles.extend(shots);
 
         if let Some((sx, sy)) = slam_fx {
-            self.world.fx.shake = self.world.fx.shake.max(4);
+            let is_boss = self.world.enemies.iter().any(|e| e.alive && e.kind == EnemyKind::KilnWarden);
+            self.world.fx.shake = self.world.fx.shake.max(if is_boss { 8 } else { 5 });
             self.world.fx.shockwaves.push((sx, sy - 3.0, 12, 0xFF8838));
+            self.audio.trigger_heavy_slam(is_boss);
         }
 
         if let Some((ei, ex, ey, dmg, bounced_dir, refreshes_air, is_stomp)) = hit_event {
@@ -685,6 +686,9 @@ impl CubeGame {
                 // Every clean hit turns enemies into Ori-style momentum extenders!
                 self.world.player.air_launches_left = self.max_air_launches();
                 self.world.player.slide_cd = 0;
+            }
+            if dmg == 0 {
+                self.audio.trigger_shield_clang();
             }
             if is_stomp {
                 // Stomping from above keeps your horizontal momentum, bounces you up cleanly,

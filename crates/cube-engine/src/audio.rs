@@ -457,6 +457,73 @@ impl ChiptuneEngine {
         self.ym.play_sfx(PATCH_SOFT_WOOD, 340.0, 440.0, 18.0, 0.018, 0.085, 0, 0.0, 48.0, 0.16);
     }
 
+    /// Velvety downward frost-inhale / time-slow hum when entering 360° Bullet-Time Aim-Freeze.
+    pub fn trigger_aim_enter(&mut self) {
+        self.ym.play_sfx(PATCH_SOFT_WOOD, 320.0, 155.0, 14.0, 0.09, 0.14, 0, 0.04, 30.0, 0.18);
+    }
+
+    /// Heavy metallic halberd blade-whoosh + deep cathedral sub-boom for Belfry Keeper cleaves.
+    pub fn trigger_boss_cleave(&mut self) {
+        self.ym.play_sfx(PATCH_FM_BRASS, 260.0, 74.0, 16.0, 0.16, 0.38, 0, 0.24, 24.0, 0.26);
+        self.ym.play_sfx(PATCH_WOOD_SMASH, 130.0, 42.0, 18.0, 0.14, 0.42, 0, 0.20, 26.0, 0.20);
+    }
+
+    /// Crushing low sub-thud for Kiln Brute ground-pounds and Belfry Keeper leap-slams.
+    pub fn trigger_heavy_slam(&mut self, is_boss: bool) {
+        let vol = if is_boss { 0.48 } else { 0.38 };
+        self.ym.play_sfx(PATCH_WOOD_SMASH, 118.0, 34.0, 20.0, 0.16, vol, 0, 0.28, 22.0, 0.20);
+        if is_boss {
+            self.ym.play_sfx(PATCH_FM_BRASS, 96.0, 46.0, 14.0, 0.18, 0.28, 0, 0.08, 20.0, 0.22);
+        }
+    }
+
+    /// Crisp metallic tower-shield CLANG when dashing into a Shield Acolyte's front guard.
+    pub fn trigger_shield_clang(&mut self) {
+        self.ym.play_sfx(PATCH_STEEL_PING, 460.0, 390.0, 14.0, 0.11, 0.30, 0, 0.12, 42.0, 0.26);
+        self.ym.play_sfx(PATCH_WOOD_SMASH, 220.0, 96.0, 22.0, 0.045, 0.24, 0, 0.06, 48.0, 0.18);
+    }
+
+    /// Punchy ascending Genesis FM chord stinger when climbing Style rank tiers (C->B->A->S->SS->SSS).
+    pub fn trigger_style_rank_up(&mut self, tier: u8) {
+        let base_midi: i32 = match tier {
+            1 => 57, // B
+            2 => 60, // A
+            3 => 62, // S
+            4 => 64, // SS
+            _ => 67, // SSS
+        };
+        for &(off, delay, vol) in &[(0, 0u16, 0.18f32), (7, 3, 0.20)] {
+            let hz = Self::midi_hz(base_midi + off);
+            self.seq_queue.push(SeqEvent {
+                patch: PATCH_SOFT_WOOD,
+                start_hz: hz,
+                end_hz: hz * 1.01,
+                sweep: 6.0,
+                gate_dur: 0.10,
+                vol,
+                pan: 0,
+                delay_frames: delay,
+            });
+        }
+    }
+
+    /// Shimmering 3-note crystalline icy sanctuary chord when resting at a Cryo Font.
+    pub fn trigger_font_rest(&mut self) {
+        for &(midi, delay, dur) in &[(60, 0u16, 0.14f32), (64, 4, 0.16), (67, 8, 0.28), (72, 12, 0.34)] {
+            let hz = Self::midi_hz(midi);
+            self.seq_queue.push(SeqEvent {
+                patch: PATCH_SOFT_WOOD,
+                start_hz: hz,
+                end_hz: hz,
+                sweep: 0.0,
+                gate_dur: dur,
+                vol: 0.22,
+                pan: if delay % 8 == 0 { -1 } else { 1 },
+                delay_frames: delay,
+            });
+        }
+    }
+
     pub fn reset_music(&mut self) {
         self.seq_queue.clear();
     }

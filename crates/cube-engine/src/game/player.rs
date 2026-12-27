@@ -373,6 +373,7 @@ impl CubeGame {
                 // Frame-1 instant Bullet-Time Aim freeze (0ms panic-save)!
                 self.world.player.aiming = true;
                 self.world.player.aim_ticks = 0;
+                self.audio.trigger_aim_enter();
                 self.world.player.slide_timer = 0;
                 self.world.player.parry_timer = 0;
                 self.world.player.is_heavy_launch = false;

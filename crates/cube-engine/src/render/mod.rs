@@ -426,7 +426,15 @@ impl CubeGame {
 
         let dev = self.world.input.input_device;
         if let Some((shx, shy)) = room.shrine {
-            draw_cryo_font(fb, shx as i32 + ox, shy as i32 + oy, self.world.tick);
+            let (fx, fy) = (shx as i32 + ox, shy as i32 + oy);
+            if self.sprites.has(SpriteKey::CryoFont) {
+                radial_glow(fb, fx, fy - 22, 46, 0x62D8FF, 54);
+                fill_ellipse_alpha(fb, fx, fy - 1, 16, 3, 0x05030B, 140);
+                let cf_frame = (self.world.tick as usize / 9) % self.sprites.frame_count(SpriteKey::CryoFont).max(1);
+                self.sprites.blit_frame_bottom_center(SpriteKey::CryoFont, fb, fx, fy, cf_frame, false, false);
+            } else {
+                draw_cryo_font(fb, fx, fy, self.world.tick);
+            }
             if (self.world.player.px - shx).abs() < 40.0
                 && (self.world.player.py - shy).abs() < 46.0
                 && self.world.dialogue.is_none()
@@ -502,7 +510,16 @@ impl CubeGame {
             let near = (self.world.player.px - tab.x).abs() < 30.0
                 && (self.world.player.py - tab.y).abs() < 40.0
                 && self.world.dialogue.is_none();
-            draw_rune_tablet(fb, tab.x as i32 + ox, tab.y as i32 + oy, near, self.world.tick);
+            let (tx, ty) = (tab.x as i32 + ox, tab.y as i32 + oy);
+            if self.sprites.has(SpriteKey::RuneTablet) {
+                fill_ellipse_alpha(fb, tx, ty - 1, 11, 2, 0x06030A, 120);
+                if near {
+                    radial_glow(fb, tx, ty - 18, 26, 0x9DEFFF, 52);
+                }
+                self.sprites.blit_bottom_center(SpriteKey::RuneTablet, fb, tx, ty, false, false);
+            } else {
+                draw_rune_tablet(fb, tx, ty, near, self.world.tick);
+            }
             if near {
                 let msg = format!("[{}] Read", dev.up());
                 draw_text_centered(fb, tab.x as i32 + ox, tab.y as i32 - 44 + oy, &msg, 0x9DEFFF, 1);
@@ -602,13 +619,51 @@ impl CubeGame {
 
         for b in &room.bumpers {
             let sway = bell_sway_px(b.sway_timer);
-            draw_tarnished_bell(fb, b.x as i32 + ox + sway, b.y as i32 + oy, b.r as i32, b.hit_flash, self.world.tick);
+            let (bcx, bcy, br) = (b.x as i32 + ox + sway, b.y as i32 + oy, b.r as i32);
+            if self.sprites.has(SpriteKey::TarnishedBell) {
+                let idle_sway = (self.world.tick as f32 * 0.035 + bcx as f32 * 0.07).sin() * 0.09;
+                let ring_sway = if b.hit_flash > 0 {
+                    (b.hit_flash as f32 * 1.15).sin() * (b.hit_flash as f32 * 0.035)
+                } else {
+                    0.0
+                };
+                let ang = idle_sway + ring_sway;
+                // Hanging iron chain above the bell
+                for ly in (bcy - 34..bcy - br).step_by(5) {
+                    fill_rect(fb, bcx - 1, ly, 2, 4, 0x4A465C);
+                }
+                let glow_c = if b.hit_flash > 0 { 0xFFF2A6 } else { 0x7CF3FF };
+                radial_glow(fb, bcx, bcy, br + 14, glow_c, if b.hit_flash > 0 { 115 } else { 44 });
+                self.sprites.blit_bottom_center_transformed(
+                    SpriteKey::TarnishedBell,
+                    fb,
+                    bcx,
+                    bcy + 14,
+                    false,
+                    b.hit_flash > 8,
+                    ang,
+                    1.0,
+                    1.0,
+                );
+                if b.hit_flash > 0 {
+                    draw_ring(fb, bcx, bcy + 2, br + 5 + (12 - b.hit_flash as i32) / 3, 1, 0xFFF2A6, (b.hit_flash as u32 * 16).min(210));
+                }
+            } else {
+                draw_tarnished_bell(fb, bcx, bcy, br, b.hit_flash, self.world.tick);
+            }
         }
         for bar in &room.barriers {
             if !bar.broken {
                 let bx = bar.x as i32 + ox;
                 let by = bar.y as i32 + oy;
-                draw_rime_barrier(fb, bx, by, bar.w as i32, bar.h as i32, bar.shake, self.world.tick);
+                if self.sprites.has(SpriteKey::RimeBarrier) {
+                    let sx = if bar.shake > 0 { ((self.world.tick as i32 * 5) % 5) - 2 } else { 0 };
+                    let pulse = (self.world.tick / 16) % 2 == 0;
+                    radial_glow(fb, bx + sx, by - bar.h as i32 / 2, bar.h as i32 / 2 + 12, 0x5CEBFF, if pulse { 44 } else { 28 });
+                    self.sprites.blit_bottom_center(SpriteKey::RimeBarrier, fb, bx + sx, by, false, bar.shake > 3);
+                } else {
+                    draw_rime_barrier(fb, bx, by, bar.w as i32, bar.h as i32, bar.shake, self.world.tick);
+                }
                 let dist_x = (self.world.player.px - bar.x).abs();
                 let in_y = self.world.player.py > bar.y - bar.h - 24.0
                     && self.world.player.py < bar.y + 24.0;
