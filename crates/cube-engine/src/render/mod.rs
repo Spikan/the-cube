@@ -65,58 +65,56 @@ impl CubeGame {
     }
 
     /// Unified Tarnished Bell renderer used in both normal gameplay and the Aim-Freeze overlay.
-    /// Keeps idle pixels razor-sharp (gentle 1px pendulum sway, zero tiny rotation shear) and
-    /// adds punchy damped recoil + impact squash when struck!
+    /// Uses a single physically damped bronze pendulum pivoted from the chain loop (smooth, weighty, zero jitter).
     fn draw_bell_entity(&self, fb: &mut [u32], b: &crate::types::Bumper, ox: i32, oy: i32) {
-        let sway = bell_sway_px(b.sway_timer);
         let (base_x, bcy, br) = (b.x as i32 + ox, b.y as i32 + oy, b.r as i32);
         if self.sprites.has(SpriteKey::TarnishedBell) {
-            let idle_px = ((self.world.tick as f32 * 0.032 + b.x * 0.06).sin() * 1.1).round() as i32;
-            let bcx = base_x + sway + idle_px;
-            let chain_top = bcy - 34;
-            let chain_bot = bcy - 13;
+            // Single unified pendulum: gentle 1px breeze idle, quadratically damped heavy swing on hit!
+            let (dx, ang) = if b.sway_timer > 0 {
+                let norm = (b.sway_timer as f32 / 24.0).clamp(0.0, 1.0);
+                let damp = norm * norm;
+                let phase = (24.0 - b.sway_timer as f32) * 0.44;
+                let pend = phase.sin() * damp;
+                ((pend * 4.5).round() as i32, -pend * 0.22)
+            } else {
+                let breeze = ((self.world.tick as f32 * 0.032 + b.x * 0.06).sin() * 1.0).round() as i32;
+                (breeze, 0.0)
+            };
+            let bcx = base_x + dx;
+            let chain_top = bcy - 36;
+            let chain_bot = bcy - 16;
             let chain_h = (chain_bot - chain_top).max(1);
             for ly in (chain_top..chain_bot).step_by(5) {
                 let t = (ly - chain_top) as f32 / chain_h as f32;
-                let lx = base_x + ((sway + idle_px) as f32 * t).round() as i32;
+                let lx = base_x + (dx as f32 * t).round() as i32;
                 fill_rect(fb, lx - 1, ly, 2, 4, 0x4A465C);
             }
             let glow_c = if b.hit_flash > 0 { 0xFFF2A6 } else { 0x7CF3FF };
-            radial_glow(fb, bcx, bcy, br + 14, glow_c, if b.hit_flash > 0 { 115 } else { 44 });
-            let (ang, sx, sy) = if b.sway_timer > 0 || b.hit_flash > 0 {
-                let swing = if b.sway_timer > 0 {
-                    (b.sway_timer as f32 * 0.55).sin() * (b.sway_timer as f32 * 0.015).min(0.28)
-                } else {
-                    0.0
-                };
-                let (kx, ky) = if b.hit_flash > 7 { (1.12, 0.90) } else { (1.0, 1.0) };
-                (swing, kx, ky)
-            } else {
-                (0.0, 1.0, 1.0)
-            };
+            radial_glow(fb, bcx, bcy, br + 15, glow_c, if b.hit_flash > 0 { 115 } else { 44 });
             self.sprites.blit_bottom_center_transformed(
                 SpriteKey::TarnishedBell,
                 fb,
                 bcx,
-                bcy + 14,
+                bcy + 17,
                 false,
                 b.hit_flash > 8,
                 ang,
-                sx,
-                sy,
+                1.0,
+                1.0,
             );
             if b.hit_flash > 0 {
                 draw_ring(
                     fb,
                     bcx,
                     bcy + 2,
-                    br + 5 + (12 - b.hit_flash as i32) / 3,
+                    br + 6 + (12 - b.hit_flash as i32) / 3,
                     1,
                     0xFFF2A6,
                     (b.hit_flash as u32 * 16).min(210),
                 );
             }
         } else {
+            let sway = bell_sway_px(b.sway_timer);
             draw_tarnished_bell(fb, base_x + sway, bcy, br, b.hit_flash, self.world.tick);
         }
     }
@@ -485,10 +483,24 @@ impl CubeGame {
         if let Some((shx, shy)) = room.shrine {
             let (fx, fy) = (shx as i32 + ox, shy as i32 + oy);
             if self.sprites.has(SpriteKey::CryoFont) {
-                radial_glow(fb, fx, fy - 22, 46, 0x62D8FF, 54);
+                let t = self.world.tick as f32;
+                let glow_r = 44 + ((t * 0.05).sin() * 3.0) as i32;
+                radial_glow(fb, fx, fy - 24, glow_r, 0x62D8FF, 54);
                 fill_ellipse_alpha(fb, fx, fy - 1, 16, 3, 0x05030B, 140);
-                let cf_frame = (self.world.tick as usize / 12) % self.sprites.frame_count(SpriteKey::CryoFont).max(1);
-                self.sprites.blit_frame_bottom_center(SpriteKey::CryoFont, fb, fx, fy, cf_frame, false, false);
+                // Rock-steady Frame 0 carved stone basin + silky 60fps rising frost mist & icy sparkles!
+                self.sprites.blit_frame_bottom_center(SpriteKey::CryoFont, fb, fx, fy, 0, false, false);
+                for m in 0..6i32 {
+                    let phase = (t * 0.32 + m as f32 * 4.5) % 24.0;
+                    let lift = phase as i32;
+                    let sway = ((t * 0.045 + m as f32 * 1.35).sin() * (2.5 + phase * 0.14)).round() as i32;
+                    let a = ((1.0 - phase / 24.0) * 155.0).max(16.0) as u32;
+                    let mx = fx - 7 + (m % 3) * 7 + sway;
+                    let my = fy - 28 - lift;
+                    fill_ellipse_alpha(fb, mx, my, 3, 2, 0xC8F8FF, a);
+                    if m % 2 == 0 && lift < 18 {
+                        put_px(fb, mx + 1, my - 1, 0xFFFFFF);
+                    }
+                }
             } else {
                 draw_cryo_font(fb, fx, fy, self.world.tick);
             }
