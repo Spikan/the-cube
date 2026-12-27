@@ -190,6 +190,30 @@ pub extern "C" fn shader_aim_dim() -> f32 {
 }
 
 #[no_mangle]
+pub extern "C" fn is_gpu_fx_enabled() -> u32 {
+    STATE.with(|s| {
+        s.borrow()
+            .as_ref()
+            .map(|st| if st.game.gpu_fx_enabled() { 1 } else { 0 })
+            .unwrap_or(1)
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn set_gpu_fx_enabled(enabled: u8) {
+    STATE.with(|s| {
+        if let Some(ref mut st) = *s.borrow_mut() {
+            if enabled != 0 {
+                st.game.meta.named_flags.remove("opt:no_gpu_fx");
+            } else {
+                st.game.meta.named_flags.insert("opt:no_gpu_fx".to_string());
+            }
+            st.game.meta_dirty = true;
+        }
+    });
+}
+
+#[no_mangle]
 pub extern "C" fn step(
     buttons_mask: u16,
     slide_held: u8,

@@ -468,6 +468,7 @@ impl CubeGame {
         let scan_on = self.scanlines_enabled();
         let fps_on = self.show_fps_enabled();
         let hold_spikes = self.hold_spikes_enabled();
+        let gpu_fx_on = self.gpu_fx_enabled();
 
         let labels = [
             "Music Volume",
@@ -477,15 +478,16 @@ impl CubeGame {
             "CRT Scanlines",
             "Show FPS",
             "Spikes Input",
+            "GPU Shaders",
             "Back",
         ];
         for (i, &lbl) in labels.iter().enumerate() {
             let sel = i as u8 == self.world.menu.settings_cursor;
-            let y = 68 + i as i32 * 18;
+            let y = 66 + i as i32 * 16;
             if sel {
-                crate::gfx::draw_bevel_panel(fb, 116, y - 4, 248, 15, 0x172A46, 0x07040C, 0x7CF3FF, 0x2A4F7A);
+                crate::gfx::draw_bevel_panel(fb, 116, y - 4, 248, 14, 0x172A46, 0x07040C, 0x7CF3FF, 0x2A4F7A);
             }
-            if i == 7 {
+            if i == 8 {
                 draw_text_centered(fb, 240, y, lbl, if sel { 0xFFFFFF } else { 0xB8C6DB }, 1);
                 continue;
             }
@@ -522,7 +524,8 @@ impl CubeGame {
                     2 => shake_on,
                     3 => timer_on,
                     4 => scan_on,
-                    _ => fps_on,
+                    5 => fps_on,
+                    _ => gpu_fx_on,
                 };
                 let (bg, border, txt, tcol) = if on {
                     (0x164454, 0x7CF3FF, "ON", 0xE6FCFF)

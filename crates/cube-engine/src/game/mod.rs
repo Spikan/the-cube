@@ -101,6 +101,11 @@ impl CubeGame {
         self.meta.named_flags.contains("opt:hold_spikes")
     }
 
+    /// GPU post-processing shaders (bloom, heat shimmer, chroma) default to ON.
+    pub fn gpu_fx_enabled(&self) -> bool {
+        !self.meta.named_flags.contains("opt:no_gpu_fx")
+    }
+
     pub(super) fn toggle_named_opt(&mut self, key: &str) {
         if !self.meta.named_flags.remove(key) {
             self.meta.named_flags.insert(key.to_string());

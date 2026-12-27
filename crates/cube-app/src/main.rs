@@ -1,29 +1,34 @@
-//! Native desktop runner for THE CUBE (`480×270` 16:9 pixel canvas,
-//! 60 Hz fixed loop, hybrid MP3 BGM + WAV/YM2612 SFX audio, PS5 DualSense HID + gilrs gamepad,
-//! Dash/Aimed Launch, and 360° mouse/stick aim).
+//! Native desktop runner for THE CUBE (`480×270` 16:9 pixel canvas presented via `wgpu` + `winit`
+//! with 3-ring selective emissive bloom, twilight contrast, furnace heat shimmer, hit chroma,
+//! tear-free `AutoVsync`, 60 Hz fixed accumulator, hybrid MP3 BGM + WAV/YM2612 SFX, and PS5/Xbox gamepad).
 
 mod bindings;
 mod dualsense;
 mod gamepad;
+mod gpu;
 mod music;
 
-use std::collections::VecDeque;
+use std::collections::{HashSet, VecDeque};
+use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use bindings::{is_rebindable_key, key_label, KeyBindings, CONTROLS_FILE};
 use cube_engine::{btn, CubeGame, InputDevice, InputState, SpriteKey, SCREEN_H, SCREEN_W};
 use gamepad::GamepadManager;
+use gpu::GpuPresenter;
 use music::MusicPlayer;
-use minifb::{Key, KeyRepeat, MouseButton, MouseMode, Scale, ScaleMode, Window, WindowOptions};
+use winit::application::ApplicationHandler;
+use winit::dpi::LogicalSize;
+use winit::event::{ElementState, MouseButton, MouseScrollDelta, WindowEvent};
+use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
+use winit::keyboard::{KeyCode, PhysicalKey};
+use winit::window::{Fullscreen, Window, WindowAttributes, WindowId};
 
 const MAX_AUDIO_BUFFER_SAMPLES: usize = 16_384;
 const AUDIO_SAMPLE_RATE: u32 = 48_000;
 const SAVE_FILE: &str = "the_cube_save.txt";
 
-/// Interleaved stereo `i16` ring source fed by `cube-engine`'s WAV + YM2612 mixer into `rodio`
-/// so BGM and SFX share a single OS audio output stream.
-/// Drains even stereo sample pairs in chunks to avoid per-sample locking and L/R channel swaps.
 struct StereoQueueSource {
     buffer: Arc<Mutex<VecDeque<i16>>>,
     local: VecDeque<i16>,
@@ -71,15 +76,12 @@ impl rodio::Source for StereoQueueSource {
     fn current_frame_len(&self) -> Option<usize> {
         None
     }
-
     fn channels(&self) -> u16 {
         2
     }
-
     fn sample_rate(&self) -> u32 {
         self.sample_rate
     }
-
     fn total_duration(&self) -> Option<Duration> {
         None
     }
@@ -131,43 +133,41 @@ impl AudioOutput {
     }
 }
 
-fn read_keyboard(win: &Window, binds: &KeyBindings) -> (u16, bool, bool) {
+fn read_keyboard(keys: &HashSet<KeyCode>, binds: &KeyBindings) -> (u16, bool, bool) {
+    let down = |k: KeyCode| keys.contains(&k);
     let mut m = 0u16;
-    if win.is_key_down(Key::Left) || win.is_key_down(Key::A) {
+    if down(KeyCode::ArrowLeft) || down(KeyCode::KeyA) {
         m |= btn::LEFT;
     }
-    if win.is_key_down(Key::Right) || win.is_key_down(Key::D) {
+    if down(KeyCode::ArrowRight) || down(KeyCode::KeyD) {
         m |= btn::RIGHT;
     }
-    if win.is_key_down(Key::Up) || win.is_key_down(Key::W) {
+    if down(KeyCode::ArrowUp) || down(KeyCode::KeyW) {
         m |= btn::UP;
     }
-    if win.is_key_down(Key::Down) || win.is_key_down(Key::S) {
+    if down(KeyCode::ArrowDown) || down(KeyCode::KeyS) {
         m |= btn::DOWN;
     }
-    if win.is_key_down(binds.jump) || win.is_key_down(Key::Space) {
+    if down(binds.jump) || down(KeyCode::Space) {
         m |= btn::JUMP;
     }
-    if win.is_key_down(binds.dash) || win.is_key_down(Key::J) {
+    if down(binds.dash) || down(KeyCode::KeyJ) {
         m |= btn::SLIDE;
     }
-    if win.is_key_down(Key::Enter) {
+    if down(KeyCode::Enter) {
         m |= btn::PAUSE;
     }
-    if win.is_key_down(Key::Escape) {
+    if down(KeyCode::Escape) {
         m |= btn::ESCAPE;
     }
-    if win.is_key_down(Key::LeftShift) || win.is_key_down(Key::B) {
+    if down(KeyCode::ShiftLeft) || down(KeyCode::KeyB) {
         m |= btn::CANCEL;
     }
-    if win.is_key_down(binds.map) || win.is_key_down(Key::P) {
+    if down(binds.map) || down(KeyCode::KeyP) {
         m |= btn::MAP;
     }
-    let slide = win.is_key_down(Key::K);
-    let spikes = win.is_key_down(binds.spikes)
-        || win.is_key_down(Key::Q)
-        || win.is_key_down(Key::E)
-        || win.is_key_down(Key::L);
+    let slide = down(KeyCode::KeyK);
+    let spikes = down(binds.spikes) || down(KeyCode::KeyQ) || down(KeyCode::KeyE) || down(KeyCode::KeyL);
     (m, slide, spikes)
 }
 
@@ -176,7 +176,7 @@ fn load_png_rgba(path: &std::path::Path) -> Option<(usize, usize, Vec<u8>)> {
     let mut decoder = png::Decoder::new(file);
     decoder.set_transformations(png::Transformations::EXPAND | png::Transformations::STRIP_16);
     let mut reader = decoder.read_info().ok()?;
-    let mut buf = vec![0u8; reader.output_buffer_size()];
+    let mut buf = vec![0; reader.output_buffer_size()];
     let info = reader.next_frame(&mut buf).ok()?;
     let raw = &buf[..info.buffer_size()];
     let (w, h) = (info.width as usize, info.height as usize);
@@ -208,10 +208,9 @@ fn load_png_rgba(path: &std::path::Path) -> Option<(usize, usize, Vec<u8>)> {
     Some((w, h, rgba))
 }
 
-fn resolve_asset_root() -> std::path::PathBuf {
+fn resolve_asset_root() -> PathBuf {
     if let Ok(exe) = std::env::current_exe() {
         if let Some(dir) = exe.parent() {
-            // If running from target/{debug,release}, step up to workspace root when assets exist there
             if dir.join("sfx").exists() || dir.join("levels").exists() {
                 return dir.to_path_buf();
             }
@@ -223,13 +222,12 @@ fn resolve_asset_root() -> std::path::PathBuf {
             return dir.to_path_buf();
         }
     }
-    std::path::PathBuf::from(".")
+    PathBuf::from(".")
 }
 
 fn load_external_assets(game: &mut CubeGame, root: &std::path::Path) -> (usize, usize, usize, usize) {
     let act = cube_engine::ACT_1;
 
-    // 1. LDtk level overrides
     let mut rooms_loaded = 0usize;
     if let Ok(json) = std::fs::read_to_string(root.join(act.ldtk_path)) {
         if let Ok(n) = game.load_ldtk_json(&json) {
@@ -237,7 +235,6 @@ fn load_external_assets(game: &mut CubeGame, root: &std::path::Path) -> (usize, 
         }
     }
 
-    // 2. PNG sprite overrides (`assets/sprites/*.png`)
     let sprite_files: &[(&str, SpriteKey)] = &[
         ("assets/sprites/cube.png", SpriteKey::Cube),
         ("assets/sprites/ashton.png", SpriteKey::Ashton),
@@ -258,7 +255,6 @@ fn load_external_assets(game: &mut CubeGame, root: &std::path::Path) -> (usize, 
         }
     }
 
-    // 3. WAV SFX overrides (`sfx/*.wav` — single source of truth from `Sfx::filename()`)
     let mut wavs_loaded = 0usize;
     for id in 0..cube_engine::audio::SFX_COUNT as u8 {
         if let Some(kind) = cube_engine::Sfx::from_id(id) {
@@ -272,7 +268,6 @@ fn load_external_assets(game: &mut CubeGame, root: &std::path::Path) -> (usize, 
         }
     }
 
-    // 4. Dialogue JSON overrides
     let mut dialogue_loaded = 0usize;
     if let Ok(json) = std::fs::read_to_string(root.join(act.dialogue_path)) {
         if let Ok(n) = game.load_dialogue_json(&json) {
@@ -283,17 +278,17 @@ fn load_external_assets(game: &mut CubeGame, root: &std::path::Path) -> (usize, 
     (rooms_loaded, sprites_loaded, wavs_loaded, dialogue_loaded)
 }
 
-fn user_data_dir(fallback: &std::path::Path) -> std::path::PathBuf {
+fn user_data_dir(fallback: &std::path::Path) -> PathBuf {
     #[cfg(target_os = "windows")]
-    let base = std::env::var_os("APPDATA").map(|p| std::path::PathBuf::from(p).join("TheCube"));
+    let base = std::env::var_os("APPDATA").map(|p| PathBuf::from(p).join("TheCube"));
     #[cfg(target_os = "macos")]
     let base = std::env::var_os("HOME")
-        .map(|p| std::path::PathBuf::from(p).join("Library/Application Support/TheCube"));
+        .map(|p| PathBuf::from(p).join("Library/Application Support/TheCube"));
     #[cfg(all(not(target_os = "windows"), not(target_os = "macos")))]
     let base = std::env::var_os("XDG_DATA_HOME")
-        .map(|p| std::path::PathBuf::from(p).join("the-cube"))
+        .map(|p| PathBuf::from(p).join("the-cube"))
         .or_else(|| {
-            std::env::var_os("HOME").map(|p| std::path::PathBuf::from(p).join(".local/share/the-cube"))
+            std::env::var_os("HOME").map(|p| PathBuf::from(p).join(".local/share/the-cube"))
         });
     if let Some(dir) = base {
         if std::fs::create_dir_all(&dir).is_ok() {
@@ -303,24 +298,348 @@ fn user_data_dir(fallback: &std::path::Path) -> std::path::PathBuf {
     fallback.to_path_buf()
 }
 
-fn create_window(fullscreen: bool) -> Window {
-    let mut win = Window::new(
-        "THE CUBE — The Ashen Belfry",
-        SCREEN_W,
-        SCREEN_H,
-        WindowOptions {
-            scale: if fullscreen { Scale::FitScreen } else { Scale::X2 },
-            scale_mode: ScaleMode::AspectRatioStretch,
-            borderless: fullscreen,
-            resize: !fullscreen,
-            topmost: fullscreen,
-            ..WindowOptions::default()
-        },
-    )
-    .expect("Failed to open window");
-    win.set_target_fps(0);
-    win.set_cursor_visibility(false);
-    win
+fn write_file_atomic(path: &std::path::Path, data: &str) {
+    let tmp = path.with_extension("tmp");
+    if std::fs::write(&tmp, data).is_ok() {
+        if std::fs::rename(&tmp, path).is_err() {
+            let _ = std::fs::write(path, data);
+            let _ = std::fs::remove_file(&tmp);
+        }
+    }
+}
+
+struct CubeApp {
+    seed: u64,
+    save_path: PathBuf,
+    controls_path: PathBuf,
+    binds: KeyBindings,
+    music: MusicPlayer,
+    audio: AudioOutput,
+    game: CubeGame,
+    pads: GamepadManager,
+    window: Option<Arc<Window>>,
+    gpu: Option<GpuPresenter>,
+    fullscreen: bool,
+    focused: bool,
+    muted: bool,
+    keys_down: HashSet<KeyCode>,
+    mouse_pos: Option<(f32, f32)>,
+    mouse_left: bool,
+    mouse_right: bool,
+    mouse_middle: bool,
+    mouse_aim_active: bool,
+    start_instant: Instant,
+    last_tick: Instant,
+    acc: Duration,
+    fps_timer: Instant,
+    fps_frames: u16,
+}
+
+impl CubeApp {
+    fn step_and_render(&mut self, event_loop: &ActiveEventLoop) {
+        let now = Instant::now();
+        let dt = now.saturating_duration_since(self.last_tick).min(Duration::from_millis(50));
+        self.last_tick = now;
+        self.acc += dt;
+
+        let frame_dur = Duration::from_secs_f64(1.0 / 60.0);
+        let mut stepped = false;
+        while self.acc >= frame_dur {
+            self.acc -= frame_dur;
+            stepped = true;
+            self.step_sim_tick();
+            if self.game.should_quit {
+                self.game.flush_save();
+                if self.game.take_meta_dirty() {
+                    write_file_atomic(&self.save_path, &self.game.export_meta());
+                }
+                event_loop.exit();
+                return;
+            }
+        }
+
+        if stepped {
+            self.fps_frames = self.fps_frames.saturating_add(1);
+            if self.fps_timer.elapsed() >= Duration::from_secs(1) {
+                self.game.fps_display = self.fps_frames;
+                self.fps_frames = 0;
+                self.fps_timer = Instant::now();
+            }
+            self.game.render();
+        }
+
+        if let Some(ref mut gpu) = self.gpu {
+            gpu.present(
+                &self.game.fb,
+                self.start_instant.elapsed().as_secs_f32(),
+                self.game.shader_heat(),
+                self.game.shader_chroma(),
+                self.game.shader_aim_dim(),
+                self.game.gpu_fx_enabled(),
+            );
+        }
+    }
+
+    fn step_sim_tick(&mut self) {
+        if self.game.world.menu.pending_reset_controls {
+            self.game.world.menu.pending_reset_controls = false;
+            self.binds = KeyBindings::default();
+            self.binds.save(&self.controls_path);
+            self.game.world.menu.key_bind_labels = self.binds.labels();
+        }
+
+        let in_menu = self.game.world.mode != cube_engine::Mode::Playing;
+        let (kb_mask, kb_slide, kb_spikes) = if self.game.world.menu.rebind_action.is_some() {
+            (0, false, false)
+        } else {
+            read_keyboard(&self.keys_down, &self.binds)
+        };
+        let pad = if self.focused {
+            self.pads.poll()
+        } else {
+            gamepad::GamepadActions::default()
+        };
+        let (mut aim_x, mut aim_y) = (pad.aim_x, pad.aim_y);
+
+        let kb_dir_or_action = (kb_mask & (btn::LEFT | btn::RIGHT | btn::UP | btn::DOWN | btn::SLIDE)) != 0
+            || kb_slide
+            || kb_spikes;
+        if (aim_x * aim_x + aim_y * aim_y) >= 0.05 {
+            self.mouse_aim_active = false;
+        } else if kb_dir_or_action && !self.mouse_left && !self.mouse_right {
+            self.mouse_aim_active = false;
+        } else if self.mouse_aim_active || self.mouse_left || self.mouse_right {
+            if let Some((mx, my)) = self.mouse_pos {
+                let dx = mx - self.game.player_screen_x();
+                let dy = my - self.game.player_screen_y();
+                if dx * dx + dy * dy > 36.0 {
+                    aim_x = dx;
+                    aim_y = dy;
+                }
+            }
+        }
+        self.game.set_analog_aim(aim_x, aim_y);
+
+        if pad.active {
+            self.game.set_input_device(if pad.is_playstation {
+                InputDevice::PlayStation
+            } else {
+                InputDevice::Xbox
+            });
+        } else if kb_mask != 0 || kb_slide || kb_spikes || self.mouse_left || self.mouse_right {
+            self.game.set_input_device(InputDevice::KeyboardMouse);
+        }
+
+        let input = InputState {
+            buttons: kb_mask
+                | pad.buttons
+                | if self.mouse_middle { btn::CANCEL } else { 0 },
+        };
+        let play_mouse_slide = !in_menu && self.mouse_left;
+        let play_mouse_spikes = !in_menu && self.mouse_right;
+        let stereo = self.game.step_frame(
+            input,
+            kb_slide || play_mouse_slide || pad.slide_held,
+            kb_spikes || play_mouse_spikes || pad.spikes_held,
+        );
+        if !self.muted {
+            self.audio.push_stereo(&stereo);
+        }
+        self.music.update(
+            self.game.current_music_track(),
+            self.game.world.mode == cube_engine::Mode::Intro,
+            self.game.audio.music_enabled && !self.muted,
+            self.game.music_volume(),
+        );
+
+        if self.game.take_meta_dirty() {
+            write_file_atomic(&self.save_path, &self.game.export_meta());
+        }
+    }
+}
+
+impl ApplicationHandler for CubeApp {
+    fn resumed(&mut self, event_loop: &ActiveEventLoop) {
+        if self.window.is_some() {
+            return;
+        }
+        let attrs = WindowAttributes::default()
+            .with_title("THE CUBE — The Ashen Belfry")
+            .with_inner_size(LogicalSize::new((SCREEN_W * 2) as f64, (SCREEN_H * 2) as f64));
+        let window = Arc::new(
+            event_loop
+                .create_window(attrs)
+                .expect("Failed to open winit window"),
+        );
+        window.set_cursor_visible(false);
+        let gpu = GpuPresenter::new(Arc::clone(&window), SCREEN_W as u32, SCREEN_H as u32);
+        self.game.render();
+        self.window = Some(window);
+        self.gpu = Some(gpu);
+        self.last_tick = Instant::now();
+    }
+
+    fn window_event(&mut self, event_loop: &ActiveEventLoop, _id: WindowId, event: WindowEvent) {
+        match event {
+            WindowEvent::CloseRequested => {
+                self.game.flush_save();
+                if self.game.take_meta_dirty() {
+                    write_file_atomic(&self.save_path, &self.game.export_meta());
+                }
+                event_loop.exit();
+            }
+            WindowEvent::Resized(new_size) => {
+                if let Some(ref mut gpu) = self.gpu {
+                    gpu.resize(new_size);
+                }
+            }
+            WindowEvent::Focused(f) => {
+                self.focused = f;
+                if !f {
+                    self.keys_down.clear();
+                    self.mouse_left = false;
+                    self.mouse_right = false;
+                    self.mouse_middle = false;
+                }
+            }
+            WindowEvent::KeyboardInput { event, .. } => {
+                let PhysicalKey::Code(code) = event.physical_key else {
+                    return;
+                };
+                if event.state == ElementState::Pressed {
+                    let is_repeat = event.repeat;
+                    self.keys_down.insert(code);
+                    if !is_repeat {
+                        if let Some(action) = self.game.world.menu.rebind_action {
+                            if code == KeyCode::Escape {
+                                self.game.cancel_rebind();
+                            } else if is_rebindable_key(code) {
+                                self.binds.set_action(action, code);
+                                self.binds.save(&self.controls_path);
+                                self.game.finish_rebind(action, key_label(code).to_string());
+                            }
+                            return;
+                        }
+                        let alt_down = self.keys_down.contains(&KeyCode::AltLeft)
+                            || self.keys_down.contains(&KeyCode::AltRight);
+                        if code == KeyCode::F11 || (alt_down && code == KeyCode::Enter) {
+                            self.fullscreen = !self.fullscreen;
+                            if let Some(ref win) = self.window {
+                                win.set_fullscreen(if self.fullscreen {
+                                    Some(Fullscreen::Borderless(None))
+                                } else {
+                                    None
+                                });
+                            }
+                            return;
+                        }
+                        if code == KeyCode::KeyM {
+                            self.game.audio.music_enabled = !self.game.audio.music_enabled;
+                        } else if code == KeyCode::F6 {
+                            self.game.audio.stereo_warm = !self.game.audio.stereo_warm;
+                        } else if code == KeyCode::F9 {
+                            self.muted = !self.muted;
+                        }
+                        #[cfg(debug_assertions)]
+                        {
+                            if code == KeyCode::F7 {
+                                let shift = self.keys_down.contains(&KeyCode::ShiftLeft)
+                                    || self.keys_down.contains(&KeyCode::ShiftRight);
+                                self.game.debug_cycle_room(if shift { -1 } else { 1 });
+                            } else if code == KeyCode::F8 {
+                                self.game.debug_toggle_spikes();
+                            } else if code == KeyCode::F10 {
+                                self.game.debug_toggle_overlay();
+                            }
+                        }
+                        let ctrl = self.keys_down.contains(&KeyCode::ControlLeft)
+                            || self.keys_down.contains(&KeyCode::ControlRight);
+                        let shift = self.keys_down.contains(&KeyCode::ShiftLeft)
+                            || self.keys_down.contains(&KeyCode::ShiftRight);
+                        if ctrl && shift && code == KeyCode::KeyR {
+                            let ns = SystemTime::now()
+                                .duration_since(UNIX_EPOCH)
+                                .map(|d| d.as_nanos() as u64)
+                                .unwrap_or(self.seed + 1);
+                            self.game.restart(ns, true);
+                        }
+                    }
+                } else {
+                    self.keys_down.remove(&code);
+                }
+            }
+            WindowEvent::CursorMoved { position, .. } => {
+                if let Some(ref gpu) = self.gpu {
+                    let (lx, ly) = gpu.window_to_logical(position.x as f32, position.y as f32);
+                    let moved = self
+                        .mouse_pos
+                        .map(|(px, py)| (lx - px).abs() > 0.5 || (ly - py).abs() > 0.5)
+                        .unwrap_or(true);
+                    self.mouse_pos = Some((lx, ly));
+                    if moved {
+                        self.game.set_mouse_pos(lx, ly, true);
+                        self.mouse_aim_active = true;
+                        if self.game.world.mode != cube_engine::Mode::Playing {
+                            self.game.mouse_menu_move(lx, ly);
+                        }
+                    }
+                }
+            }
+            WindowEvent::MouseInput { state, button, .. } => {
+                let pressed = state == ElementState::Pressed;
+                match button {
+                    MouseButton::Left => {
+                        if pressed && !self.mouse_left {
+                            if let Some((lx, ly)) = self.mouse_pos {
+                                self.game.set_mouse_pos(lx, ly, true);
+                                if self.game.world.mode != cube_engine::Mode::Playing {
+                                    self.game.mouse_menu_click(lx, ly, false);
+                                }
+                            }
+                        }
+                        self.mouse_left = pressed;
+                    }
+                    MouseButton::Right => {
+                        if pressed && !self.mouse_right {
+                            if let Some((lx, ly)) = self.mouse_pos {
+                                self.game.set_mouse_pos(lx, ly, true);
+                                if self.game.world.mode != cube_engine::Mode::Playing {
+                                    self.game.mouse_menu_click(lx, ly, true);
+                                }
+                            }
+                        }
+                        self.mouse_right = pressed;
+                    }
+                    MouseButton::Middle => {
+                        self.mouse_middle = pressed;
+                    }
+                    _ => {}
+                }
+            }
+            WindowEvent::MouseWheel { delta, .. } => {
+                let sy = match delta {
+                    MouseScrollDelta::LineDelta(_, y) => y,
+                    MouseScrollDelta::PixelDelta(p) => p.y as f32 / 24.0,
+                };
+                if sy.abs() > 0.01 {
+                    self.game.mouse_scroll(if sy > 0.0 { -1 } else { 1 });
+                }
+            }
+            WindowEvent::RedrawRequested => {
+                self.step_and_render(event_loop);
+                if let Some(ref win) = self.window {
+                    win.request_redraw();
+                }
+            }
+            _ => {}
+        }
+    }
+
+    fn about_to_wait(&mut self, _event_loop: &ActiveEventLoop) {
+        if let Some(ref win) = self.window {
+            win.request_redraw();
+        }
+    }
 }
 
 fn main() {
@@ -329,20 +648,20 @@ fn main() {
         .map(|d| d.as_nanos() as u64)
         .unwrap_or(0xA5B3_1987);
 
-    println!("THE CUBE — The Ashen Belfry [480×270] (seed {seed:016X})");
+    println!("THE CUBE — The Ashen Belfry [480×270 GPU/wgpu] (seed {seed:016X})");
     println!("  Arrows/WASD/Stick    : Move (Hold Down on slopes/air to Dive-Pump & Glide!)");
     println!("  Z / Space / Cross    : Jump / Momentum Long-Jump / Wall-Kick");
     println!("  Tap/Hold X / L-Click : Unified 360 Bullet-Time Aimed Launch (2 dmg)");
     println!("  Esc / L-Shift / B    : Cancel Aim-Freeze");
-    println!("  Hold C / Right-Click : Directional Triangular Frost Spikes (1 side)");
+    println!("  C / Right-Click      : Toggle Frost Spikes (Hold mode in Settings)");
     println!("  UP                   : Read Stele / Speak / Rest at Cryo Font / Claim Relic");
-    println!("  Enter: Pause Menu    | Tab / P: World Map | M: Music");
+    println!("  Enter: Pause Menu    | Tab / P: World Map | F11: Fullscreen | M: Music");
 
     let asset_root = resolve_asset_root();
     let data_dir = user_data_dir(&asset_root);
     let save_path = data_dir.join(SAVE_FILE);
     let legacy_save_path = asset_root.join(SAVE_FILE);
-    let mut music = MusicPlayer::open(&asset_root);
+    let music = MusicPlayer::open(&asset_root);
     let audio = AudioOutput::open(music.stream_handle());
     let mut game = CubeGame::new(audio.sample_rate, seed);
     let args: Vec<String> = std::env::args().collect();
@@ -356,8 +675,12 @@ fn main() {
         .find(|w| w[0] == "--x")
         .and_then(|w| w[1].parse::<f32>().ok())
         .filter(|v| v.is_finite());
+
     let (r_cnt, s_cnt, w_cnt, d_cnt) = load_external_assets(&mut game, &asset_root);
-    println!("Assets: {r_cnt} LDtk rooms, {s_cnt} PNG sprites, {w_cnt} WAV SFX, {d_cnt} dialogue entries, {} MP3 BGM tracks", cube_engine::MusicTrack::ALL.len());
+    println!(
+        "Assets: {r_cnt} LDtk rooms, {s_cnt} PNG sprites, {w_cnt} WAV SFX, {d_cnt} dialogue entries, {} MP3 BGM tracks",
+        cube_engine::MusicTrack::ALL.len()
+    );
     if start_room_key.is_none() {
         if let Ok(saved) = std::fs::read_to_string(&save_path)
             .or_else(|_| std::fs::read_to_string(&legacy_save_path))
@@ -365,20 +688,15 @@ fn main() {
             game.load_meta(&saved);
         }
     }
-    let mut pads = GamepadManager::new();
 
-    let mut fullscreen = false;
-    let mut win = create_window(fullscreen);
-    let controls_path_buf = data_dir.join(CONTROLS_FILE);
-    let controls_path = controls_path_buf.as_path();
-    let mut binds = if controls_path.exists() {
-        KeyBindings::load(controls_path)
+    let controls_path = data_dir.join(CONTROLS_FILE);
+    let binds = if controls_path.exists() {
+        KeyBindings::load(&controls_path)
     } else {
         KeyBindings::load(&asset_root.join(CONTROLS_FILE))
     };
     game.world.menu.rebind_supported = true;
     game.world.menu.key_bind_labels = binds.labels();
-    // Quick dev launch flags: `--skip-intro`, `--room <key>`, `--x <px>`
 
     game.world.mode = if let Some(key) = start_room_key {
         if let Some(idx) = game.room_by_key(key) {
@@ -403,215 +721,34 @@ fn main() {
         cube_engine::Mode::Intro
     };
 
-    let frame_dur = Duration::from_secs_f64(1.0 / 60.0);
-    let mut next_frame = Instant::now();
-    let mut muted = false;
-    let mut prev_mouse: Option<(f32, f32)> = None;
-    let mut prev_m_left = false;
-    let mut prev_m_right = false;
-    let mut mouse_aim_active = false;
-    let mut fps_timer = Instant::now();
-    let mut fps_frames = 0u16;
-
-    while win.is_open() && !game.should_quit {
-        fps_frames = fps_frames.saturating_add(1);
-        let elapsed = fps_timer.elapsed();
-        if elapsed >= Duration::from_secs(1) {
-            game.fps_display = fps_frames;
-            fps_frames = 0;
-            fps_timer = Instant::now();
-        }
-        let alt_down = win.is_key_down(Key::LeftAlt) || win.is_key_down(Key::RightAlt);
-        if win.is_key_pressed(Key::F11, KeyRepeat::No)
-            || (alt_down && win.is_key_pressed(Key::Enter, KeyRepeat::No))
-        {
-            fullscreen = !fullscreen;
-            win = create_window(fullscreen);
-            prev_mouse = None;
-            prev_m_left = false;
-            prev_m_right = false;
-            mouse_aim_active = false;
-            next_frame = Instant::now();
-            continue;
-        }
-        if win.is_key_pressed(Key::M, KeyRepeat::No) {
-            game.audio.music_enabled = !game.audio.music_enabled;
-        }
-        if win.is_key_pressed(Key::F6, KeyRepeat::No) {
-            game.audio.stereo_warm = !game.audio.stereo_warm;
-        }
-        #[cfg(debug_assertions)]
-        {
-            if win.is_key_pressed(Key::F7, KeyRepeat::No) {
-                let shift = win.is_key_down(Key::LeftShift) || win.is_key_down(Key::RightShift);
-                game.debug_cycle_room(if shift { -1 } else { 1 });
-            }
-            if win.is_key_pressed(Key::F8, KeyRepeat::No) {
-                game.debug_toggle_spikes();
-            }
-            if win.is_key_pressed(Key::F10, KeyRepeat::No) {
-                game.debug_toggle_overlay();
-            }
-        }
-        if win.is_key_pressed(Key::F9, KeyRepeat::No) {
-            muted = !muted;
-        }
-        let ctrl_shift = (win.is_key_down(Key::LeftCtrl) || win.is_key_down(Key::RightCtrl))
-            && (win.is_key_down(Key::LeftShift) || win.is_key_down(Key::RightShift));
-        if ctrl_shift && win.is_key_pressed(Key::R, KeyRepeat::No) {
-            let ns = SystemTime::now()
-                .duration_since(UNIX_EPOCH)
-                .map(|d| d.as_nanos() as u64)
-                .unwrap_or(seed + 1);
-            game.restart(ns, true);
-        }
-
-        if game.world.menu.pending_reset_controls {
-            game.world.menu.pending_reset_controls = false;
-            binds = KeyBindings::default();
-            binds.save(controls_path);
-            game.world.menu.key_bind_labels = binds.labels();
-        }
-        if let Some(action) = game.world.menu.rebind_action {
-            if win.is_key_pressed(Key::Escape, KeyRepeat::No) {
-                game.cancel_rebind();
-            } else {
-                for key in win.get_keys_pressed(KeyRepeat::No) {
-                    if is_rebindable_key(key) {
-                        binds.set_action(action, key);
-                        binds.save(controls_path);
-                        game.finish_rebind(action, key_label(key).to_string());
-                        break;
-                    }
-                }
-            }
-        }
-        let in_menu = game.world.mode != cube_engine::Mode::Playing;
-        let (kb_mask, kb_slide, kb_spikes) = if game.world.menu.rebind_action.is_some() {
-            (0, false, false)
-        } else {
-            read_keyboard(&win, &binds)
-        };
-        let pad = if win.is_active() {
-            pads.poll()
-        } else {
-            gamepad::GamepadActions::default()
-        };
-        let (mut aim_x, mut aim_y) = (pad.aim_x, pad.aim_y);
-        let mouse_slide = win.get_mouse_down(MouseButton::Left);
-        let mouse_spikes = win.get_mouse_down(MouseButton::Right);
-        let m_left_edge = mouse_slide && !prev_m_left;
-        let m_right_edge = mouse_spikes && !prev_m_right;
-        prev_m_left = mouse_slide;
-        prev_m_right = mouse_spikes;
-        let mpos = win.get_mouse_pos(MouseMode::Clamp);
-        if let Some((_sx, sy)) = win.get_scroll_wheel() {
-            if sy.abs() > 0.01 {
-                game.mouse_scroll(if sy > 0.0 { -1 } else { 1 });
-            }
-        }
-        if let Some((mx, my)) = mpos {
-            let moved = prev_mouse
-                .map(|(pmx, pmy)| (mx - pmx).abs() > 1.0 || (my - pmy).abs() > 1.0)
-                .unwrap_or(false);
-            if moved || mouse_slide || mouse_spikes {
-                game.set_mouse_pos(mx, my, true);
-                mouse_aim_active = true;
-            }
-            if in_menu {
-                if moved {
-                    game.mouse_menu_move(mx, my);
-                }
-                if m_left_edge {
-                    game.mouse_menu_click(mx, my, false);
-                } else if m_right_edge {
-                    game.mouse_menu_click(mx, my, true);
-                }
-            }
-            prev_mouse = Some((mx, my));
-        }
-        let kb_dir_or_action = (kb_mask & (btn::LEFT | btn::RIGHT | btn::UP | btn::DOWN | btn::SLIDE)) != 0
-            || kb_slide
-            || kb_spikes;
-        if (aim_x * aim_x + aim_y * aim_y) >= 0.05 {
-            mouse_aim_active = false;
-        } else if kb_dir_or_action && !mouse_slide && !mouse_spikes {
-            // Don't let an idle parked mouse cursor hijack keyboard dash/aim directions!
-            mouse_aim_active = false;
-        } else if mouse_aim_active || mouse_slide || mouse_spikes {
-            if let Some((mx, my)) = mpos {
-                let dx = mx - game.player_screen_x();
-                let dy = my - game.player_screen_y();
-                if dx * dx + dy * dy > 36.0 {
-                    aim_x = dx;
-                    aim_y = dy;
-                }
-            }
-        }
-        game.set_analog_aim(aim_x, aim_y);
-
-        if pad.active {
-            game.set_input_device(if pad.is_playstation {
-                InputDevice::PlayStation
-            } else {
-                InputDevice::Xbox
-            });
-        } else if kb_mask != 0 || kb_slide || kb_spikes || mouse_slide || mouse_spikes {
-            game.set_input_device(InputDevice::KeyboardMouse);
-        }
-
-        let input = InputState {
-            buttons: kb_mask
-                | pad.buttons
-                | if win.get_mouse_down(MouseButton::Middle) {
-                    btn::CANCEL
-                } else {
-                    0
-                },
-        };
-        let play_mouse_slide = !in_menu && mouse_slide;
-        let play_mouse_spikes = !in_menu && mouse_spikes;
-        let stereo = game.step_frame(
-            input,
-            kb_slide || play_mouse_slide || pad.slide_held,
-            kb_spikes || play_mouse_spikes || pad.spikes_held,
-        );
-        if !muted {
-            audio.push_stereo(&stereo);
-        }
-        music.update(
-            game.current_music_track(),
-            game.world.mode == cube_engine::Mode::Intro,
-            game.audio.music_enabled && !muted,
-            game.music_volume(),
-        );
-
-        if game.take_meta_dirty() {
-            write_file_atomic(&save_path, &game.export_meta());
-        }
-
-        game.render();
-        let _ = win.update_with_buffer(&game.fb, SCREEN_W, SCREEN_H);
-
-        next_frame += frame_dur;
-        let now = Instant::now();
-        if next_frame > now {
-            std::thread::sleep(next_frame - now);
-        } else {
-            next_frame = now;
-        }
-    }
-    game.flush_save();
-    if game.meta.has_save {
-        write_file_atomic(&save_path, &game.export_meta());
-    }
-}
-
-fn write_file_atomic(path: &std::path::Path, contents: &str) {
-    let tmp = path.with_extension("tmp");
-    if std::fs::write(&tmp, contents).is_ok() {
-        let _ = std::fs::rename(&tmp, path);
-    } else {
-        let _ = std::fs::write(path, contents);
-    }
+    let event_loop = EventLoop::new().expect("Failed to create winit EventLoop");
+    event_loop.set_control_flow(ControlFlow::Poll);
+    let now = Instant::now();
+    let mut app = CubeApp {
+        seed,
+        save_path,
+        controls_path,
+        binds,
+        music,
+        audio,
+        game,
+        pads: GamepadManager::new(),
+        window: None,
+        gpu: None,
+        fullscreen: false,
+        focused: true,
+        muted: false,
+        keys_down: HashSet::new(),
+        mouse_pos: None,
+        mouse_left: false,
+        mouse_right: false,
+        mouse_middle: false,
+        mouse_aim_active: false,
+        start_instant: now,
+        last_tick: now,
+        acc: Duration::ZERO,
+        fps_timer: now,
+        fps_frames: 0,
+    };
+    event_loop.run_app(&mut app).expect("EventLoop error");
 }

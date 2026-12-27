@@ -265,9 +265,11 @@
     const togMusic = document.getElementById('tog-music');
     const togGpu = document.getElementById('tog-gpu');
     const touchRoot = document.getElementById('touch');
+    let wasmSetGpuFxEnabled = null;
     togGpu.addEventListener('click', () => {
       gpuFxEnabled = !gpuFxEnabled;
       togGpu.classList.toggle('on', gpuFxEnabled);
+      if (wasmSetGpuFxEnabled) wasmSetGpuFxEnabled(gpuFxEnabled ? 1 : 0);
     });
 
     // --- Optional WebGL2 GPU Shader Presenter (Selective Emissive Bloom + Heat Shimmer + Hit Chroma) ---
@@ -1231,6 +1233,14 @@
             if (!spOn && touchPrism) {
               touchPrism = false;
               btnPrism.classList.remove('toggled');
+            }
+          }
+          if (ex.set_gpu_fx_enabled) wasmSetGpuFxEnabled = (v) => ex.set_gpu_fx_enabled(v);
+          if (ex.is_gpu_fx_enabled) {
+            const engGpu = ex.is_gpu_fx_enabled() !== 0;
+            if (engGpu !== gpuFxEnabled) {
+              gpuFxEnabled = engGpu;
+              togGpu.classList.toggle('on', gpuFxEnabled);
             }
           }
           if (ex.current_music_track_id && window.__cubeBgm) {
