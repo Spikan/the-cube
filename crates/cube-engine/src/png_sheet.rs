@@ -23,6 +23,8 @@ pub const SPRITE_KEY_COUNT: usize = 8;
 pub struct SpriteImage {
     pub w: usize,
     pub h: usize,
+    pub frames: usize,
+    pub frame_w: usize,
     /// `0xAARRGGBB`
     pub pixels: Vec<u32>,
 }
@@ -46,15 +48,29 @@ impl SpriteBank {
     }
 
     pub fn set_rgba(&mut self, key: SpriteKey, w: usize, h: usize, rgba: &[u8]) -> bool {
+        self.set_strip_rgba(key, w, h, 1, rgba)
+    }
+
+    /// Load a horizontal multi-frame sprite strip (`frames >= 1`, `w` evenly divisible by `frames`).
+    pub fn set_strip_rgba(
+        &mut self,
+        key: SpriteKey,
+        w: usize,
+        h: usize,
+        frames: usize,
+        rgba: &[u8],
+    ) -> bool {
+        let frames = frames.max(1);
         let Some(px_count) = w.checked_mul(h) else {
             return false;
         };
         let Some(byte_len) = px_count.checked_mul(4) else {
             return false;
         };
-        if w == 0 || h == 0 || w > 512 || h > 512 || rgba.len() < byte_len {
+        if w == 0 || h == 0 || w > 2048 || h > 512 || w < frames || rgba.len() < byte_len {
             return false;
         }
+        let frame_w = w / frames;
         let mut pixels = Vec::with_capacity(px_count);
         for i in 0..px_count {
             let o = i * 4;
@@ -64,7 +80,13 @@ impl SpriteBank {
             let b = rgba[o + 2] as u32;
             pixels.push((a << 24) | (r << 16) | (g << 8) | b);
         }
-        self.slots[key as usize] = Some(SpriteImage { w, h, pixels });
+        self.slots[key as usize] = Some(SpriteImage {
+            w,
+            h,
+            frames,
+            frame_w,
+            pixels,
+        });
         true
     }
 
@@ -72,29 +94,37 @@ impl SpriteBank {
         self.slots[key as usize].is_some()
     }
 
-    /// Blit a custom PNG sprite anchored at bottom-center `(cx, by)` with optional horizontal flip.
-    /// Returns `true` if an override was drawn, `false` to fall back to the built-in sprite.
-    pub fn blit_bottom_center(
+    pub fn frame_count(&self, key: SpriteKey) -> usize {
+        self.slots[key as usize].as_ref().map(|s| s.frames).unwrap_or(0)
+    }
+
+    /// Blit a single frame of a custom PNG sprite anchored at bottom-center `(cx, by)`.
+    #[allow(clippy::too_many_arguments)]
+    pub fn blit_frame_bottom_center(
         &self,
         key: SpriteKey,
         fb: &mut [u32],
         cx: i32,
         by: i32,
+        frame_idx: usize,
         flip_x: bool,
         flash_white: bool,
     ) -> bool {
         let Some(img) = &self.slots[key as usize] else {
             return false;
         };
-        let x0 = cx - (img.w as i32) / 2;
+        let fi = frame_idx % img.frames;
+        let fx0 = fi * img.frame_w;
+        let fw = img.frame_w;
+        let x0 = cx - (fw as i32) / 2;
         let y0 = by - img.h as i32;
         for py in 0..img.h {
             let dy = y0 + py as i32;
             if dy < 0 || dy >= SCREEN_H as i32 {
                 continue;
             }
-            for px in 0..img.w {
-                let sx = if flip_x { img.w - 1 - px } else { px };
+            for px in 0..fw {
+                let sx = fx0 + if flip_x { fw - 1 - px } else { px };
                 let dx = x0 + px as i32;
                 if dx < 0 || dx >= SCREEN_W as i32 {
                     continue;
@@ -110,9 +140,20 @@ impl SpriteBank {
         true
     }
 
-    /// Blit a custom PNG sprite clipped neatly inside a dialogue portrait box `(x, y, box_w, box_h)`.
-    /// When `top_crop` is true, aligns the sprite's head/top near the top of the box (ideal for tall characters);
-    /// otherwise centers it vertically inside the box.
+    /// Blit frame 0 of a custom PNG sprite anchored at bottom-center `(cx, by)` with optional horizontal flip.
+    pub fn blit_bottom_center(
+        &self,
+        key: SpriteKey,
+        fb: &mut [u32],
+        cx: i32,
+        by: i32,
+        flip_x: bool,
+        flash_white: bool,
+    ) -> bool {
+        self.blit_frame_bottom_center(key, fb, cx, by, 0, flip_x, flash_white)
+    }
+
+    /// Blit frame 0 of a custom PNG sprite clipped neatly inside a dialogue portrait box `(x, y, box_w, box_h)`.
     #[allow(clippy::too_many_arguments)]
     pub fn blit_portrait_clipped(
         &self,
@@ -129,7 +170,8 @@ impl SpriteBank {
         let Some(img) = &self.slots[key as usize] else {
             return false;
         };
-        let x0 = x + (box_w - img.w as i32) / 2;
+        let fw = img.frame_w;
+        let x0 = x + (box_w - fw as i32) / 2;
         let y0 = if top_crop {
             y + 2 + y_offset
         } else {
@@ -144,12 +186,12 @@ impl SpriteBank {
             if dy < min_y || dy >= max_y {
                 continue;
             }
-            for px in 0..img.w {
+            for px in 0..fw {
                 let dx = x0 + px as i32;
                 if dx < min_x || dx >= max_x {
                     continue;
                 }
-                let sx = if flip_x { img.w - 1 - px } else { px };
+                let sx = if flip_x { fw - 1 - px } else { px };
                 let p = img.pixels[py * img.w + sx];
                 if ((p >> 24) & 0xFF) >= 128 {
                     put_px(fb, dx, dy, p & 0x00FF_FFFF);
@@ -159,15 +201,16 @@ impl SpriteBank {
         true
     }
 
-    /// Blit a custom PNG sprite anchored at bottom-center `(cx, by)` with nearest-neighbor
-    /// rotation (for 45-degree slope locking & mid-air spins), squash/stretch, and horizontal flip.
+    /// Blit a specific frame of a custom PNG sprite anchored at bottom-center `(cx, by)` with nearest-neighbor
+    /// rotation, squash/stretch, and horizontal flip.
     #[allow(clippy::too_many_arguments)]
-    pub fn blit_bottom_center_transformed(
+    pub fn blit_frame_bottom_center_transformed(
         &self,
         key: SpriteKey,
         fb: &mut [u32],
         cx: i32,
         by: i32,
+        frame_idx: usize,
         flip_x: bool,
         flash_white: bool,
         angle_rad: f32,
@@ -181,15 +224,18 @@ impl SpriteBank {
             && (scale_x - 1.0).abs() < 0.03
             && (scale_y - 1.0).abs() < 0.03
         {
-            return self.blit_bottom_center(key, fb, cx, by, flip_x, flash_white);
+            return self.blit_frame_bottom_center(key, fb, cx, by, frame_idx, flip_x, flash_white);
         }
+        let fi = frame_idx % img.frames;
+        let fx0 = fi * img.frame_w;
+        let fw = img.frame_w;
         let sx_inv = 1.0 / scale_x.clamp(0.18, 2.5);
         let sy_inv = 1.0 / scale_y.clamp(0.18, 2.5);
         let cos_a = (-angle_rad).cos();
         let sin_a = (-angle_rad).sin();
-        let pivot_y = (by as f32) - (img.h as f32) * 0.5;
-        let bound = ((img.w.max(img.h) as f32) * scale_x.max(scale_y) * 0.9 + 4.0).ceil() as i32;
-        let hw = img.w as f32 * 0.5;
+        let pivot_y = (by as f32) - (img.h as f32) * scale_y * 0.5;
+        let bound = ((fw.max(img.h) as f32) * scale_x.max(scale_y) * 0.9 + 4.0).ceil() as i32;
+        let hw = fw as f32 * 0.5;
         let hh = img.h as f32 * 0.5;
 
         for dy in (pivot_y as i32 - bound)..=(pivot_y as i32 + bound) {
@@ -204,15 +250,15 @@ impl SpriteBank {
                 let rx = dx as f32 - cx as f32;
                 let ux = (rx * cos_a - ry * sin_a) * sx_inv + hw;
                 let uy = (rx * sin_a + ry * cos_a) * sy_inv + hh;
-                if ux < 0.0 || uy < 0.0 || ux >= img.w as f32 || uy >= img.h as f32 {
+                if ux < 0.0 || uy < 0.0 || ux >= fw as f32 || uy >= img.h as f32 {
                     continue;
                 }
                 let mut ix = ux as usize;
                 let iy = uy as usize;
                 if flip_x {
-                    ix = img.w - 1 - ix;
+                    ix = fw - 1 - ix;
                 }
-                let p = img.pixels[iy * img.w + ix];
+                let p = img.pixels[iy * img.w + fx0 + ix];
                 if ((p >> 24) & 0xFF) >= 128 {
                     let col = if flash_white { 0xFFFFFF } else { p & 0x00FF_FFFF };
                     put_px(fb, dx, dy, col);
@@ -220,5 +266,34 @@ impl SpriteBank {
             }
         }
         true
+    }
+
+    /// Blit frame 0 of a custom PNG sprite anchored at bottom-center `(cx, by)` with nearest-neighbor
+    /// rotation (for 45-degree slope locking & mid-air spins), squash/stretch, and horizontal flip.
+    #[allow(clippy::too_many_arguments)]
+    pub fn blit_bottom_center_transformed(
+        &self,
+        key: SpriteKey,
+        fb: &mut [u32],
+        cx: i32,
+        by: i32,
+        flip_x: bool,
+        flash_white: bool,
+        angle_rad: f32,
+        scale_x: f32,
+        scale_y: f32,
+    ) -> bool {
+        self.blit_frame_bottom_center_transformed(
+            key,
+            fb,
+            cx,
+            by,
+            0,
+            flip_x,
+            flash_white,
+            angle_rad,
+            scale_x,
+            scale_y,
+        )
     }
 }

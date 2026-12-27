@@ -509,7 +509,20 @@ impl CubeGame {
             }
         }
         if let Some((ax, ay)) = room.ashton {
-            if !self.sprites.blit_bottom_center(SpriteKey::Ashton, fb, ax as i32 + ox, ay as i32 + oy, self.world.player.px <= ax, false) {
+            let ashton_frame = (self.world.tick as usize / 11) % self.sprites.frame_count(SpriteKey::Ashton).max(1);
+            let breath = ((self.world.tick as f32) * 0.075).sin();
+            if !self.sprites.blit_frame_bottom_center_transformed(
+                SpriteKey::Ashton,
+                fb,
+                ax as i32 + ox,
+                ay as i32 + oy,
+                ashton_frame,
+                self.world.player.px <= ax,
+                false,
+                0.0,
+                1.0 - breath * 0.018,
+                1.0 + breath * 0.022,
+            ) {
                 draw_ashton(fb, ax as i32 + ox, ay as i32 + oy, self.world.player.px > ax, self.world.tick);
             }
             if (self.world.player.px - ax).abs() < 34.0
@@ -521,7 +534,20 @@ impl CubeGame {
             }
         }
         if let Some((mx, my)) = room.merchant {
-            if !self.sprites.blit_bottom_center(SpriteKey::Merchant, fb, mx as i32 + ox, my as i32 + oy, false, false) {
+            let merch_frame = (self.world.tick as usize / 14) % self.sprites.frame_count(SpriteKey::Merchant).max(1);
+            let breath = ((self.world.tick as f32) * 0.065 + 1.2).sin();
+            if !self.sprites.blit_frame_bottom_center_transformed(
+                SpriteKey::Merchant,
+                fb,
+                mx as i32 + ox,
+                my as i32 + oy,
+                merch_frame,
+                false,
+                false,
+                0.0,
+                1.0 - breath * 0.022,
+                1.0 + breath * 0.026,
+            ) {
                 draw_merchant(fb, mx as i32 + ox, my as i32 + oy, self.world.tick);
             }
             if (self.world.player.px - mx).abs() < 30.0
@@ -781,7 +807,91 @@ impl CubeGame {
                 }
                 _ => {}
             }
-            if !self.sprites.blit_bottom_center(sp_key, fb, ex, ey, !e.facing_right, hurt) {
+            let t_anim = self.world.tick as f32 + e.x * 0.07;
+            let (mut a_dx, mut a_dy, mut a_ang, mut a_sx, mut a_sy) =
+                (0i32, 0i32, 0.0f32, 1.0f32, 1.0f32);
+            let a_div: usize = match e.kind {
+                EnemyKind::AshHusk => {
+                    let moving = e.vx.abs() > 0.12;
+                    let phase = (t_anim * 0.34).sin();
+                    a_dy = if moving { -(phase.abs() * 2.0) as i32 } else { 0 };
+                    a_ang = if moving { phase * 0.09 } else { 0.0 };
+                    a_sx = 1.0 + phase * 0.05;
+                    a_sy = 1.0 - phase * 0.05;
+                    8
+                }
+                EnemyKind::CenserWisp => {
+                    a_dy = ((t_anim * 0.11).sin() * 3.5).round() as i32;
+                    a_ang = (t_anim * 0.08).cos() * 0.14;
+                    10
+                }
+                EnemyKind::ShieldAcolyte => {
+                    let moving = e.vx.abs() > 0.10;
+                    let step = (t_anim * 0.24).sin();
+                    a_dy = if moving { -(step.abs() * 1.6) as i32 } else { 0 };
+                    if e.telegraph {
+                        a_dx = if e.facing_right { 2 } else { -2 };
+                        a_sx = 1.08;
+                        a_sy = 0.93;
+                    } else {
+                        a_ang = if moving { step * 0.05 } else { 0.0 };
+                    }
+                    10
+                }
+                EnemyKind::KilnBrute => {
+                    let moving = e.vx.abs() > 0.08;
+                    let stomp = (t_anim * 0.18).sin();
+                    if e.telegraph {
+                        a_dx = if (self.world.tick / 2) % 2 == 0 { -1 } else { 1 };
+                        a_sx = 1.10;
+                        a_sy = 0.90;
+                    } else if moving {
+                        a_dy = -(stomp.abs() * 1.8) as i32;
+                        a_ang = stomp * 0.06;
+                    } else {
+                        let b = (t_anim * 0.08).sin();
+                        a_sx = 1.0 - b * 0.03;
+                        a_sy = 1.0 + b * 0.03;
+                    }
+                    12
+                }
+                EnemyKind::KilnWarden => {
+                    if e.stagger > 0 {
+                        a_ang = (t_anim * 0.45).sin() * 0.12;
+                        a_sx = 1.08;
+                        a_sy = 0.91;
+                    } else if e.vy.abs() > 0.6 {
+                        a_sx = 0.91;
+                        a_sy = 1.12;
+                    } else if e.telegraph {
+                        a_dx = if (self.world.tick / 2) % 2 == 0 { -1 } else { 1 };
+                        a_sx = 1.10;
+                        a_sy = 0.90;
+                    } else {
+                        let b = (t_anim * 0.09).sin();
+                        a_sx = 1.0 - b * 0.025;
+                        a_sy = 1.0 + b * 0.03;
+                    }
+                    10
+                }
+            };
+            if hurt {
+                a_sx *= 1.10;
+                a_sy *= 0.88;
+            }
+            let sp_frame = (self.world.tick as usize / a_div) % self.sprites.frame_count(sp_key).max(1);
+            if !self.sprites.blit_frame_bottom_center_transformed(
+                sp_key,
+                fb,
+                ex + a_dx,
+                ey + a_dy,
+                sp_frame,
+                !e.facing_right,
+                hurt,
+                a_ang,
+                a_sx,
+                a_sy,
+            ) {
                 match e.kind {
                     EnemyKind::AshHusk => draw_ash_husk(fb, ex, ey, e.facing_right, hurt, self.world.tick),
                     EnemyKind::CenserWisp => draw_censer_wisp(fb, ex, ey, hurt, self.world.tick),
@@ -793,19 +903,19 @@ impl CubeGame {
                     }
                     EnemyKind::KilnWarden => {
                         draw_kiln_warden(fb, ex, ey, hurt, e.telegraph || e.stagger > 0, self.world.tick);
-                        // Clear pulsing Bell-interrupt indicator while telegraphing (teaches active parry!).
-                        if e.telegraph && e.stagger == 0 {
-                            let pulse = (self.world.tick / 5) % 2 == 0;
-                            let rcol = if pulse { 0xFFF2A6 } else { 0x7CF3FF };
-                            draw_ring(fb, ex, ey - 20, 22 + ((self.world.tick / 3) % 4) as i32, 1, rcol, 160);
-                            draw_text_centered(fb, ex, ey - 52, "RING!", rcol, 1);
-                            for b in &room.bumpers {
-                                let br = b.r as i32 + 5 + ((self.world.tick / 3) % 4) as i32;
-                                let sway = bell_sway_px(b.sway_timer);
-                                draw_ring(fb, b.x as i32 + ox + sway, b.y as i32 + oy, br, 1, rcol, 150);
-                            }
-                        }
                     }
+                }
+            }
+            // Clear pulsing Bell-interrupt indicator while Belfry Keeper is telegraphing (works on both PNG and fallback!).
+            if e.kind == EnemyKind::KilnWarden && e.telegraph && e.stagger == 0 {
+                let pulse = (self.world.tick / 5) % 2 == 0;
+                let rcol = if pulse { 0xFFF2A6 } else { 0x7CF3FF };
+                draw_ring(fb, ex, ey - 26, 26 + ((self.world.tick / 3) % 4) as i32, 1, rcol, 160);
+                draw_text_centered(fb, ex, ey - 60, "RING!", rcol, 1);
+                for b in &room.bumpers {
+                    let br = b.r as i32 + 5 + ((self.world.tick / 3) % 4) as i32;
+                    let sway = bell_sway_px(b.sway_timer);
+                    draw_ring(fb, b.x as i32 + ox + sway, b.y as i32 + oy, br, 1, rcol, 150);
                 }
             }
             if e.kind != EnemyKind::KilnWarden && e.hp < e.max_hp {

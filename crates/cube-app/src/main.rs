@@ -236,19 +236,26 @@ fn load_external_assets(game: &mut CubeGame, root: &std::path::Path) -> (usize, 
     }
 
     let sprite_files: &[(&str, SpriteKey)] = &[
-        ("assets/sprites/cube.png", SpriteKey::Cube),
-        ("assets/sprites/ashton.png", SpriteKey::Ashton),
-        ("assets/sprites/merchant.png", SpriteKey::Merchant),
-        ("assets/sprites/kiln_warden.png", SpriteKey::KilnWarden),
-        ("assets/sprites/ash_husk.png", SpriteKey::AshHusk),
-        ("assets/sprites/censer_wisp.png", SpriteKey::CenserWisp),
-        ("assets/sprites/shield_acolyte.png", SpriteKey::ShieldAcolyte),
-        ("assets/sprites/kiln_brute.png", SpriteKey::KilnBrute),
+        ("cube", SpriteKey::Cube),
+        ("ashton", SpriteKey::Ashton),
+        ("merchant", SpriteKey::Merchant),
+        ("kiln_warden", SpriteKey::KilnWarden),
+        ("ash_husk", SpriteKey::AshHusk),
+        ("censer_wisp", SpriteKey::CenserWisp),
+        ("shield_acolyte", SpriteKey::ShieldAcolyte),
+        ("kiln_brute", SpriteKey::KilnBrute),
     ];
     let mut sprites_loaded = 0usize;
-    for &(path, key) in sprite_files {
-        let full = root.join(path);
-        if let Some((w, h, rgba)) = load_png_rgba(&full) {
+    for &(stem, key) in sprite_files {
+        let strip4 = root.join(format!("assets/sprites/{stem}_4f.png"));
+        if let Some((w, h, rgba)) = load_png_rgba(&strip4) {
+            if game.sprites.set_strip_rgba(key, w, h, 4, &rgba) {
+                sprites_loaded += 1;
+                continue;
+            }
+        }
+        let single = root.join(format!("assets/sprites/{stem}.png"));
+        if let Some((w, h, rgba)) = load_png_rgba(&single) {
             if game.sprites.set_rgba(key, w, h, &rgba) {
                 sprites_loaded += 1;
             }

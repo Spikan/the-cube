@@ -1228,38 +1228,44 @@
         }
       }
 
-      // Preload custom RGBA PNG sprite overrides (`./sprites/*.png`, falls back to built-in sprites if absent)
+      // Preload custom RGBA PNG sprite overrides (`./sprites/<stem>_4f.png` strip or `./sprites/<stem>.png`)
       if (ex.sprite_upload_prepare && ex.sprite_upload_commit) {
-        const spriteFiles = [
-          [0, './sprites/cube.png'],
-          [1, './sprites/ashton.png'],
-          [2, './sprites/merchant.png'],
-          [3, './sprites/kiln_warden.png'],
-          [4, './sprites/ash_husk.png'],
-          [5, './sprites/censer_wisp.png'],
-          [6, './sprites/shield_acolyte.png'],
-          [7, './sprites/kiln_brute.png'],
+        const spriteStems = [
+          [0, 'cube'],
+          [1, 'ashton'],
+          [2, 'merchant'],
+          [3, 'kiln_warden'],
+          [4, 'ash_husk'],
+          [5, 'censer_wisp'],
+          [6, 'shield_acolyte'],
+          [7, 'kiln_brute'],
         ];
         const sCan = document.createElement('canvas');
         const sCtx = sCan.getContext('2d', { willReadFrequently: true });
-        for (const [slot, url] of spriteFiles) {
-          fetch(url).then((r) => r.ok ? r.blob() : null).then((blob) => {
-            if (!blob) return null;
-            return createImageBitmap(blob);
-          }).then((bmp) => {
-            if (!bmp || !sCtx) return;
-            sCan.width = bmp.width;
-            sCan.height = bmp.height;
-            sCtx.clearRect(0, 0, bmp.width, bmp.height);
-            sCtx.drawImage(bmp, 0, 0);
-            const data = sCtx.getImageData(0, 0, bmp.width, bmp.height).data;
-            const ptr = ex.sprite_upload_prepare(data.length);
-            if (ptr) {
-              new Uint8Array(ex.memory.buffer, ptr, data.length).set(data);
-              ex.sprite_upload_commit(slot, bmp.width, bmp.height);
-            }
-            if (bmp.close) bmp.close();
-          }).catch(() => {});
+        for (const [slot, stem] of spriteStems) {
+          (async () => {
+            try {
+              let frames = 4;
+              let r = await fetch('./sprites/' + stem + '_4f.png');
+              if (!r.ok) {
+                frames = 1;
+                r = await fetch('./sprites/' + stem + '.png');
+              }
+              if (!r.ok || !sCtx) return;
+              const bmp = await createImageBitmap(await r.blob());
+              sCan.width = bmp.width;
+              sCan.height = bmp.height;
+              sCtx.clearRect(0, 0, bmp.width, bmp.height);
+              sCtx.drawImage(bmp, 0, 0);
+              const data = sCtx.getImageData(0, 0, bmp.width, bmp.height).data;
+              const ptr = ex.sprite_upload_prepare(data.length);
+              if (ptr) {
+                new Uint8Array(ex.memory.buffer, ptr, data.length).set(data);
+                ex.sprite_upload_commit(slot, bmp.width, bmp.height, frames);
+              }
+              if (bmp.close) bmp.close();
+            } catch {}
+          })();
         }
       }
 

@@ -203,6 +203,87 @@ def process_sprite(src: Path, dst: Path, target_h: int, max_colors: int = 16) ->
     return small
 
 
+def process_strip(
+    src: Path,
+    dst: Path,
+    frames: int,
+    target_h: int,
+    max_colors: int = 16,
+    anchor_right: bool = True,
+) -> Image.Image:
+    """
+    Slice a horizontal N-frame sprite sheet on a solid chroma background into
+    an aligned, shared-palette `(frame_w * frames) x target_h` RGBA PNG strip.
+    """
+    img = Image.open(src)
+    clean = remove_solid_bg(img)
+    w, h = clean.size
+    px = clean.load()
+
+    # Project opaque pixels onto X axis to find the N frame spans cleanly
+    col_has = [any(px[x, y][3] >= 128 for y in range(h)) for x in range(w)]
+    spans: list[tuple[int, int]] = []
+    in_span = False
+    x0 = 0
+    for x, has in enumerate(col_has):
+        if has and not in_span:
+            x0 = x
+            in_span = True
+        elif not has and in_span:
+            if x - x0 >= 8:
+                spans.append((x0, x))
+            in_span = False
+    if in_span and w - x0 >= 8:
+        spans.append((x0, w))
+
+    # Fallback to equal slicing if connected-component projection doesn't find exact `frames`
+    if len(spans) != frames:
+        fw = w // frames
+        spans = [(i * fw, (i + 1) * fw) for i in range(frames)]
+
+    raw_frames: list[Image.Image] = []
+    for sx0, sx1 in spans:
+        sub = clean.crop((sx0, 0, sx1, h))
+        bb = sub.getbbox()
+        if not bb:
+            raise RuntimeError(f"Empty frame in strip {src}")
+        raw_frames.append(sub.crop(bb))
+
+    # Normalize all frames to a single scale based on max frame height so character size never breathes/drifts
+    max_raw_h = max(f.height for f in raw_frames)
+    scale = target_h / max_raw_h
+
+    down_frames: list[Image.Image] = []
+    for f in raw_frames:
+        tw = max(1, round(f.width * scale))
+        th = max(1, round(f.height * scale))
+        df = crisp_cell_downsample(f, tw, th)
+        # Sweep any stray interior magenta pixels
+        dpx = df.load()
+        for y in range(th):
+            for x in range(tw):
+                r, g, b, a = dpx[x, y]
+                if a > 0 and r > 120 and b > 90 and g < 60 and (r + b) - 2 * g > 140 and (r - b) < 70:
+                    dpx[x, y] = (0, 0, 0, 0)
+        down_frames.append(df)
+
+    cell_w = max(f.width for f in down_frames)
+    cell_h = max(f.height for f in down_frames)
+
+    strip = Image.new("RGBA", (cell_w * frames, cell_h), (0, 0, 0, 0))
+    for i, df in enumerate(down_frames):
+        ox = (cell_w - df.width) if anchor_right else (cell_w - df.width) // 2
+        oy = cell_h - df.height
+        strip.alpha_composite(df, (i * cell_w + ox, oy))
+
+    # Quantize all frames together so the palette is 100% locked across frames
+    strip = quantize_opaque(strip, max_colors=max_colors)
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    strip.save(dst, "PNG")
+    print(f"Saved strip {dst} ({strip.width}x{strip.height} = {frames}x {cell_w}x{cell_h}, {max_colors} colors)")
+    return strip
+
+
 if __name__ == "__main__":
     if len(sys.argv) < 4:
         print("Usage: process_sprite.py <src> <dst> <target_height> [max_colors]")

@@ -583,7 +583,7 @@ pub extern "C" fn sfx_upload_commit(sfx_id: u8) -> u32 {
 
 #[no_mangle]
 pub extern "C" fn sprite_upload_prepare(len: u32) -> *mut u8 {
-    const MAX_SPRITE_BYTES: usize = 512 * 512 * 4;
+    const MAX_SPRITE_BYTES: usize = 2048 * 512 * 4;
     if len == 0 || (len as usize) > MAX_SPRITE_BYTES {
         return std::ptr::null_mut();
     }
@@ -600,7 +600,7 @@ pub extern "C" fn sprite_upload_prepare(len: u32) -> *mut u8 {
 }
 
 #[no_mangle]
-pub extern "C" fn sprite_upload_commit(slot: u8, w: u32, h: u32) -> u32 {
+pub extern "C" fn sprite_upload_commit(slot: u8, w: u32, h: u32, frames: u32) -> u32 {
     let key = match slot {
         0 => SpriteKey::Cube,
         1 => SpriteKey::Ashton,
@@ -615,7 +615,11 @@ pub extern "C" fn sprite_upload_commit(slot: u8, w: u32, h: u32) -> u32 {
     STATE.with(|s| {
         if let Some(ref mut st) = *s.borrow_mut() {
             let bytes = std::mem::take(&mut st.sprite_buf);
-            if st.game.sprites.set_rgba(key, w as usize, h as usize, &bytes) {
+            if st
+                .game
+                .sprites
+                .set_strip_rgba(key, w as usize, h as usize, frames.max(1) as usize, &bytes)
+            {
                 return 1;
             }
         }
