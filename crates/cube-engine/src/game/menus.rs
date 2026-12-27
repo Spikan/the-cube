@@ -212,9 +212,13 @@ impl CubeGame {
                     dlg.char_tick = 0;
                     if let Some(ch) = dlg.current_text().chars().nth(dlg.char_idx) {
                         if cur_speaker == Speaker::Cube && ch == '?' {
-                            self.audio.trigger_voice(true);
-                        } else if !is_stele_page && ch.is_alphanumeric() && dlg.char_idx % 2 == 0 {
-                            self.audio.trigger_voice(false);
+                            self.audio.trigger_speaker_voice(cur_speaker, true, dlg.char_idx);
+                        } else if is_stele_page {
+                            if ch.is_alphanumeric() && dlg.char_idx % 3 == 0 {
+                                self.audio.trigger_speaker_voice(Speaker::Tablet, false, dlg.char_idx);
+                            }
+                        } else if ch.is_alphanumeric() && dlg.char_idx % 2 == 0 {
+                            self.audio.trigger_speaker_voice(cur_speaker, false, dlg.char_idx);
                         }
                     }
                     dlg.char_idx += 1;

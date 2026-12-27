@@ -256,6 +256,34 @@ impl ChiptuneEngine {
         self.trigger_param(if rising { Sfx::VoiceUp } else { Sfx::VoiceMid }, 0);
     }
 
+    /// Character-specific YM2612 dialogue voice blips for Cube, Ashton, Merchant & Carved Steles.
+    pub fn trigger_speaker_voice(&mut self, speaker: crate::types::Speaker, rising: bool, seed: usize) {
+        // Subtle deterministic ±4% per-character inflection so dialogue feels conversational.
+        const JITTER: [f32; 5] = [0.96, 1.0, 1.03, 0.98, 1.04];
+        let j = JITTER[seed % JITTER.len()];
+        match speaker {
+            crate::types::Speaker::Cube => {
+                if rising {
+                    self.ym.play_sfx(PATCH_SOFT_WOOD, 370.0 * j, 515.0 * j, 16.0, 0.052, 0.16, 0, 0.0, 40.0, 0.2);
+                } else {
+                    self.ym.play_sfx(PATCH_SOFT_WOOD, 345.0 * j, 375.0 * j, 18.0, 0.028, 0.14, 0, 0.0, 40.0, 0.2);
+                }
+            }
+            crate::types::Speaker::Ashton => {
+                // Low, dry, tired deadpan baritone sag
+                self.ym.play_sfx(PATCH_FM_BRASS, 174.0 * j, 152.0 * j, 14.0, 0.030, 0.13, 0, 0.0, 44.0, 0.18);
+            }
+            crate::types::Speaker::Merchant => {
+                // Warm, hollow mystical abbey chime-organ murmur
+                self.ym.play_sfx(PATCH_GOTHIC_ORGAN, 255.0 * j, 272.0 * j, 10.0, 0.038, 0.13, 0, 0.0, 40.0, 0.20);
+            }
+            crate::types::Speaker::Tablet => {
+                // Soft solemn stone-etch tick on carved abbey steles
+                self.ym.play_sfx(PATCH_WOOD_SMASH, 148.0 * j, 88.0 * j, 22.0, 0.018, 0.085, 0, 0.05, 52.0, 0.16);
+            }
+        }
+    }
+
     /// Signature 3-note lone-wanderer whistle motif played when Ashton appears (Proto Man vibe!).
     pub fn play_ashton_whistle(&mut self) {
         for &(midi, dur, delay) in &[(76, 0.16, 0u16), (71, 0.18, 11), (69, 0.34, 24)] {
