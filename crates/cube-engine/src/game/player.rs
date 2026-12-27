@@ -108,6 +108,7 @@ impl CubeGame {
                 };
                 if self.world.player.on_ground && self.world.player.vx < -3.5 {
                     self.world.player.skid_timer = 6;
+                    self.spawn_dust(self.world.player.px - 6.0, self.world.player.py, -1.4, 3);
                 }
                 if self.world.player.vx < target_spd {
                     self.world.player.vx = (self.world.player.vx + accel).min(target_spd);
@@ -145,6 +146,7 @@ impl CubeGame {
                 };
                 if self.world.player.on_ground && self.world.player.vx > 3.5 {
                     self.world.player.skid_timer = 6;
+                    self.spawn_dust(self.world.player.px + 6.0, self.world.player.py, 1.4, 3);
                 }
                 if self.world.player.vx > -target_spd {
                     self.world.player.vx = (self.world.player.vx - accel).max(-target_spd);
@@ -239,16 +241,15 @@ impl CubeGame {
                 }
                 self.world.player.squash = 0.34;
                 self.audio.trigger(Sfx::Jump);
-                self.spawn_dust(
-                    self.world.player.px,
-                    self.world.player.py,
-                    if self.world.player.skating {
-                        -self.world.player.vx.signum()
-                    } else {
-                        0.0
-                    },
-                    if self.world.player.skating { 5 } else { 3 },
-                );
+                let jx = self.world.player.px;
+                let jy = self.world.player.py;
+                if self.world.player.skating {
+                    self.spawn_dust(jx, jy, -self.world.player.vx.signum() * 1.1, 6);
+                    self.spawn_burst(jx, jy - 4.0, 0x9DEFFF, 5);
+                } else {
+                    self.spawn_dust(jx - 4.0, jy, -0.75, 2);
+                    self.spawn_dust(jx + 4.0, jy, 0.75, 2);
+                }
             }
         }
         if !jump_now && self.world.player.jump_launched && self.world.player.vy < -2.2 {
@@ -256,6 +257,10 @@ impl CubeGame {
         }
         if self.world.player.clinging_wall != 0 {
             self.world.player.vy = 0.0;
+            if self.world.tick % 10 == 0 {
+                let wx = self.world.player.px + self.world.player.clinging_wall as f32 * 10.0;
+                self.spawn_burst(wx, self.world.player.py - 11.0, 0x9DEFFF, 2);
+            }
         } else if !self.world.player.aiming
             && (self.world.player.slide_timer == 0
                 || self.world.player.vy.abs() > 0.25

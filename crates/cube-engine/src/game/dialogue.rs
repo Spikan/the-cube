@@ -423,7 +423,9 @@ impl CubeGame {
                     0x7CF3FF,
                     115,
                 );
-                self.spawn_burst(sx, sy - 18.0, 0x9DEFFF, 16);
+                self.world.player.shade_glint = 12;
+                self.world.fx.shockwaves.push((sx, sy - 20.0, 26, 0x7CF3FF));
+                self.spawn_burst(sx, sy - 18.0, 0x9DEFFF, 20);
                 self.audio.trigger_font_rest();
                 return;
             }

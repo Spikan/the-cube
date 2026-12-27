@@ -225,6 +225,7 @@ impl CubeGame {
             self.world.fx.shake = 7;
             self.world.fx.shockwaves.push((bx, by, 18, 0xA8F8FF));
             self.spawn_burst(bx, by, 0x7CF3FF, 20);
+            self.spawn_burst(bx, by, 0xFFFFFF, 10);
             self.audio.trigger(Sfx::Shatter);
             self.sync_save();
         }
@@ -816,6 +817,7 @@ impl CubeGame {
                 life: 52,
             });
             self.audio.trigger(Sfx::Shatter);
+            self.audio.trigger_heavy_slam(true);
             self.world.fx.banner.push_or_replace(
                 "PHASE II".into(),
                 "The Belfry Keeper turned up the heat!".into(),

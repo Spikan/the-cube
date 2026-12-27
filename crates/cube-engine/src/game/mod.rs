@@ -1178,6 +1178,14 @@ impl CubeGame {
             }
             if !was_ground && self.world.player.on_ground && fall_v > 2.2 {
                 self.audio.trigger(Sfx::Land);
+                if fall_v > 5.0 {
+                    let px = self.world.player.px;
+                    let py = self.world.player.py;
+                    self.world.player.squash = self.world.player.squash.min(-0.36);
+                    self.world.fx.shake = self.world.fx.shake.max(2);
+                    self.spawn_dust(px - 5.0, py, -1.25, 4);
+                    self.spawn_dust(px + 5.0, py, 1.25, 4);
+                }
             }
         }
 
