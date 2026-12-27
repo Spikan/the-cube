@@ -79,20 +79,36 @@ impl CubeGame {
                 }
             }
             3 => {
-                // Cut 4 (4s): Tarnished Bells close-up rising rapidly toward the summit!
-                let pan_y = (240 - local) as f32 * 0.65;
+                // Cut 4 (4s): Tarnished Bells hanging solidly from overhead iron beams (gentle horizontal pan)
+                let pan_x = local as f32 * 0.28;
                 let b = floor_biome(2);
-                draw_biome_backdrop(fb, 4, b, RoomKind::Combat, self.world.tick, local as f32 * 0.25, pan_y, 0, 0);
-                let bell_y = (166 - local / 3).clamp(62, 166);
-                draw_tarnished_bell(fb, 126, bell_y, 14, 0, self.world.tick);
-                draw_tarnished_bell(fb, 354, bell_y + 14, 14, 0, self.world.tick + 19);
-                draw_tarnished_bell(fb, 240, (bell_y - 26).max(46), 12, 0, self.world.tick + 9);
+                draw_biome_backdrop(fb, 4, b, RoomKind::Combat, self.world.tick, pan_x, 0.0, 0, 0);
+                let b_shift = -(local / 14);
+                let bells = [
+                    (132 + b_shift, 128, 14, 0u8, 0u32),
+                    (244 + b_shift, 102, 12, if (60..80).contains(&local) { (80 - local) as u8 / 2 } else { 0 }, 9u32),
+                    (356 + b_shift, 140, 14, 0u8, 19u32),
+                ];
+                // Extend hanging chains cleanly all the way up into the top letterbox beam
+                for &(bx, by, br, bflash, phase_off) in &bells {
+                    let sway = (((self.world.tick + phase_off) as f32 * 0.035 + bx as f32 * 0.07).sin() * 1.8).round() as i32;
+                    let chain_bot = by - br;
+                    for ly in (24..chain_bot).step_by(5) {
+                        let t_c = (ly - 24) as f32 / (chain_bot - 24).max(1) as f32;
+                        let lx = bx + (sway as f32 * t_c).round() as i32;
+                        fill_rect(fb, lx - 1, ly, 2, 4, 0x4A465C);
+                    }
+                    draw_tarnished_bell(fb, bx, by, br, bflash, self.world.tick + phase_off);
+                }
             }
             4 => {
-                // Cut 5 (5s): Summit Reveal — moonlit parapet + The Cube slams right on 0:12.0!
-                let pan_y = (120 - local).max(0) as f32 * 0.22;
+                // Cut 5 (5s): Summit Reveal — empty parapet -> fast sky drop -> icy slam + glint!
+                let pan_y = (120 - local).max(0) as f32 * 0.18;
                 let b = floor_biome(1);
-                draw_biome_backdrop(fb, 0, b, RoomKind::Start, self.world.tick, 0.0, pan_y, 0, 0);
+                let shk = self.world.fx.shake as i32;
+                let sx = if shk > 0 { ((self.world.tick as i32 * 7) % (shk * 2 + 1)) - shk } else { 0 };
+                let sy = if shk > 0 { ((self.world.tick as i32 * 11) % (shk * 2 + 1)) - shk } else { 0 };
+                draw_biome_backdrop(fb, 0, b, RoomKind::Start, self.world.tick, sx as f32, pan_y + sy as f32, 0, 0);
                 for m in 0..28u32 {
                     let speed = 1 + (m % 2);
                     let my = ((self.world.tick * speed + m * 29) % (SCREEN_H as u32 + 12)) as i32 - 6;
@@ -101,23 +117,74 @@ impl CubeGame {
                         - 8;
                     put_px(fb, mx, my, if m % 3 == 0 { 0xEAF8FF } else { 0x8CDFFF });
                 }
-                fill_rect(fb, 0, 198, SCREEN_W as i32, 72, 0x110B1A);
-                fill_rect(fb, 0, 198, SCREEN_W as i32, 3, 0xE6F8FF);
-                fill_rect(fb, 0, 201, SCREEN_W as i32, 2, 0x5C4D7D);
-                let squash = if local < 14 {
-                    -0.38 * (1.0 - local as f32 / 14.0)
-                } else {
-                    0.0
-                };
-                let glint = if local < 14 || (local / 22) % 2 == 0 { 10 } else { 0 };
-                if local < 26 {
-                    let r = 10 + local * 3;
-                    draw_ring(fb, 240, 196, r, 1, 0x9DEFFF, (195 - local * 7).max(0) as u32);
+                let floor_y = 198 + sy;
+                fill_rect(fb, 0, floor_y, SCREEN_W as i32, 72, 0x110B1A);
+                fill_rect(fb, 0, floor_y, SCREEN_W as i32, 3, 0xE6F8FF);
+                fill_rect(fb, 0, floor_y + 3, SCREEN_W as i32, 2, 0x5C4D7D);
+
+                // Drop from sky (local 10..22), slam at local 22 (t == 742)
+                if local >= 10 {
+                    let drop_t = ((local - 10) as f32 / 12.0).clamp(0.0, 1.0);
+                    let cube_y = if local < 22 {
+                        (18.0 + drop_t * drop_t * (floor_y as f32 - 18.0)) as i32
+                    } else {
+                        floor_y
+                    };
+                    let cx = 240 + sx;
+                    let since_slam = local - 22;
+                    if local < 22 {
+                        // Falling cyan speed streak
+                        fill_rect_alpha(fb, cx - 8, (cube_y - 44).max(24), 16, 36, 0x7CF3FF, 95);
+                    } else {
+                        fill_ellipse_alpha(fb, cx, floor_y - 1, 13, 2, 0x06040D, 150);
+                        if since_slam < 26 {
+                            let r = 10 + since_slam * 3;
+                            draw_ring(fb, cx, floor_y - 2, r, 1, 0x9DEFFF, (215 - since_slam * 8).max(0) as u32);
+                            // Crisp snow/ice spray chips bursting outward
+                            for k in 0..8i32 {
+                                let dir = if k % 2 == 0 { -1 } else { 1 };
+                                let spx = cx + dir * (6 + since_slam * (2 + k / 2));
+                                let spy = floor_y - 3 - ((since_slam * (4 - k / 3)) - (since_slam * since_slam) / 4).max(0);
+                                put_px(fb, spx, spy, if k % 3 == 0 { 0xFFFFFF } else { 0x9DEFFF });
+                            }
+                        }
+                    }
+                    let (scale_x, scale_y) = if local < 22 {
+                        (0.84, 1.24)
+                    } else if since_slam < 14 {
+                        let k = 1.0 - since_slam as f32 / 14.0;
+                        (1.0 + 0.30 * k, 1.0 - 0.28 * k)
+                    } else {
+                        (1.0, 1.0)
+                    };
+                    if !self.sprites.blit_bottom_center_transformed(
+                        SpriteKey::Cube,
+                        fb,
+                        cx,
+                        cube_y,
+                        false,
+                        since_slam == 0 || since_slam == 1,
+                        0.0,
+                        scale_x,
+                        scale_y,
+                    ) {
+                        let squash = if local < 22 { 0.24 } else if since_slam < 14 { -0.34 * (1.0 - since_slam as f32 / 14.0) } else { 0.0 };
+                        let glint = if (40..54).contains(&local) || (local / 22) % 2 == 0 { 10 } else { 0 };
+                        draw_the_cube(
+                            fb, cx, cube_y, true, true, false, false, false, false,
+                            SpikeFace::Right, false, squash, glint, self.world.tick,
+                        );
+                    }
+                    // Sunglasses sparkle flash synced with Sfx::Prism at local == 42 (t == 762)!
+                    if (42..54).contains(&local) {
+                        let arm = if (44..50).contains(&local) { 5 } else { 3 };
+                        let gx = cx + 6;
+                        let gy = cube_y - 12;
+                        fill_rect(fb, gx - arm, gy, arm * 2 + 1, 1, 0xFFFFFF);
+                        fill_rect(fb, gx, gy - arm, 1, arm * 2 + 1, 0xFFFFFF);
+                        put_px(fb, gx, gy, 0x9DEFFF);
+                    }
                 }
-                draw_the_cube(
-                    fb, 240, 198, true, true, false, false, false, false,
-                    SpikeFace::Right, false, squash, glint, self.world.tick,
-                );
             }
             _ => {
                 // Cut 6 (5s): High Spire Overlook — Clockwork Keep silhouette, Cube & Ashton standoff!
@@ -127,11 +194,22 @@ impl CubeGame {
                 fill_rect(fb, 0, 198, SCREEN_W as i32, 72, 0x110B1A);
                 fill_rect(fb, 0, 198, SCREEN_W as i32, 3, 0xD8EAFF);
                 fill_rect(fb, 0, 201, SCREEN_W as i32, 2, 0x4E4A75);
-                draw_the_cube(
-                    fb, 168, 198, true, true, false, false, false, false,
-                    SpikeFace::Right, false, 0.0, if (local / 18) % 2 == 0 { 8 } else { 0 }, self.world.tick,
-                );
-                crate::sprites::draw_ashton(fb, 316, 198, false, self.world.tick);
+                if self.sprites.has(SpriteKey::Cube) {
+                    fill_ellipse_alpha(fb, 168, 197, 12, 2, 0x06040D, 150);
+                }
+                if !self.sprites.blit_bottom_center(SpriteKey::Cube, fb, 168, 198, false, false) {
+                    draw_the_cube(
+                        fb, 168, 198, true, true, false, false, false, false,
+                        SpikeFace::Right, false, 0.0, if (local / 18) % 2 == 0 { 8 } else { 0 }, self.world.tick,
+                    );
+                }
+                if self.sprites.has(SpriteKey::Ashton) {
+                    fill_ellipse_alpha(fb, 316, 197, 10, 2, 0x06040D, 140);
+                }
+                let ashton_frame = (self.world.tick as usize / 11) % self.sprites.frame_count(SpriteKey::Ashton).max(1);
+                if !self.sprites.blit_frame_bottom_center(SpriteKey::Ashton, fb, 316, 198, ashton_frame, true, false) {
+                    crate::sprites::draw_ashton(fb, 316, 198, false, self.world.tick);
+                }
             }
         }
         // Crisp letterbox bars & dynamic caption band

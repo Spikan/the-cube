@@ -281,10 +281,19 @@ impl CubeGame {
                 self.world.tick = self.world.tick.wrapping_add(1);
                 let t = self.world.menu.intro_tick.saturating_add(1);
                 self.world.menu.intro_tick = t;
-                // Dramatic landing thud synced directly to the 0:12.0 musical drop (frame 720)!
-                if t == 720 {
+                // Resonant belfry bell toll during Cut 4 (Tarnished Bells close-up)
+                if t == 540 {
+                    self.audio.trigger_bounce(1);
+                }
+                // Cut 5 (Summit Reveal): whoosh drop -> crisp icy slam -> sunglasses glint chime!
+                if t == 730 {
+                    self.audio.trigger(Sfx::Dash);
+                } else if t == 742 {
+                    self.audio.trigger(Sfx::Shatter);
                     self.audio.trigger(Sfx::Land);
-                    self.world.fx.shake = 6;
+                    self.world.fx.shake = 9;
+                } else if t == 762 {
+                    self.audio.trigger(Sfx::Prism);
                 }
                 if self.world.fx.shake > 0 {
                     self.world.fx.shake -= 1;
