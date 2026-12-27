@@ -727,12 +727,11 @@ fn main() {
             cube_engine::Mode::Playing
         } else {
             eprintln!("Warning: unknown --room '{key}', starting normally.");
-            if skip_intro { cube_engine::Mode::Title } else { cube_engine::Mode::Intro }
+            cube_engine::Mode::Title
         }
-    } else if skip_intro {
-        cube_engine::Mode::Title
     } else {
-        cube_engine::Mode::Intro
+        let _ = skip_intro;
+        cube_engine::Mode::Title
     };
 
     let event_loop = EventLoop::new().expect("Failed to create winit EventLoop");

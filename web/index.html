@@ -706,9 +706,18 @@
       let curId = -1;
       let unlocked = false;
       let wantPlay = false;
-      // Dedicated loop start points (in seconds) so `title_intro.mp3` loops back to the Title
-      // theme at 0:22.0 instead of replaying the 22s intro cutscene!
+      // Dedicated start & loop points (in seconds) so `title_intro.mp3` starts and loops
+      // right at the Title theme (0:22.6) instead of playing the old 22s intro cutscene.
       const LOOP_START_BY_FILE = { './music/title_intro.mp3': 22.6 };
+      let pendingSeek = null;
+      const applyPendingSeek = () => {
+        if (pendingSeek !== null && el.readyState >= 1) {
+          const t = pendingSeek;
+          pendingSeek = null;
+          try { el.currentTime = t; } catch (_) {}
+        }
+      };
+      el.addEventListener('loadedmetadata', applyPendingSeek);
       el.addEventListener('ended', () => {
         const start = MUSIC_FILES[curId] ? (LOOP_START_BY_FILE[MUSIC_FILES[curId]] || 0) : 0;
         try { el.currentTime = start; } catch (_) {}
@@ -746,8 +755,11 @@
         if (id !== curId && id >= 0 && id < MUSIC_FILES.length) {
           curId = id;
           const src = MUSIC_FILES[id];
-          el.loop = !(LOOP_START_BY_FILE[src] > 0);
+          const startAt = LOOP_START_BY_FILE[src] || 0;
+          el.loop = !(startAt > 0);
           el.src = src;
+          pendingSeek = startAt > 0 ? startAt : null;
+          if (pendingSeek !== null) applyPendingSeek();
           if (unlocked) playEl();
         } else if (unlocked && el.paused && el.src) {
           playEl();
@@ -760,7 +772,15 @@
         }
       };
       const getTime = () => el.currentTime || 0;
-      const setTime = (t) => { try { if (el.src) el.currentTime = t; } catch (_) {} };
+      const setTime = (t) => {
+        if (!el.src) return;
+        if (el.readyState >= 1) {
+          pendingSeek = null;
+          try { el.currentTime = t; } catch (_) {}
+        } else {
+          pendingSeek = t;
+        }
+      };
       return { configure, sync, unlock, getTime, setTime };
     })();
 
