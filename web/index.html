@@ -292,10 +292,43 @@
           vUv = vec2(p.x * 0.5 + 0.5, 0.5 - p.y * 0.5);
           gl_Position = vec4(p, 0.0, 1.0);
         }`;
-      const fsSrc = `#version 300 es
+      const fsExtract = `#version 300 es
+        precision highp float;
+        uniform sampler2D uSrc;
+        in vec2 vUv;
+        out vec4 outCol;
+        void main() {
+          vec3 c = texture(uSrc, vUv).rgb;
+          float mx = max(c.r, max(c.g, c.b));
+          float mn = min(c.r, min(c.g, c.b));
+          float sat = mx - mn;
+          float bright = smoothstep(0.38, 0.90, mx);
+          float colored = smoothstep(0.16, 0.48, sat);
+          outCol = vec4(c * (bright * colored), 1.0);
+        }`;
+      const fsBlur = `#version 300 es
+        precision highp float;
+        uniform sampler2D uSrc;
+        uniform vec2 uDir;
+        uniform vec2 uSize;
+        in vec2 vUv;
+        out vec4 outCol;
+        void main() {
+          vec2 uv = vec2(vUv.x, 1.0 - vUv.y);
+          vec2 s = uDir / uSize;
+          vec3 sum = texture(uSrc, uv).rgb * 0.227027;
+          sum += texture(uSrc, clamp(uv + s * 1.3846, 0.0, 1.0)).rgb * 0.194595;
+          sum += texture(uSrc, clamp(uv - s * 1.3846, 0.0, 1.0)).rgb * 0.194595;
+          sum += texture(uSrc, clamp(uv + s * 3.2308, 0.0, 1.0)).rgb * 0.121622;
+          sum += texture(uSrc, clamp(uv - s * 3.2308, 0.0, 1.0)).rgb * 0.121622;
+          sum += texture(uSrc, clamp(uv + s * 5.1500, 0.0, 1.0)).rgb * 0.070270;
+          sum += texture(uSrc, clamp(uv - s * 5.1500, 0.0, 1.0)).rgb * 0.070270;
+          outCol = vec4(sum, 1.0);
+        }`;
+      const fsComp = `#version 300 es
         precision highp float;
         uniform sampler2D uTex;
-        uniform vec2 uTexSize;
+        uniform sampler2D uBloom;
         uniform float uTime;
         uniform float uHeat;
         uniform float uChroma;
@@ -303,71 +336,34 @@
         uniform float uFxOn;
         in vec2 vUv;
         out vec4 outCol;
-
-        vec3 emissive(vec3 c) {
-          float mx = max(c.r, max(c.g, c.b));
-          float mn = min(c.r, min(c.g, c.b));
-          float sat = mx - mn;
-          // Catch glowing cyan ice, stained glass, torches, fireballs, coins & furnace vents
-          // while keeping dark stone & crisp white HUD text un-bloomed.
-          float bright = smoothstep(0.34, 0.88, mx);
-          float colored = smoothstep(0.14, 0.44, sat);
-          return c * (bright * colored);
-        }
-
         void main() {
           vec2 uv = vUv;
           if (uFxOn < 0.5) {
             outCol = vec4(texture(uTex, uv).rgb, 1.0);
             return;
           }
-          // Organic rising furnace heat-haze shimmer in fiery zones (masked away from HUD).
           float hudMask = smoothstep(0.11, 0.22, uv.y) * smoothstep(0.96, 0.84, uv.y);
           if (uHeat > 0.01) {
             float w1 = sin(uv.y * 42.0 - uTime * 5.6 + uv.x * 9.0);
             float w2 = cos(uv.y * 78.0 - uTime * 8.4 - uv.x * 15.0) * 0.45;
-            uv.x = clamp(uv.x + (w1 + w2) * 0.0026 * uHeat * hudMask, 0.0, 1.0);
+            uv.x = clamp(uv.x + (w1 + w2) * 0.0024 * uHeat * hudMask, 0.0, 1.0);
           }
-
-          // Punchy hit-impact radial chromatic aberration on boss slams, Bell staggers & heavy hits.
           vec3 base;
           if (uChroma > 0.02) {
-            vec2 dir = (uv - 0.5) * (0.0135 * uChroma);
+            vec2 dir = (uv - 0.5) * (0.012 * uChroma);
             base.r = texture(uTex, clamp(uv + dir, 0.0, 1.0)).r;
             base.g = texture(uTex, uv).g;
             base.b = texture(uTex, clamp(uv - dir, 0.0, 1.0)).b;
           } else {
             base = texture(uTex, uv).rgb;
           }
-
-          // 3-ring 24-tap wide atmospheric GPU bloom (3px tight core + 9px halo + 19px ambient spill!).
-          vec2 px = 1.0 / uTexSize;
-          vec3 bTight = vec3(0.0);
-          vec3 bMid   = vec3(0.0);
-          vec3 bWide  = vec3(0.0);
-          const vec2 D8[8] = vec2[8](
-            vec2( 1.0,  0.0), vec2(-1.0,  0.0), vec2( 0.0,  1.0), vec2( 0.0, -1.0),
-            vec2( 0.707,  0.707), vec2(-0.707,  0.707), vec2( 0.707, -0.707), vec2(-0.707, -0.707)
-          );
-          for (int i = 0; i < 8; i++) {
-            vec2 d = D8[i];
-            vec2 dRot = vec2(d.x * 0.9239 - d.y * 0.3827, d.x * 0.3827 + d.y * 0.9239);
-            bTight += emissive(texture(uTex, clamp(uv + d    * px *  3.0, 0.0, 1.0)).rgb);
-            bMid   += emissive(texture(uTex, clamp(uv + dRot * px *  9.0, 0.0, 1.0)).rgb);
-            bWide  += emissive(texture(uTex, clamp(uv + d    * px * 19.0, 0.0, 1.0)).rgb);
-          }
-          vec3 bloom = (bTight * 0.065 + bMid * 0.055 + bWide * 0.048) * (1.0 + uHeat * 0.25);
-
-          // Rich twilight filmic contrast & subtle saturation lift so cold cyan & warm amber pop.
-          vec3 col = pow(max(base, vec3(0.0)), vec3(1.06));
+          vec3 bloom = texture(uBloom, vec2(uv.x, 1.0 - uv.y)).rgb * (0.82 + uHeat * 0.22);
+          vec3 col = pow(max(base, vec3(0.0)), vec3(1.05));
           float lum = dot(col, vec3(0.299, 0.587, 0.114));
-          col = mix(vec3(lum), col, 1.12);
-          // Screen-style soft bloom blend (luminous halos without blowing out highlights to flat white).
-          col = 1.0 - (1.0 - clamp(col, 0.0, 1.0)) * (1.0 - clamp(bloom, 0.0, 0.85));
-
-          // Atmospheric edge vignette + Bullet-Time icy focus lens.
-          float rEdge = smoothstep(0.32, 0.92, length(vUv - 0.5));
-          col *= mix(1.0, 0.84, rEdge);
+          col = mix(vec3(lum), col, 1.10);
+          col = 1.0 - (1.0 - clamp(col, 0.0, 1.0)) * (1.0 - clamp(bloom, 0.0, 0.80));
+          float rEdge = smoothstep(0.34, 0.94, length(vUv - 0.5));
+          col *= mix(1.0, 0.85, rEdge);
           if (uAimDim > 0.01) {
             col = mix(col, col * vec3(0.76, 0.98, 1.22) + vec3(0.0, 0.03, 0.07), rEdge * 0.65 * uAimDim);
           }
@@ -383,15 +379,20 @@
         }
         return s;
       };
-      const vs = compile(gl.VERTEX_SHADER, vsSrc);
-      const fs = compile(gl.FRAGMENT_SHADER, fsSrc);
-      if (!vs || !fs) {
+      const mkProg = (fsCode) => {
+        const vs = compile(gl.VERTEX_SHADER, vsSrc);
+        const fs = compile(gl.FRAGMENT_SHADER, fsCode);
+        if (!vs || !fs) return null;
+        const p = gl.createProgram();
+        gl.attachShader(p, vs); gl.attachShader(p, fs); gl.linkProgram(p);
+        return p;
+      };
+      const pExtract = mkProg(fsExtract);
+      const pBlur = mkProg(fsBlur);
+      const pComp = mkProg(fsComp);
+      if (!pExtract || !pBlur || !pComp) {
         return { isGpu: false, init() {}, present() {} };
       }
-      const prog = gl.createProgram();
-      gl.attachShader(prog, vs);
-      gl.attachShader(prog, fs);
-      gl.linkProgram(prog);
       const vao = gl.createVertexArray();
       const tex = gl.createTexture();
       gl.bindTexture(gl.TEXTURE_2D, tex);
@@ -399,50 +400,99 @@
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      const loc = {
-        tex: gl.getUniformLocation(prog, 'uTex'),
-        texSize: gl.getUniformLocation(prog, 'uTexSize'),
-        time: gl.getUniformLocation(prog, 'uTime'),
-        heat: gl.getUniformLocation(prog, 'uHeat'),
-        chroma: gl.getUniformLocation(prog, 'uChroma'),
-        aimDim: gl.getUniformLocation(prog, 'uAimDim'),
-        fxOn: gl.getUniformLocation(prog, 'uFxOn'),
+      const mkFbo = () => {
+        const t = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, t);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        const f = gl.createFramebuffer();
+        gl.bindFramebuffer(gl.FRAMEBUFFER, f);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        return { tex: t, fbo: f };
       };
-      let texW = 480, texH = 270;
+      const fboA = mkFbo(), fboB = mkFbo();
+      const locExtSrc = gl.getUniformLocation(pExtract, 'uSrc');
+      const locBlurSrc = gl.getUniformLocation(pBlur, 'uSrc');
+      const locBlurDir = gl.getUniformLocation(pBlur, 'uDir');
+      const locBlurSz = gl.getUniformLocation(pBlur, 'uSize');
+      const loc = {
+        tex: gl.getUniformLocation(pComp, 'uTex'),
+        bloom: gl.getUniformLocation(pComp, 'uBloom'),
+        time: gl.getUniformLocation(pComp, 'uTime'),
+        heat: gl.getUniformLocation(pComp, 'uHeat'),
+        chroma: gl.getUniformLocation(pComp, 'uChroma'),
+        aimDim: gl.getUniformLocation(pComp, 'uAimDim'),
+        fxOn: gl.getUniformLocation(pComp, 'uFxOn'),
+      };
+      let texW = 480, texH = 270, bw = 240, bh = 135;
       const syncSize = () => {
         const r = cvs.getBoundingClientRect();
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        const bw = Math.max(texW, Math.round(r.width * dpr));
-        const bh = Math.max(texH, Math.round(r.height * dpr));
-        if (cvs.width !== bw || cvs.height !== bh) {
-          cvs.width = bw;
-          cvs.height = bh;
+        const pw = Math.max(texW, Math.round(r.width * dpr));
+        const ph = Math.max(texH, Math.round(r.height * dpr));
+        if (cvs.width !== pw || cvs.height !== ph) {
+          cvs.width = pw;
+          cvs.height = ph;
         }
       };
       window.addEventListener('resize', syncSize);
       return {
         isGpu: true,
         init(w, h) {
-          texW = w; texH = h;
+          texW = w; texH = h; bw = (w >> 1) || 1; bh = (h >> 1) || 1;
           gl.bindTexture(gl.TEXTURE_2D, tex);
           gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+          for (const fb of [fboA, fboB]) {
+            gl.bindTexture(gl.TEXTURE_2D, fb.tex);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, bw, bh, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+          }
           syncSize();
         },
         present(rgba, tSec, heat, chroma, aimDim, fxOn) {
           syncSize();
-          gl.viewport(0, 0, cvs.width, cvs.height);
+          gl.activeTexture(gl.TEXTURE0);
           gl.bindTexture(gl.TEXTURE_2D, tex);
           gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, texW, texH, gl.RGBA, gl.UNSIGNED_BYTE, rgba);
-          gl.useProgram(prog);
           gl.bindVertexArray(vao);
+          if (fxOn) {
+            gl.viewport(0, 0, bw, bh);
+            gl.bindFramebuffer(gl.FRAMEBUFFER, fboA.fbo);
+            gl.useProgram(pExtract);
+            gl.uniform1i(locExtSrc, 0);
+            gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+            gl.bindFramebuffer(gl.FRAMEBUFFER, fboB.fbo);
+            gl.useProgram(pBlur);
+            gl.bindTexture(gl.TEXTURE_2D, fboA.tex);
+            gl.uniform1i(locBlurSrc, 0);
+            gl.uniform2f(locBlurDir, 1.0, 0.0);
+            gl.uniform2f(locBlurSz, bw, bh);
+            gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+            gl.bindFramebuffer(gl.FRAMEBUFFER, fboA.fbo);
+            gl.bindTexture(gl.TEXTURE_2D, fboB.tex);
+            gl.uniform2f(locBlurDir, 0.0, 1.0);
+            gl.drawArrays(gl.TRIANGLES, 0, 3);
+            gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+          }
+          gl.viewport(0, 0, cvs.width, cvs.height);
+          gl.useProgram(pComp);
+          gl.activeTexture(gl.TEXTURE0);
+          gl.bindTexture(gl.TEXTURE_2D, tex);
           gl.uniform1i(loc.tex, 0);
-          gl.uniform2f(loc.texSize, texW, texH);
+          gl.activeTexture(gl.TEXTURE1);
+          gl.bindTexture(gl.TEXTURE_2D, fboA.tex);
+          gl.uniform1i(loc.bloom, 1);
           gl.uniform1f(loc.time, tSec);
           gl.uniform1f(loc.heat, heat);
           gl.uniform1f(loc.chroma, chroma);
           gl.uniform1f(loc.aimDim, aimDim);
           gl.uniform1f(loc.fxOn, fxOn ? 1.0 : 0.0);
           gl.drawArrays(gl.TRIANGLES, 0, 3);
+          gl.activeTexture(gl.TEXTURE0);
         },
       };
     }

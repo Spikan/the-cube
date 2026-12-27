@@ -1,12 +1,70 @@
-//! `wgpu` GPU shader presenter for THE CUBE (`480×270` pixel-art texture -> native-resolution
-//! 3-ring selective emissive bloom, twilight filmic contrast, furnace heat shimmer, hit chroma,
-//! Bullet-Time frost focus lens, aspect-preserving 16:9 letterbox, and tear-free `AutoVsync`).
+//! `wgpu` GPU shader presenter for THE CUBE (`480×270` crisp `Nearest` pixel-art base +
+//! true 3-pass separable Gaussian bloom on half-res `240×135` `Linear` ping-pong targets,
+//! twilight filmic contrast, furnace heat shimmer, hit chroma, Bullet-Time frost lens,
+//! aspect-preserving 16:9 letterbox, and tear-free `AutoVsync`).
 
 use std::sync::Arc;
 use winit::dpi::PhysicalSize;
 use winit::window::Window;
 
-const WGSL_SHADER: &str = r#"
+const WGSL_BLOOM: &str = r#"
+struct BlurParams {
+    dir: vec2<f32>,
+    tex_size: vec2<f32>,
+};
+
+@group(0) @binding(0) var u_src: texture_2d<f32>;
+@group(0) @binding(1) var u_samp: sampler;
+@group(0) @binding(2) var<uniform> p: BlurParams;
+
+struct VsOut {
+    @builtin(position) pos: vec4<f32>,
+    @location(0) uv: vec2<f32>,
+};
+
+@vertex
+fn vs_main(@builtin(vertex_index) idx: u32) -> VsOut {
+    var verts = array<vec2<f32>, 3>(
+        vec2<f32>(-1.0, -1.0),
+        vec2<f32>( 3.0, -1.0),
+        vec2<f32>(-1.0,  3.0),
+    );
+    var out: VsOut;
+    let xy = verts[idx];
+    out.pos = vec4<f32>(xy, 0.0, 1.0);
+    out.uv = vec2<f32>(xy.x * 0.5 + 0.5, 0.5 - xy.y * 0.5);
+    return out;
+}
+
+@fragment
+fn fs_extract(in: VsOut) -> @location(0) vec4<f32> {
+    let c = textureSample(u_src, u_samp, in.uv).rgb;
+    let mx = max(c.r, max(c.g, c.b));
+    let mn = min(c.r, min(c.g, c.b));
+    let sat = mx - mn;
+    // Extract saturated bright cyan ice, torches, fireballs, stained glass & furnace vents
+    // while keeping dark stone and pure white HUD text un-bloomed.
+    let bright = smoothstep(0.38, 0.90, mx);
+    let colored = smoothstep(0.16, 0.48, sat);
+    return vec4<f32>(c * (bright * colored), 1.0);
+}
+
+@fragment
+fn fs_blur(in: VsOut) -> @location(0) vec4<f32> {
+    let step_uv = p.dir / p.tex_size;
+    // Smooth 9-tap separable Gaussian (with hardware linear filtering -> silky 17-tap kernel!).
+    var sum = textureSample(u_src, u_samp, in.uv).rgb * 0.227027;
+    sum += textureSample(u_src, u_samp, clamp(in.uv + step_uv * 1.3846, vec2<f32>(0.0), vec2<f32>(1.0))).rgb * 0.194595;
+    sum += textureSample(u_src, u_samp, clamp(in.uv - step_uv * 1.3846, vec2<f32>(0.0), vec2<f32>(1.0))).rgb * 0.194595;
+    sum += textureSample(u_src, u_samp, clamp(in.uv + step_uv * 3.2308, vec2<f32>(0.0), vec2<f32>(1.0))).rgb * 0.121622;
+    sum += textureSample(u_src, u_samp, clamp(in.uv - step_uv * 3.2308, vec2<f32>(0.0), vec2<f32>(1.0))).rgb * 0.121622;
+    sum += textureSample(u_src, u_samp, clamp(in.uv + step_uv * 5.1500, vec2<f32>(0.0), vec2<f32>(1.0))).rgb * 0.070270;
+    sum += textureSample(u_src, u_samp, clamp(in.uv - step_uv * 5.1500, vec2<f32>(0.0), vec2<f32>(1.0))).rgb * 0.070270;
+    return vec4<f32>(sum, 1.0);
+}
+"#;
+
+const WGSL_COMPOSITE: &str = r#"
 struct Uniforms {
     tex_size: vec2<f32>,
     time: f32,
@@ -18,8 +76,10 @@ struct Uniforms {
 };
 
 @group(0) @binding(0) var u_tex: texture_2d<f32>;
-@group(0) @binding(1) var u_samp: sampler;
-@group(0) @binding(2) var<uniform> u: Uniforms;
+@group(0) @binding(1) var u_nearest: sampler;
+@group(0) @binding(2) var u_bloom: texture_2d<f32>;
+@group(0) @binding(3) var u_linear: sampler;
+@group(0) @binding(4) var<uniform> u: Uniforms;
 
 struct VsOut {
     @builtin(position) pos: vec4<f32>,
@@ -40,77 +100,46 @@ fn vs_main(@builtin(vertex_index) idx: u32) -> VsOut {
     return out;
 }
 
-fn emissive(c: vec3<f32>) -> vec3<f32> {
-    let mx = max(c.r, max(c.g, c.b));
-    let mn = min(c.r, min(c.g, c.b));
-    let sat = mx - mn;
-    let bright = smoothstep(0.34, 0.88, mx);
-    let colored = smoothstep(0.14, 0.44, sat);
-    return c * (bright * colored);
-}
-
 @fragment
 fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     var uv = in.uv;
     if (u.fx_on < 0.5) {
-        return vec4<f32>(textureSample(u_tex, u_samp, uv).rgb, 1.0);
+        return vec4<f32>(textureSample(u_tex, u_nearest, uv).rgb, 1.0);
     }
 
-    // Organic rising furnace heat-haze shimmer in fiery zones (masked away from HUD rows).
+    // Organic rising furnace heat-haze shimmer in fiery zones (masked cleanly away from HUD rows).
     let hud_mask = smoothstep(0.11, 0.22, uv.y) * smoothstep(0.96, 0.84, uv.y);
     if (u.heat > 0.01) {
         let w1 = sin(uv.y * 42.0 - u.time * 5.6 + uv.x * 9.0);
         let w2 = cos(uv.y * 78.0 - u.time * 8.4 - uv.x * 15.0) * 0.45;
-        uv.x = clamp(uv.x + (w1 + w2) * 0.0026 * u.heat * hud_mask, 0.0, 1.0);
+        uv.x = clamp(uv.x + (w1 + w2) * 0.0024 * u.heat * hud_mask, 0.0, 1.0);
     }
 
     // Punchy hit-impact radial chromatic aberration on boss slams, Bell staggers & heavy hits.
     var base: vec3<f32>;
     if (u.chroma > 0.02) {
-        let dir = (uv - vec2<f32>(0.5, 0.5)) * (0.0135 * u.chroma);
-        let r = textureSample(u_tex, u_samp, clamp(uv + dir, vec2<f32>(0.0), vec2<f32>(1.0))).r;
-        let g = textureSample(u_tex, u_samp, uv).g;
-        let b = textureSample(u_tex, u_samp, clamp(uv - dir, vec2<f32>(0.0), vec2<f32>(1.0))).b;
+        let dir = (uv - vec2<f32>(0.5, 0.5)) * (0.012 * u.chroma);
+        let r = textureSample(u_tex, u_nearest, clamp(uv + dir, vec2<f32>(0.0), vec2<f32>(1.0))).r;
+        let g = textureSample(u_tex, u_nearest, uv).g;
+        let b = textureSample(u_tex, u_nearest, clamp(uv - dir, vec2<f32>(0.0), vec2<f32>(1.0))).b;
         base = vec3<f32>(r, g, b);
     } else {
-        base = textureSample(u_tex, u_samp, uv).rgb;
+        base = textureSample(u_tex, u_nearest, uv).rgb;
     }
 
-    // 3-ring 24-tap wide atmospheric GPU bloom (3px tight core + 9px halo + 19px ambient spill).
-    let px = vec2<f32>(1.0, 1.0) / u.tex_size;
-    var d8 = array<vec2<f32>, 8>(
-        vec2<f32>( 1.0,    0.0),
-        vec2<f32>(-1.0,    0.0),
-        vec2<f32>( 0.0,    1.0),
-        vec2<f32>( 0.0,   -1.0),
-        vec2<f32>( 0.707,  0.707),
-        vec2<f32>(-0.707,  0.707),
-        vec2<f32>( 0.707, -0.707),
-        vec2<f32>(-0.707, -0.707),
-    );
-    var b_tight = vec3<f32>(0.0);
-    var b_mid = vec3<f32>(0.0);
-    var b_wide = vec3<f32>(0.0);
-    for (var i: u32 = 0u; i < 8u; i = i + 1u) {
-        let d = d8[i];
-        let d_rot = vec2<f32>(d.x * 0.9239 - d.y * 0.3827, d.x * 0.3827 + d.y * 0.9239);
-        b_tight += emissive(textureSample(u_tex, u_samp, clamp(uv + d     * px *  3.0, vec2<f32>(0.0), vec2<f32>(1.0))).rgb);
-        b_mid   += emissive(textureSample(u_tex, u_samp, clamp(uv + d_rot * px *  9.0, vec2<f32>(0.0), vec2<f32>(1.0))).rgb);
-        b_wide  += emissive(textureSample(u_tex, u_samp, clamp(uv + d     * px * 19.0, vec2<f32>(0.0), vec2<f32>(1.0))).rgb);
-    }
-    let bloom = (b_tight * 0.065 + b_mid * 0.055 + b_wide * 0.048) * (1.0 + u.heat * 0.25);
+    let bloom = textureSample(u_bloom, u_linear, uv).rgb * (0.82 + u.heat * 0.22);
 
     // Rich twilight filmic contrast & subtle saturation lift.
-    var col = pow(max(base, vec3<f32>(0.0)), vec3<f32>(1.06));
+    var col = pow(max(base, vec3<f32>(0.0)), vec3<f32>(1.05));
     let lum = dot(col, vec3<f32>(0.299, 0.587, 0.114));
-    col = mix(vec3<f32>(lum), col, 1.12);
-    // Screen-style soft bloom blend.
+    col = mix(vec3<f32>(lum), col, 1.10);
+    // Screen-style soft bloom blend: velvety continuous glow with zero sprite duplication!
     col = vec3<f32>(1.0) - (vec3<f32>(1.0) - clamp(col, vec3<f32>(0.0), vec3<f32>(1.0)))
-        * (vec3<f32>(1.0) - clamp(bloom, vec3<f32>(0.0), vec3<f32>(0.85)));
+        * (vec3<f32>(1.0) - clamp(bloom, vec3<f32>(0.0), vec3<f32>(0.80)));
 
     // Atmospheric edge vignette + Bullet-Time icy focus lens.
-    let r_edge = smoothstep(0.32, 0.92, length(in.uv - vec2<f32>(0.5, 0.5)));
-    col *= mix(1.0, 0.84, r_edge);
+    let r_edge = smoothstep(0.34, 0.94, length(in.uv - vec2<f32>(0.5, 0.5)));
+    col *= mix(1.0, 0.85, r_edge);
     if (u.aim_dim > 0.01) {
         let frost = col * vec3<f32>(0.76, 0.98, 1.22) + vec3<f32>(0.0, 0.03, 0.07);
         col = mix(col, frost, r_edge * 0.65 * u.aim_dim);
@@ -118,6 +147,13 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     return vec4<f32>(clamp(col, vec3<f32>(0.0), vec3<f32>(1.0)), 1.0);
 }
 "#;
+
+#[repr(C)]
+#[derive(Copy, Clone, bytemuck::Pod, bytemuck::Zeroable)]
+struct BlurParams {
+    dir: [f32; 2],
+    tex_size: [f32; 2],
+}
 
 #[repr(C)]
 #[derive(Copy, Clone, bytemuck::Pod, bytemuck::Zeroable)]
@@ -136,9 +172,16 @@ pub struct GpuPresenter {
     device: wgpu::Device,
     queue: wgpu::Queue,
     config: wgpu::SurfaceConfiguration,
-    pipeline: wgpu::RenderPipeline,
-    bind_group: wgpu::BindGroup,
+    extract_pipeline: wgpu::RenderPipeline,
+    blur_pipeline: wgpu::RenderPipeline,
+    composite_pipeline: wgpu::RenderPipeline,
+    extract_bg: wgpu::BindGroup,
+    blur_h_bg: wgpu::BindGroup,
+    blur_v_bg: wgpu::BindGroup,
+    composite_bg: wgpu::BindGroup,
     texture: wgpu::Texture,
+    bloom_a_view: wgpu::TextureView,
+    bloom_b_view: wgpu::TextureView,
     uniform_buf: wgpu::Buffer,
     tex_w: u32,
     tex_h: u32,
@@ -172,7 +215,6 @@ impl GpuPresenter {
         .expect("Failed to create wgpu device");
 
         let caps = surface.get_capabilities(&adapter);
-        // Prefer non-sRGB surface format so WGSL gamma math matches WebGL2 1:1.
         let format = caps
             .formats
             .iter()
@@ -212,7 +254,33 @@ impl GpuPresenter {
             view_formats: &[],
         });
         let tex_view = texture.create_view(&wgpu::TextureViewDescriptor::default());
-        let sampler = device.create_sampler(&wgpu::SamplerDescriptor {
+
+        // Half-res (240×135) ping-pong textures for silky separable Gaussian bloom.
+        let bw = (tex_w / 2).max(1);
+        let bh = (tex_h / 2).max(1);
+        let mk_bloom_tex = |label: &str| {
+            device.create_texture(&wgpu::TextureDescriptor {
+                label: Some(label),
+                size: wgpu::Extent3d {
+                    width: bw,
+                    height: bh,
+                    depth_or_array_layers: 1,
+                },
+                mip_level_count: 1,
+                sample_count: 1,
+                dimension: wgpu::TextureDimension::D2,
+                format: wgpu::TextureFormat::Rgba8Unorm,
+                usage: wgpu::TextureUsages::TEXTURE_BINDING
+                    | wgpu::TextureUsages::RENDER_ATTACHMENT,
+                view_formats: &[],
+            })
+        };
+        let bloom_a = mk_bloom_tex("cube-bloom-a");
+        let bloom_b = mk_bloom_tex("cube-bloom-b");
+        let bloom_a_view = bloom_a.create_view(&wgpu::TextureViewDescriptor::default());
+        let bloom_b_view = bloom_b.create_view(&wgpu::TextureViewDescriptor::default());
+
+        let nearest_samp = device.create_sampler(&wgpu::SamplerDescriptor {
             label: Some("cube-nearest-sampler"),
             address_mode_u: wgpu::AddressMode::ClampToEdge,
             address_mode_v: wgpu::AddressMode::ClampToEdge,
@@ -221,6 +289,32 @@ impl GpuPresenter {
             mipmap_filter: wgpu::FilterMode::Nearest,
             ..Default::default()
         });
+        let linear_samp = device.create_sampler(&wgpu::SamplerDescriptor {
+            label: Some("cube-linear-sampler"),
+            address_mode_u: wgpu::AddressMode::ClampToEdge,
+            address_mode_v: wgpu::AddressMode::ClampToEdge,
+            mag_filter: wgpu::FilterMode::Linear,
+            min_filter: wgpu::FilterMode::Linear,
+            mipmap_filter: wgpu::FilterMode::Nearest,
+            ..Default::default()
+        });
+
+        let mk_blur_buf = |label: &str, dir: [f32; 2]| {
+            let p = BlurParams {
+                dir,
+                tex_size: [bw as f32, bh as f32],
+            };
+            let buf = device.create_buffer(&wgpu::BufferDescriptor {
+                label: Some(label),
+                size: std::mem::size_of::<BlurParams>() as u64,
+                usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+                mapped_at_creation: false,
+            });
+            queue.write_buffer(&buf, 0, bytemuck::bytes_of(&p));
+            buf
+        };
+        let blur_h_buf = mk_blur_buf("cube-blur-h", [1.0, 0.0]);
+        let blur_v_buf = mk_blur_buf("cube-blur-v", [0.0, 1.0]);
 
         let uniforms = Uniforms {
             tex_size: [tex_w as f32, tex_h as f32],
@@ -239,8 +333,8 @@ impl GpuPresenter {
         });
         queue.write_buffer(&uniform_buf, 0, bytemuck::bytes_of(&uniforms));
 
-        let bind_group_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
-            label: Some("cube-bgl"),
+        let bloom_bgl = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+            label: Some("cube-bloom-bgl"),
             entries: &[
                 wgpu::BindGroupLayoutEntry {
                     binding: 0,
@@ -270,9 +364,119 @@ impl GpuPresenter {
                 },
             ],
         });
-        let bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
-            label: Some("cube-bg"),
-            layout: &bind_group_layout,
+        let mk_bloom_bg = |label: &str, view: &wgpu::TextureView, buf: &wgpu::Buffer| {
+            device.create_bind_group(&wgpu::BindGroupDescriptor {
+                label: Some(label),
+                layout: &bloom_bgl,
+                entries: &[
+                    wgpu::BindGroupEntry {
+                        binding: 0,
+                        resource: wgpu::BindingResource::TextureView(view),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 1,
+                        resource: wgpu::BindingResource::Sampler(&linear_samp),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 2,
+                        resource: buf.as_entire_binding(),
+                    },
+                ],
+            })
+        };
+        let extract_bg = mk_bloom_bg("cube-extract-bg", &tex_view, &blur_h_buf);
+        let blur_h_bg = mk_bloom_bg("cube-blur-h-bg", &bloom_a_view, &blur_h_buf);
+        let blur_v_bg = mk_bloom_bg("cube-blur-v-bg", &bloom_b_view, &blur_v_buf);
+
+        let bloom_shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+            label: Some("cube-bloom-shader"),
+            source: wgpu::ShaderSource::Wgsl(WGSL_BLOOM.into()),
+        });
+        let bloom_pl = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+            label: Some("cube-bloom-pl"),
+            bind_group_layouts: &[&bloom_bgl],
+            push_constant_ranges: &[],
+        });
+        let mk_bloom_pipe = |label: &str, fs_entry: &str| {
+            device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+                label: Some(label),
+                layout: Some(&bloom_pl),
+                vertex: wgpu::VertexState {
+                    module: &bloom_shader,
+                    entry_point: Some("vs_main"),
+                    buffers: &[],
+                    compilation_options: wgpu::PipelineCompilationOptions::default(),
+                },
+                fragment: Some(wgpu::FragmentState {
+                    module: &bloom_shader,
+                    entry_point: Some(fs_entry),
+                    targets: &[Some(wgpu::ColorTargetState {
+                        format: wgpu::TextureFormat::Rgba8Unorm,
+                        blend: Some(wgpu::BlendState::REPLACE),
+                        write_mask: wgpu::ColorWrites::ALL,
+                    })],
+                    compilation_options: wgpu::PipelineCompilationOptions::default(),
+                }),
+                primitive: wgpu::PrimitiveState::default(),
+                depth_stencil: None,
+                multisample: wgpu::MultisampleState::default(),
+                multiview: None,
+                cache: None,
+            })
+        };
+        let extract_pipeline = mk_bloom_pipe("cube-extract-pipe", "fs_extract");
+        let blur_pipeline = mk_bloom_pipe("cube-blur-pipe", "fs_blur");
+
+        let comp_bgl = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+            label: Some("cube-comp-bgl"),
+            entries: &[
+                wgpu::BindGroupLayoutEntry {
+                    binding: 0,
+                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Texture {
+                        multisampled: false,
+                        view_dimension: wgpu::TextureViewDimension::D2,
+                        sample_type: wgpu::TextureSampleType::Float { filterable: true },
+                    },
+                    count: None,
+                },
+                wgpu::BindGroupLayoutEntry {
+                    binding: 1,
+                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering),
+                    count: None,
+                },
+                wgpu::BindGroupLayoutEntry {
+                    binding: 2,
+                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Texture {
+                        multisampled: false,
+                        view_dimension: wgpu::TextureViewDimension::D2,
+                        sample_type: wgpu::TextureSampleType::Float { filterable: true },
+                    },
+                    count: None,
+                },
+                wgpu::BindGroupLayoutEntry {
+                    binding: 3,
+                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering),
+                    count: None,
+                },
+                wgpu::BindGroupLayoutEntry {
+                    binding: 4,
+                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Buffer {
+                        ty: wgpu::BufferBindingType::Uniform,
+                        has_dynamic_offset: false,
+                        min_binding_size: None,
+                    },
+                    count: None,
+                },
+            ],
+        });
+        let composite_bg = device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("cube-comp-bg"),
+            layout: &comp_bgl,
             entries: &[
                 wgpu::BindGroupEntry {
                     binding: 0,
@@ -280,35 +484,43 @@ impl GpuPresenter {
                 },
                 wgpu::BindGroupEntry {
                     binding: 1,
-                    resource: wgpu::BindingResource::Sampler(&sampler),
+                    resource: wgpu::BindingResource::Sampler(&nearest_samp),
                 },
                 wgpu::BindGroupEntry {
                     binding: 2,
+                    resource: wgpu::BindingResource::TextureView(&bloom_a_view),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 3,
+                    resource: wgpu::BindingResource::Sampler(&linear_samp),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 4,
                     resource: uniform_buf.as_entire_binding(),
                 },
             ],
         });
 
-        let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
-            label: Some("cube-post-shader"),
-            source: wgpu::ShaderSource::Wgsl(WGSL_SHADER.into()),
+        let comp_shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+            label: Some("cube-comp-shader"),
+            source: wgpu::ShaderSource::Wgsl(WGSL_COMPOSITE.into()),
         });
-        let pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
-            label: Some("cube-pipeline-layout"),
-            bind_group_layouts: &[&bind_group_layout],
+        let comp_pl = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+            label: Some("cube-comp-pl"),
+            bind_group_layouts: &[&comp_bgl],
             push_constant_ranges: &[],
         });
-        let pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
-            label: Some("cube-post-pipeline"),
-            layout: Some(&pipeline_layout),
+        let composite_pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+            label: Some("cube-comp-pipe"),
+            layout: Some(&comp_pl),
             vertex: wgpu::VertexState {
-                module: &shader,
+                module: &comp_shader,
                 entry_point: Some("vs_main"),
                 buffers: &[],
                 compilation_options: wgpu::PipelineCompilationOptions::default(),
             },
             fragment: Some(wgpu::FragmentState {
-                module: &shader,
+                module: &comp_shader,
                 entry_point: Some("fs_main"),
                 targets: &[Some(wgpu::ColorTargetState {
                     format,
@@ -325,7 +537,7 @@ impl GpuPresenter {
         });
 
         println!(
-            "GPU Presenter: {} ({:?}, {:?}, AutoVsync)",
+            "GPU Presenter: {} ({:?}, {:?}, AutoVsync, Separable Gaussian Bloom)",
             adapter.get_info().name,
             adapter.get_info().backend,
             format
@@ -336,9 +548,16 @@ impl GpuPresenter {
             device,
             queue,
             config,
-            pipeline,
-            bind_group,
+            extract_pipeline,
+            blur_pipeline,
+            composite_pipeline,
+            extract_bg,
+            blur_h_bg,
+            blur_v_bg,
+            composite_bg,
             texture,
+            bloom_a_view,
+            bloom_b_view,
             uniform_buf,
             tex_w,
             tex_h,
@@ -446,6 +665,71 @@ impl GpuPresenter {
             .create_command_encoder(&wgpu::CommandEncoderDescriptor {
                 label: Some("cube-encoder"),
             });
+
+        if fx_on {
+            // Pass 1: Extract emissive pixels into half-res bloom_a (240×135)
+            {
+                let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                    label: Some("cube-bloom-extract"),
+                    color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                        view: &self.bloom_a_view,
+                        resolve_target: None,
+                        ops: wgpu::Operations {
+                            load: wgpu::LoadOp::Clear(wgpu::Color::BLACK),
+                            store: wgpu::StoreOp::Store,
+                        },
+                    })],
+                    depth_stencil_attachment: None,
+                    timestamp_writes: None,
+                    occlusion_query_set: None,
+                });
+                pass.set_pipeline(&self.extract_pipeline);
+                pass.set_bind_group(0, &self.extract_bg, &[]);
+                pass.draw(0..3, 0..1);
+            }
+            // Pass 2: Horizontal Gaussian blur (bloom_a -> bloom_b)
+            {
+                let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                    label: Some("cube-bloom-blur-h"),
+                    color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                        view: &self.bloom_b_view,
+                        resolve_target: None,
+                        ops: wgpu::Operations {
+                            load: wgpu::LoadOp::Clear(wgpu::Color::BLACK),
+                            store: wgpu::StoreOp::Store,
+                        },
+                    })],
+                    depth_stencil_attachment: None,
+                    timestamp_writes: None,
+                    occlusion_query_set: None,
+                });
+                pass.set_pipeline(&self.blur_pipeline);
+                pass.set_bind_group(0, &self.blur_h_bg, &[]);
+                pass.draw(0..3, 0..1);
+            }
+            // Pass 3: Vertical Gaussian blur (bloom_b -> bloom_a)
+            {
+                let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                    label: Some("cube-bloom-blur-v"),
+                    color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                        view: &self.bloom_a_view,
+                        resolve_target: None,
+                        ops: wgpu::Operations {
+                            load: wgpu::LoadOp::Clear(wgpu::Color::BLACK),
+                            store: wgpu::StoreOp::Store,
+                        },
+                    })],
+                    depth_stencil_attachment: None,
+                    timestamp_writes: None,
+                    occlusion_query_set: None,
+                });
+                pass.set_pipeline(&self.blur_pipeline);
+                pass.set_bind_group(0, &self.blur_v_bg, &[]);
+                pass.draw(0..3, 0..1);
+            }
+        }
+
+        // Pass 4: Composite crisp 480×270 pixel art + silky linear bloom + heat/chroma onto 16:9 viewport
         let (vx, vy, vw, vh) = self.viewport_rect();
         {
             let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
@@ -468,8 +752,8 @@ impl GpuPresenter {
                 occlusion_query_set: None,
             });
             pass.set_viewport(vx, vy, vw, vh, 0.0, 1.0);
-            pass.set_pipeline(&self.pipeline);
-            pass.set_bind_group(0, &self.bind_group, &[]);
+            pass.set_pipeline(&self.composite_pipeline);
+            pass.set_bind_group(0, &self.composite_bg, &[]);
             pass.draw(0..3, 0..1);
         }
         self.queue.submit(std::iter::once(encoder.finish()));
