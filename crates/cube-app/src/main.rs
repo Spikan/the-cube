@@ -251,10 +251,15 @@ fn load_external_assets(game: &mut CubeGame, root: &std::path::Path) -> (usize, 
     ];
     let mut sprites_loaded = 0usize;
     for &(stem, key) in sprite_files {
-        if key == SpriteKey::KilnWarden {
-            let sheet = root.join("assets/sprites/kiln_warden_sheet.png");
-            if let Some((w, h, rgba)) = load_png_rgba(&sheet) {
-                if game.sprites.set_grid_rgba(key, w, h, 4, 6, &rgba) {
+        let grid_spec: Option<(&str, usize, usize)> = match key {
+            SpriteKey::KilnWarden => Some(("assets/sprites/kiln_warden_sheet.png", 4, 6)),
+            SpriteKey::ShieldAcolyte => Some(("assets/sprites/shield_acolyte_sheet.png", 4, 2)),
+            SpriteKey::KilnBrute => Some(("assets/sprites/kiln_brute_sheet.png", 4, 3)),
+            _ => None,
+        };
+        if let Some((grid_path, cols, rows)) = grid_spec {
+            if let Some((w, h, rgba)) = load_png_rgba(&root.join(grid_path)) {
+                if game.sprites.set_grid_rgba(key, w, h, cols, rows, &rgba) {
                     sprites_loaded += 1;
                     continue;
                 }

@@ -908,7 +908,60 @@ impl CubeGame {
                     bsx,
                     bsy,
                 )
+            } else if e.kind == EnemyKind::ShieldAcolyte
+                && self.sprites.row_count(SpriteKey::ShieldAcolyte) >= 2
+            {
+                // 2x4 Shield Acolyte sheet: R0 WALK | R1 TELEGRAPH (shield-brace / bash)
+                let (s_row, s_col) = if e.telegraph {
+                    (1, (self.world.tick as usize / 6) % 4)
+                } else if e.vx.abs() > 0.08 {
+                    (0, (self.world.tick as usize / 9) % 4)
+                } else {
+                    (0, 0)
+                };
+                let (ssx, ssy) = if hurt { (1.08, 0.92) } else { (1.0, 1.0) };
+                self.sprites.blit_grid_bottom_center_transformed(
+                    SpriteKey::ShieldAcolyte,
+                    fb,
+                    ex,
+                    ey,
+                    s_col,
+                    s_row,
+                    !e.facing_right,
+                    hurt,
+                    0.0,
+                    ssx,
+                    ssy,
+                )
+            } else if e.kind == EnemyKind::KilnBrute
+                && self.sprites.row_count(SpriteKey::KilnBrute) >= 3
+            {
+                // 3x4 Kiln Brute sheet: R0 WALK | R1 OVERHEAT TELEGRAPH | R2 SLAM
+                let (k_row, k_col) = if e.telegraph {
+                    (1, (self.world.tick as usize / 6) % 4)
+                } else if e.timer % 120 < 18 {
+                    (2, ((e.timer % 120) as usize / 5).min(3))
+                } else if e.vx.abs() > 0.06 {
+                    (0, (self.world.tick as usize / 10) % 4)
+                } else {
+                    (0, 0)
+                };
+                let (ksx, ksy) = if hurt { (1.08, 0.92) } else { (1.0, 1.0) };
+                self.sprites.blit_grid_bottom_center_transformed(
+                    SpriteKey::KilnBrute,
+                    fb,
+                    ex,
+                    ey,
+                    k_col,
+                    k_row,
+                    !e.facing_right,
+                    hurt,
+                    0.0,
+                    ksx,
+                    ksy,
+                )
             } else {
+                // Single-row strips (AshHusk 4f, CenserWisp 4f, etc.): crisp 1:1 pixels unless hurt/hovering
                 let mut active_key = sp_key;
                 if e.kind == EnemyKind::KilnWarden {
                     if e.stagger > 0 && self.sprites.has(SpriteKey::KilnWardenStagger) {
@@ -921,18 +974,26 @@ impl CubeGame {
                         active_key = SpriteKey::KilnWardenTelegraph;
                     }
                 }
+                let is_strip = self.sprites.frame_count(active_key) > 1;
                 let sp_frame = (self.world.tick as usize / a_div) % self.sprites.frame_count(active_key).max(1);
+                let (ux, uy, uang, usx, usy) = if is_strip {
+                    let dy_only = if e.kind == EnemyKind::CenserWisp { a_dy } else { 0 };
+                    let (hx, hy) = if hurt { (1.08, 0.92) } else { (1.0, 1.0) };
+                    (0, dy_only, 0.0, hx, hy)
+                } else {
+                    (a_dx, a_dy, a_ang, a_sx, a_sy)
+                };
                 self.sprites.blit_frame_bottom_center_transformed(
                     active_key,
                     fb,
-                    ex + a_dx,
-                    ey + a_dy,
+                    ex + ux,
+                    ey + uy,
                     sp_frame,
                     !e.facing_right,
                     hurt,
-                    a_ang,
-                    a_sx,
-                    a_sy,
+                    uang,
+                    usx,
+                    usy,
                 )
             };
             if !drew_png {

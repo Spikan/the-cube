@@ -1271,9 +1271,11 @@
             try {
               let cols = 1, rows = 1;
               let r = null;
-              if (slot === 3) {
-                r = await fetch('./sprites/kiln_warden_sheet.png');
-                if (r.ok) { cols = 4; rows = 6; } else { r = null; }
+              const gridSheets = { 3: ['kiln_warden_sheet.png', 4, 6], 6: ['shield_acolyte_sheet.png', 4, 2], 7: ['kiln_brute_sheet.png', 4, 3] };
+              if (gridSheets[slot]) {
+                const [fn, gc, gr] = gridSheets[slot];
+                r = await fetch('./sprites/' + fn);
+                if (r.ok) { cols = gc; rows = gr; } else { r = null; }
               }
               if (!r) {
                 r = await fetch('./sprites/' + stem + '_4f.png');
