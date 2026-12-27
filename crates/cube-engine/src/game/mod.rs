@@ -351,6 +351,7 @@ impl CubeGame {
                     timer: (ei as u16 * 29) % 70,
                     telegraph: false,
                     boss_intent: 0,
+            swing_timer: 0,
                     hurt_flash: 0,
                     stagger: 0,
                 });
@@ -1492,6 +1493,7 @@ impl CubeGame {
             timer: 0,
             telegraph: false,
             boss_intent: 0,
+            swing_timer: 0,
         });
     }
 }

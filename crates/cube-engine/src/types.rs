@@ -320,8 +320,10 @@ pub struct Enemy {
     pub facing_right: bool,
     pub timer: u16,
     pub telegraph: bool,
-    /// Boss telegraph intent: `0` = none, `1` = leap-slam, `2` = ember-shot.
+    /// Boss telegraph intent: `0` = none, `1` = leap-slam, `2` = halberd-cleave, `3` = radial-bloom.
     pub boss_intent: u8,
+    /// Active melee swing animation frames (`> 0` renders halberd cleave pose + slash arc!).
+    pub swing_timer: u8,
     pub hurt_flash: u8,
     pub stagger: u8,
 }
@@ -415,6 +417,8 @@ pub struct PlayerState {
     pub hp: i32,
     pub soul_hp: i32,
     pub spikes_out: bool,
+    /// Animated spike extension (`0.0` retracted -> `1.22` overshoot -> `1.0` extended).
+    pub spike_anim: f32,
     pub spike_face: SpikeFace,
     pub clinging_wall: i8, // -1=left wall, 1=right wall, 2=ceiling, 0=free
     // --- Hold-to-Slick Glide + Quick-Tap Dash + Hold 360° Aimed Launch (Ice Cube Power) ---

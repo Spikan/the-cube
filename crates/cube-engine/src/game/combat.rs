@@ -464,32 +464,60 @@ impl CubeGame {
                 }
                 EnemyKind::KilnWarden => {
                     let enrage = e.hp <= e.max_hp / 2;
-                    let period = if enrage { 148 } else { 172 };
+                    let period = if enrage { 164 } else { 196 };
                     let cyc = e.timer % period;
-                    let jump_at = if enrage { 46 } else { 54 };
-                    let fire_at = if enrage { 120 } else { 134 };
-                    e.facing_right = px >= e.x;
-                    e.boss_intent = if (jump_at - 38..jump_at).contains(&cyc) {
-                        1
-                    } else if (fire_at - 36..fire_at).contains(&cyc) {
-                        2
+                    let swing_at = if enrage { 46 } else { 56 };
+                    let jump_at = if enrage { 114 } else { 136 };
+                    let bloom_at = if enrage { 148 } else { 176 };
+                    let radial_cycle = (e.timer / period) % 2 == 1;
+
+                    if e.swing_timer > 0 {
+                        e.swing_timer -= 1;
+                        // Heavy forward lunge that decelerates cleanly into the follow-through
+                        let dir = if e.facing_right { 1.0 } else { -1.0 };
+                        let lunge = if e.swing_timer > 10 {
+                            if enrage { 4.2 } else { 3.4 }
+                        } else {
+                            e.vx.abs() * 0.72
+                        };
+                        e.vx = dir * lunge;
+                        // Wide melee halberd cleave hitbox during active swing frames (14..=6)
+                        if (6..=14).contains(&e.swing_timer) && self.world.player.hurt_timer == 0 && !sliding {
+                            let reach_x = e.x + dir * 40.0;
+                            let reach_y = e.y - 24.0;
+                            if (px - reach_x).abs() < 34.0 && ((py - 12.0) - reach_y).abs() < 26.0 {
+                                hurt_player = true;
+                            }
+                        }
+                        e.telegraph = false;
+                        e.boss_intent = 0;
                     } else {
-                        0
-                    };
-                    e.telegraph = e.boss_intent != 0;
+                        e.facing_right = px >= e.x;
+                        e.boss_intent = if (swing_at - 34..swing_at).contains(&cyc) {
+                            2 // Halberd Dash-Cleave telegraph ("RING!" to stagger!)
+                        } else if (jump_at - 34..jump_at).contains(&cyc) {
+                            1 // Leaping Overhead Slam telegraph
+                        } else if radial_cycle && (bloom_at - 24..bloom_at).contains(&cyc) {
+                            3 // Punctuated Cathedral Bloom telegraph
+                        } else {
+                            0
+                        };
+                        e.telegraph = e.boss_intent != 0;
+                    }
+
                     if e.y < floor_y || e.vy < 0.0 {
-                        e.vy = (e.vy + 0.27).min(6.0);
+                        e.vy = (e.vy + 0.28).min(6.2);
                         e.y += e.vy;
                         if e.y >= floor_y {
                             e.y = floor_y;
                             e.vy = 0.0;
                             e.vx *= 0.2;
                             slam_fx = Some((e.x, floor_y));
-                            // Bullet-hell landing shockwaves + upward ember fan!
-                            let spd = if enrage { 2.65 } else { 2.05 };
+                            // Punchy ground shockwave pair + clean upward ember arc
+                            let spd = if enrage { 2.75 } else { 2.2 };
                             for dir in [-1.0f32, 1.0f32] {
                                 shots.push(Projectile {
-                                    x: e.x + dir * 18.0,
+                                    x: e.x + dir * 20.0,
                                     y: floor_y - 6.0,
                                     vx: dir * spd,
                                     vy: 0.0,
@@ -497,152 +525,93 @@ impl CubeGame {
                                     size: 7,
                                     color: if enrage { 0xFFD23F } else { 0xFF6B2B },
                                     friendly: false,
-                                    life: 175,
-                                    grazed: false,
-                                });
-                                shots.push(Projectile {
-                                    x: e.x + dir * 8.0,
-                                    y: floor_y - 6.0,
-                                    vx: dir * (spd * 0.68),
-                                    vy: 0.0,
-                                    damage: 1,
-                                    size: 6,
-                                    color: 0xFF8838,
-                                    friendly: false,
-                                    life: 195,
+                                    life: 165,
                                     grazed: false,
                                 });
                             }
-                            let arc_n = if enrage { 7usize } else { 5usize };
+                            let arc_n = if enrage { 5usize } else { 3usize };
                             for k in 0..arc_n {
                                 let frac = k as f32 / (arc_n - 1) as f32;
-                                let a = -std::f32::consts::PI * (0.14 + 0.72 * frac);
+                                let a = -std::f32::consts::PI * (0.20 + 0.60 * frac);
                                 shots.push(Projectile {
                                     x: e.x,
-                                    y: floor_y - 16.0,
-                                    vx: a.cos() * if enrage { 2.05 } else { 1.75 },
-                                    vy: a.sin() * if enrage { 2.05 } else { 1.75 },
+                                    y: floor_y - 18.0,
+                                    vx: a.cos() * if enrage { 2.1 } else { 1.8 },
+                                    vy: a.sin() * if enrage { 2.1 } else { 1.8 },
                                     damage: 1,
                                     size: 5,
                                     color: 0xFF9F43,
                                     friendly: false,
-                                    life: 185,
+                                    life: 160,
                                     grazed: false,
                                 });
                             }
                         }
-                    } else if !e.telegraph {
-                        let step = if px >= e.x { 0.48 } else { -0.48 };
-                        e.vx = step;
-                        // Continuous rotating bullet-hell ember spiral — forces aerial Bell approach & grazing!
-                        let spiral_cadence = if enrage { 11 } else { 15 };
-                        if e.timer % spiral_cadence == 0 {
-                            let arms = if enrage { 3usize } else { 2usize };
-                            let base_a = e.timer as f32 * if enrage { 0.17 } else { 0.13 };
-                            let spd = if enrage { 2.05 } else { 1.78 };
-                            for arm in 0..arms {
-                                let a = base_a + arm as f32 * (std::f32::consts::TAU / arms as f32);
-                                shots.push(Projectile {
-                                    x: e.x,
-                                    y: e.y - 24.0,
-                                    vx: a.cos() * spd,
-                                    vy: a.sin() * spd,
-                                    damage: 1,
-                                    size: 5,
-                                    color: if arm % 2 == 0 { 0xFF7B29 } else { 0xFFD23F },
-                                    friendly: false,
-                                    life: 215,
-                                    grazed: false,
-                                });
-                            }
-                        }
-                    } else {
-                        e.vx *= 0.80;
-                    }
-                    e.x = (e.x + e.vx).clamp(44.0, room_w - 44.0);
-                    if cyc == jump_at {
-                        e.vy = -5.7;
-                        e.vx = (if px < e.x { -1.0 } else { 1.0 })
-                            * if enrage { 2.2 } else { 1.75 };
-                    } else if cyc == fire_at {
-                        let radial_ring = (e.timer / period) % 2 == 1;
-                        if radial_ring {
-                            // Full cathedral radial ember bloom (12-way P1, 16-way double-stagger P2!)
-                            let n = if enrage { 16usize } else { 12usize };
-                            let spd = if enrage { 2.05 } else { 1.85 };
-                            for k in 0..n {
-                                let a = k as f32 * (std::f32::consts::TAU / n as f32);
-                                shots.push(Projectile {
-                                    x: e.x,
-                                    y: e.y - 24.0,
-                                    vx: a.cos() * spd,
-                                    vy: a.sin() * spd,
-                                    damage: 1,
-                                    size: 6,
-                                    color: 0xFFD23F,
-                                    friendly: false,
-                                    life: 225,
-                                    grazed: false,
-                                });
-                                if enrage && k % 2 == 0 {
-                                    let a2 = a + std::f32::consts::PI / n as f32;
-                                    shots.push(Projectile {
-                                        x: e.x,
-                                        y: e.y - 24.0,
-                                        vx: a2.cos() * 1.48,
-                                        vy: a2.sin() * 1.48,
-                                        damage: 1,
-                                        size: 5,
-                                        color: 0xFF6B2B,
-                                        friendly: false,
-                                        life: 245,
-                                        grazed: false,
-                                    });
-                                }
-                            }
-                            self.audio.trigger_vent_puff(0.85);
+                    } else if e.swing_timer == 0 && !e.telegraph {
+                        // Stalk deliberately toward The Cube between big swings
+                        let step = if px >= e.x {
+                            if enrage { 1.05 } else { 0.80 }
+                        } else if enrage {
+                            -1.05
                         } else {
-                            // Dense aimed bullet curtain (7-way P1, 9-way P2) to thread in Aim-Freeze!
-                            let ang = ((py - 12.0) - (e.y - 24.0)).atan2(px - e.x);
-                            let spd = if enrage { 2.25 } else { 1.95 };
-                            let half = if enrage { 4i32 } else { 3i32 };
-                            for step_i in -half..=half {
-                                let off = step_i as f32 * 0.22;
-                                shots.push(Projectile {
-                                    x: e.x,
-                                    y: e.y - 24.0,
-                                    vx: (ang + off).cos() * spd,
-                                    vy: (ang + off).sin() * spd,
-                                    damage: 1,
-                                    size: 6,
-                                    color: 0xFF7B29,
-                                    friendly: false,
-                                    life: 215,
-                                    grazed: false,
-                                });
-                            }
-                            self.audio.trigger_vent_puff(0.75);
-                        }
-                    } else if cyc == fire_at + 10 {
-                        // Follow-up staggered counter-fan so rushing straight across the floor is punished!
-                        let ang = ((py - 12.0) - (e.y - 24.0)).atan2(px - e.x);
-                        let spd = if enrage { 1.80 } else { 1.55 };
-                        let half = if enrage { 3i32 } else { 2i32 };
-                        for step_i in -half..=half {
-                            let off = (step_i as f32 + 0.5) * 0.24;
+                            -0.80
+                        };
+                        e.vx = step;
+                    } else if e.swing_timer == 0 {
+                        e.vx *= 0.78;
+                    }
+
+                    e.x = (e.x + e.vx).clamp(44.0, room_w - 44.0);
+
+                    if cyc == swing_at && e.y >= floor_y {
+                        // Unleash massive horizontal halberd cleave!
+                        e.swing_timer = 20;
+                        let dir = if e.facing_right { 1.0 } else { -1.0 };
+                        let fan_half = if enrage { 2i32 } else { 1i32 };
+                        let base_ang = if dir > 0.0 { 0.0 } else { std::f32::consts::PI };
+                        for step_i in -fan_half..=fan_half {
+                            let off = step_i as f32 * 0.24;
+                            let spd = if enrage { 2.55 } else { 2.15 };
                             shots.push(Projectile {
-                                x: e.x,
+                                x: e.x + dir * 28.0,
                                 y: e.y - 24.0,
-                                vx: (ang + off).cos() * spd,
-                                vy: (ang + off).sin() * spd,
+                                vx: (base_ang + off).cos() * spd,
+                                vy: (base_ang + off).sin() * spd,
                                 damage: 1,
-                                size: 5,
-                                color: 0xFFD23F,
+                                size: 6,
+                                color: if step_i == 0 { 0xFFF2A6 } else { 0xFF7B29 },
                                 friendly: false,
-                                life: 215,
+                                life: 135,
                                 grazed: false,
                             });
                         }
+                        self.audio.trigger(Sfx::Dash);
+                        self.audio.trigger_vent_puff(0.8);
+                        self.world.fx.shake = self.world.fx.shake.max(6);
+                    } else if cyc == jump_at && e.y >= floor_y {
+                        e.vy = -6.0;
+                        e.vx = (if px < e.x { -1.0 } else { 1.0 })
+                            * if enrage { 2.6 } else { 2.05 };
+                    } else if radial_cycle && cyc == bloom_at && e.y >= floor_y {
+                        // Crisp single cathedral ember bloom (10-way P1, 14-way P2)
+                        let n = if enrage { 14usize } else { 10usize };
+                        let spd = if enrage { 2.15 } else { 1.85 };
+                        for k in 0..n {
+                            let a = k as f32 * (std::f32::consts::TAU / n as f32);
+                            shots.push(Projectile {
+                                x: e.x,
+                                y: e.y - 24.0,
+                                vx: a.cos() * spd,
+                                vy: a.sin() * spd,
+                                damage: 1,
+                                size: 6,
+                                color: 0xFFD23F,
+                                friendly: false,
+                                life: 195,
+                                grazed: false,
+                            });
+                        }
+                        self.audio.trigger_vent_puff(0.85);
                     }
                 }
             }

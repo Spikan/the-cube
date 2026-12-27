@@ -51,6 +51,69 @@ fn draw_icicle_wedge(fb: &mut [u32], bx0: i32, by0: i32, bx1: i32, by1: i32, tx:
     put_px(fb, tx, ty, 0xFFFFFF);
 }
 
+/// Animated Frost Spikes overlay rendered around The Cube's custom PNG sprite.
+/// Rotates 1:1 with `visual_angle` and uses an elastic pop-out overshoot as `spike_anim` goes `0 -> 1`.
+#[allow(clippy::too_many_arguments)]
+pub fn draw_cube_spikes_overlay(
+    fb: &mut [u32],
+    cx: i32,
+    by: i32,
+    spike_anim: f32,
+    sliding: bool,
+    spike_face: SpikeFace,
+    angle: f32,
+) {
+    if spike_anim <= 0.03 {
+        return;
+    }
+    // Elastic ease-out overshoot (`0 -> 1.28 -> 1.0`) so spikes visibly burst out!
+    let t = spike_anim.clamp(0.0, 1.0);
+    let ease = if t < 0.72 {
+        (t / 0.72) * 1.28
+    } else {
+        1.28 - ((t - 0.72) / 0.28) * 0.28
+    };
+    let full_tip = if sliding { 11.5 } else { 9.5 };
+    let tip = (full_tip * ease).round() as i32;
+    if tip < 2 {
+        return;
+    }
+    let cy = by - 11;
+    let hw = 11;
+    let hh = 10;
+    let draw_wedges = |pfb: &mut [u32], px: i32, pcy: i32| match spike_face {
+        SpikeFace::Right => {
+            let rx = px + hw;
+            for &off in &[-6, 0, 6] {
+                draw_icicle_wedge(pfb, rx, pcy + off - 3, rx, pcy + off + 3, rx + tip, pcy + off);
+            }
+        }
+        SpikeFace::Left => {
+            let lx = px - hw;
+            for &off in &[-6, 0, 6] {
+                draw_icicle_wedge(pfb, lx, pcy + off - 3, lx, pcy + off + 3, lx - tip, pcy + off);
+            }
+        }
+        SpikeFace::Up => {
+            let uy = pcy - hh;
+            for &off in &[-6, 0, 6] {
+                draw_icicle_wedge(pfb, px + off - 3, uy, px + off + 3, uy, px + off, uy - tip);
+            }
+        }
+        SpikeFace::Down => {
+            let dy = pcy + hh;
+            for &off in &[-6, 0, 6] {
+                draw_icicle_wedge(pfb, px + off - 3, dy, px + off + 3, dy, px + off, dy + tip);
+            }
+        }
+    };
+    if angle.abs() < 0.03 {
+        draw_wedges(fb, cx, cy);
+    } else {
+        crate::gfx::capture_and_blit_rotated(fb, cx, cy, angle, 56, 56, 28, 28, draw_wedges);
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 pub fn draw_the_cube(
     fb: &mut [u32],

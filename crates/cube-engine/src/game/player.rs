@@ -324,10 +324,21 @@ impl CubeGame {
         }
         if self.world.player.spikes_out && !was_spikes {
             self.world.player.shade_glint = 10;
+            self.world.player.spike_anim = 0.08;
             self.spawn_burst(self.world.player.px, self.world.player.py - 12.0, 0xB8F8FF, 8);
             self.audio.trigger(Sfx::SpikesOut);
         } else if !self.world.player.spikes_out && was_spikes {
             self.audio.trigger(Sfx::UiCancel);
+        }
+        // Smooth punchy spike deploy (with slight overshoot!) & retract animation
+        if self.world.player.spikes_out {
+            let a = self.world.player.spike_anim;
+            if a < 1.0 {
+                // Fast snap-out with overshoot up to 1.22, then settle to 1.0
+                self.world.player.spike_anim = (a + 0.24).min(1.0);
+            }
+        } else if self.world.player.spike_anim > 0.0 {
+            self.world.player.spike_anim = (self.world.player.spike_anim - 0.22).max(0.0);
         }
 
         // --- UNIFIED FRAME-1 360° AIM / LAUNCH (no Quick Tackle split!) ---

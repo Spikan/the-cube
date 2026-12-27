@@ -18,9 +18,10 @@ pub enum SpriteKey {
     KilnWardenTelegraph = 8,
     KilnWardenLeap = 9,
     KilnWardenStagger = 10,
+    KilnWardenSwing = 11,
 }
 
-pub const SPRITE_KEY_COUNT: usize = 11;
+pub const SPRITE_KEY_COUNT: usize = 12;
 
 #[derive(Clone)]
 pub struct SpriteImage {

@@ -757,43 +757,27 @@ impl CubeGame {
                     }
                 }
                 EnemyKind::KilnWarden if e.boss_intent == 2 => {
+                    // Forward melee Halberd Dash-Cleave telegraph lane!
+                    let dir = if e.facing_right { 1 } else { -1 };
+                    let pulse = (self.world.tick / 3) % 2 == 0;
+                    let col = if pulse { 0xFFF2A6 } else { 0xFF7B29 };
+                    let x0 = if dir > 0 { ex + 6 } else { ex - 68 };
+                    fill_rect_alpha(fb, x0, ey - 38, 62, 26, col, if pulse { 54 } else { 28 });
+                    draw_line(fb, ex + dir * 8, ey - 25, ex + dir * 68, ey - 25, 1, col);
+                }
+                EnemyKind::KilnWarden if e.boss_intent == 3 => {
                     let enrage = e.hp <= e.max_hp / 2;
-                    let period = if enrage { 148 } else { 172 };
-                    let radial_ring = (e.timer / period) % 2 == 1;
                     let ox_s = ex as f32;
                     let oy_s = (ey - 24) as f32;
                     if (self.world.tick / 3) % 2 == 0 {
-                        if radial_ring {
-                            let n = if enrage { 16usize } else { 12usize };
-                            for k in 0..n {
-                                let a = k as f32 * (std::f32::consts::TAU / n as f32);
-                                for step in 1..=5i32 {
-                                    let dist = 16.0 + step as f32 * 14.0;
-                                    let sx = (ox_s + a.cos() * dist) as i32;
-                                    let sy = (oy_s + a.sin() * dist) as i32;
-                                    fill_circle_alpha(fb, sx, sy, 1, 0xFFD23F, 205);
-                                }
-                            }
-                        } else {
-                            let px_s = (self.world.player.px as i32 + ox) as f32;
-                            let py_s = (self.world.player.py as i32 - 12 + oy) as f32;
-                            let ang = (py_s - oy_s).atan2(px_s - ox_s);
-                            let half = if enrage { 4i32 } else { 3i32 };
-                            for step_i in -half..=half {
-                                let a = ang + step_i as f32 * 0.22;
-                                for step in 1..=5i32 {
-                                    let dist = 16.0 + step as f32 * 14.0;
-                                    let sx = (ox_s + a.cos() * dist) as i32;
-                                    let sy = (oy_s + a.sin() * dist) as i32;
-                                    fill_circle_alpha(
-                                        fb,
-                                        sx,
-                                        sy,
-                                        1,
-                                        if enrage { 0xFFD23F } else { 0xFF7B29 },
-                                        205,
-                                    );
-                                }
+                        let n = if enrage { 14usize } else { 10usize };
+                        for k in 0..n {
+                            let a = k as f32 * (std::f32::consts::TAU / n as f32);
+                            for step in 1..=5i32 {
+                                let dist = 16.0 + step as f32 * 14.0;
+                                let sx = (ox_s + a.cos() * dist) as i32;
+                                let sy = (oy_s + a.sin() * dist) as i32;
+                                fill_circle_alpha(fb, sx, sy, 1, 0xFFD23F, 205);
                             }
                         }
                     }
@@ -872,6 +856,8 @@ impl CubeGame {
             if e.kind == EnemyKind::KilnWarden {
                 if e.stagger > 0 && self.sprites.has(SpriteKey::KilnWardenStagger) {
                     active_key = SpriteKey::KilnWardenStagger;
+                } else if e.swing_timer > 0 && self.sprites.has(SpriteKey::KilnWardenSwing) {
+                    active_key = SpriteKey::KilnWardenSwing;
                 } else if (e.vy.abs() > 0.6 || e.y < 222.0) && self.sprites.has(SpriteKey::KilnWardenLeap) {
                     active_key = SpriteKey::KilnWardenLeap;
                 } else if e.telegraph && self.sprites.has(SpriteKey::KilnWardenTelegraph) {
@@ -903,6 +889,28 @@ impl CubeGame {
                     EnemyKind::KilnWarden => {
                         draw_kiln_warden(fb, ex, ey, hurt, e.telegraph || e.stagger > 0, self.world.tick);
                     }
+                }
+            }
+            // Blazing molten crescent slash arc fallback if custom swing PNG isn't loaded.
+            if e.kind == EnemyKind::KilnWarden && e.swing_timer > 3 && !self.sprites.has(SpriteKey::KilnWardenSwing) {
+                let dir = if e.facing_right { 1.0f32 } else { -1.0f32 };
+                let prog = (20 - e.swing_timer) as f32 / 17.0;
+                let a0 = -0.95 + prog * 0.45;
+                let a1 = 0.85 - prog * 0.25;
+                let arc_cx = ex as f32 + dir * 16.0;
+                let arc_cy = (ey - 24) as f32;
+                let alpha = ((e.swing_timer as u32) * 14).min(240);
+                for s in 0..14 {
+                    let frac = s as f32 / 13.0;
+                    let ang = a0 + (a1 - a0) * frac;
+                    let r_out = 46.0 - (frac - 0.5).abs() * 14.0;
+                    let r_in = r_out - (8.0 * (e.swing_timer as f32 / 18.0));
+                    let x_o = (arc_cx + dir * ang.cos() * r_out) as i32;
+                    let y_o = (arc_cy + ang.sin() * r_out * 0.72) as i32;
+                    let x_i = (arc_cx + dir * ang.cos() * r_in) as i32;
+                    let y_i = (arc_cy + ang.sin() * r_in * 0.72) as i32;
+                    fill_circle_alpha(fb, x_o, y_o, 2, 0xFFF2A6, alpha);
+                    draw_line(fb, x_i, y_i, x_o, y_o, 2, 0xFF7B29);
                 }
             }
             // Clear pulsing Bell-interrupt indicator while Belfry Keeper is telegraphing (works on both PNG and fallback!).
@@ -1073,6 +1081,18 @@ impl CubeGame {
                         }
                     }
                 }
+            }
+            if self.sprites.has(SpriteKey::Cube) {
+                // Draw animated Frost Spikes behind The Cube's custom PNG sprite (rotates 1:1 with visual_angle!)
+                crate::sprites::draw_cube_spikes_overlay(
+                    fb,
+                    cube_sx,
+                    cube_sy,
+                    self.world.player.spike_anim,
+                    self.world.player.slide_timer > 0 || self.world.player.aiming,
+                    self.world.player.spike_face,
+                    self.world.player.visual_angle,
+                );
             }
             if !self.sprites.blit_bottom_center_transformed(
                 SpriteKey::Cube,

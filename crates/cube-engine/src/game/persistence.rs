@@ -315,6 +315,7 @@ impl CubeGame {
                 hp: stats.max_hp,
                 soul_hp: 0,
                 spikes_out: false,
+                spike_anim: 0.0,
                 spike_face: SpikeFace::Right,
                 clinging_wall: 0,
                 skating: false,
