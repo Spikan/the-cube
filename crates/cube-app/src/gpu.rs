@@ -115,12 +115,12 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
         return vec4<f32>(textureSample(u_tex, u_nearest, uv).rgb, 1.0);
     }
 
-    // Organic rising furnace heat-haze shimmer in fiery zones (masked cleanly away from HUD rows).
-    let hud_mask = smoothstep(0.11, 0.22, uv.y) * smoothstep(0.96, 0.84, uv.y);
+    // Gentle rising furnace heat-haze shimmer in fiery zones (masked away from HUD & toned down so pixel rows stay clean).
+    let heat_mask = smoothstep(0.22, 0.72, uv.y) * smoothstep(0.98, 0.88, uv.y);
     if (u.heat > 0.01) {
-        let w1 = sin(uv.y * 42.0 - u.time * 5.6 + uv.x * 9.0);
-        let w2 = cos(uv.y * 78.0 - u.time * 8.4 - uv.x * 15.0) * 0.45;
-        uv.x = clamp(uv.x + (w1 + w2) * 0.0024 * u.heat * hud_mask, 0.0, 1.0);
+        let w1 = sin(uv.y * 24.0 - u.time * 3.4 + uv.x * 6.0);
+        let w2 = cos(uv.y * 44.0 - u.time * 5.2 - uv.x * 9.0) * 0.30;
+        uv.x = clamp(uv.x + (w1 + w2) * 0.00075 * u.heat * heat_mask, 0.0, 1.0);
     }
 
     // Punchy hit-impact radial chromatic aberration on boss slams, Bell staggers & heavy hits.

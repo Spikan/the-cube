@@ -436,10 +436,65 @@ impl CubeGame {
                 draw_wrapped_typewriter(fb, 44, by + 19, dlg.current_text(), dlg.char_idx, 390, 0xDCE6F7);
             } else {
                 let rising = dlg.current_text().contains('?');
-                if cur_sp == Speaker::Ashton {
-                    draw_ashton_portrait(fb, 38, by + 10);
-                } else {
-                    draw_cube_portrait(fb, 38, by + 10, rising);
+                let (px, py) = (38, by + 10);
+                match cur_sp {
+                    Speaker::Ashton => {
+                        if self.sprites.has(crate::png_sheet::SpriteKey::Ashton) {
+                            fill_rect(fb, px, py, 28, 28, 0x100E1C);
+                            fill_rect(fb, px + 1, py + 1, 26, 26, 0x261B2E);
+                            self.sprites.blit_portrait_clipped(
+                                crate::png_sheet::SpriteKey::Ashton,
+                                fb,
+                                px + 1,
+                                py + 1,
+                                26,
+                                26,
+                                false,
+                                true,
+                                0,
+                            );
+                        } else {
+                            draw_ashton_portrait(fb, px, py);
+                        }
+                    }
+                    Speaker::Merchant => {
+                        if self.sprites.has(crate::png_sheet::SpriteKey::Merchant) {
+                            fill_rect(fb, px, py, 28, 28, 0x120D1C);
+                            fill_rect(fb, px + 1, py + 1, 26, 26, 0x291B38);
+                            self.sprites.blit_portrait_clipped(
+                                crate::png_sheet::SpriteKey::Merchant,
+                                fb,
+                                px + 1,
+                                py + 1,
+                                26,
+                                26,
+                                false,
+                                true,
+                                0,
+                            );
+                        } else {
+                            draw_cube_portrait(fb, px, py, rising);
+                        }
+                    }
+                    _ => {
+                        if self.sprites.has(crate::png_sheet::SpriteKey::Cube) {
+                            fill_rect(fb, px, py, 28, 28, 0x101321);
+                            fill_rect(fb, px + 1, py + 1, 26, 26, 0x1A2238);
+                            self.sprites.blit_portrait_clipped(
+                                crate::png_sheet::SpriteKey::Cube,
+                                fb,
+                                px + 1,
+                                py + 1,
+                                26,
+                                26,
+                                false,
+                                false,
+                                if rising { -1 } else { 0 },
+                            );
+                        } else {
+                            draw_cube_portrait(fb, px, py, rising);
+                        }
+                    }
                 }
                 let (lbl, lcol) = match cur_sp {
                     Speaker::Ashton => ("Ashton", 0xFF8C9E),
