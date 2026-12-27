@@ -251,6 +251,15 @@ fn load_external_assets(game: &mut CubeGame, root: &std::path::Path) -> (usize, 
     ];
     let mut sprites_loaded = 0usize;
     for &(stem, key) in sprite_files {
+        if key == SpriteKey::KilnWarden {
+            let sheet = root.join("assets/sprites/kiln_warden_sheet.png");
+            if let Some((w, h, rgba)) = load_png_rgba(&sheet) {
+                if game.sprites.set_grid_rgba(key, w, h, 4, 6, &rgba) {
+                    sprites_loaded += 1;
+                    continue;
+                }
+            }
+        }
         let strip4 = root.join(format!("assets/sprites/{stem}_4f.png"));
         if let Some((w, h, rgba)) = load_png_rgba(&strip4) {
             if game.sprites.set_strip_rgba(key, w, h, 4, &rgba) {

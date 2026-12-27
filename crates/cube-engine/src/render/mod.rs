@@ -852,31 +852,90 @@ impl CubeGame {
                 a_sx *= 1.10;
                 a_sy *= 0.88;
             }
-            let mut active_key = sp_key;
-            if e.kind == EnemyKind::KilnWarden {
-                if e.stagger > 0 && self.sprites.has(SpriteKey::KilnWardenStagger) {
-                    active_key = SpriteKey::KilnWardenStagger;
-                } else if e.swing_timer > 0 && self.sprites.has(SpriteKey::KilnWardenSwing) {
-                    active_key = SpriteKey::KilnWardenSwing;
-                } else if (e.vy.abs() > 0.6 || e.y < 222.0) && self.sprites.has(SpriteKey::KilnWardenLeap) {
-                    active_key = SpriteKey::KilnWardenLeap;
-                } else if e.telegraph && self.sprites.has(SpriteKey::KilnWardenTelegraph) {
-                    active_key = SpriteKey::KilnWardenTelegraph;
+            let drew_png = if e.kind == EnemyKind::KilnWarden
+                && self.sprites.row_count(SpriteKey::KilnWarden) >= 6
+            {
+                // Full 6x4 (24-frame) animated master boss sprite sheet!
+                // R0: IDLE | R1: WALK | R2: TELEGRAPH | R3: CLEAVE | R4: LEAP | R5: STAGGER
+                let (b_row, b_col) = if e.stagger > 0 {
+                    if e.stagger > 108 {
+                        (5, 0) // Initial bell-hit recoil
+                    } else {
+                        const STAG_LOOP: [usize; 4] = [1, 2, 3, 2];
+                        (5, STAG_LOOP[(self.world.tick as usize / 12) % 4])
+                    }
+                } else if e.swing_timer > 0 {
+                    let col = if e.swing_timer > 15 {
+                        0
+                    } else if e.swing_timer > 8 {
+                        1
+                    } else if e.swing_timer > 3 {
+                        2
+                    } else {
+                        3
+                    };
+                    (3, col)
+                } else if e.y < 222.0 || e.vy < 0.0 {
+                    let col = if e.vy < -2.4 {
+                        0
+                    } else if e.vy <= 1.4 {
+                        1
+                    } else {
+                        2
+                    };
+                    (4, col)
+                } else if e.telegraph {
+                    // Ramp through frames 0 -> 1 -> 2 -> 3, then flicker 2 <-> 3 at peak charge
+                    let t_step = (self.world.tick as usize / 6) % 4;
+                    (2, t_step)
+                } else if e.vx.abs() > 0.15 {
+                    (1, (self.world.tick as usize / 9) % 4)
+                } else {
+                    (0, (self.world.tick as usize / 10) % 4)
+                };
+                // Keep pixel art crisp (only slight hurt squash, no idle/state distortion!)
+                let (bsx, bsy) = if hurt { (1.06, 0.94) } else { (1.0, 1.0) };
+                self.sprites.blit_grid_bottom_center_transformed(
+                    SpriteKey::KilnWarden,
+                    fb,
+                    ex + a_dx,
+                    ey + a_dy,
+                    b_col,
+                    b_row,
+                    !e.facing_right,
+                    hurt,
+                    0.0,
+                    bsx,
+                    bsy,
+                )
+            } else {
+                let mut active_key = sp_key;
+                if e.kind == EnemyKind::KilnWarden {
+                    if e.stagger > 0 && self.sprites.has(SpriteKey::KilnWardenStagger) {
+                        active_key = SpriteKey::KilnWardenStagger;
+                    } else if e.swing_timer > 0 && self.sprites.has(SpriteKey::KilnWardenSwing) {
+                        active_key = SpriteKey::KilnWardenSwing;
+                    } else if (e.vy.abs() > 0.6 || e.y < 222.0) && self.sprites.has(SpriteKey::KilnWardenLeap) {
+                        active_key = SpriteKey::KilnWardenLeap;
+                    } else if e.telegraph && self.sprites.has(SpriteKey::KilnWardenTelegraph) {
+                        active_key = SpriteKey::KilnWardenTelegraph;
+                    }
                 }
-            }
-            let sp_frame = (self.world.tick as usize / a_div) % self.sprites.frame_count(active_key).max(1);
-            if !self.sprites.blit_frame_bottom_center_transformed(
-                active_key,
-                fb,
-                ex + a_dx,
-                ey + a_dy,
-                sp_frame,
-                !e.facing_right,
-                hurt,
-                a_ang,
-                a_sx,
-                a_sy,
-            ) {
+                let sp_frame = (self.world.tick as usize / a_div) % self.sprites.frame_count(active_key).max(1);
+                self.sprites.blit_frame_bottom_center_transformed(
+                    active_key,
+                    fb,
+                    ex + a_dx,
+                    ey + a_dy,
+                    sp_frame,
+                    !e.facing_right,
+                    hurt,
+                    a_ang,
+                    a_sx,
+                    a_sy,
+                )
+            };
+            if !drew_png {
                 match e.kind {
                     EnemyKind::AshHusk => draw_ash_husk(fb, ex, ey, e.facing_right, hurt, self.world.tick),
                     EnemyKind::CenserWisp => draw_censer_wisp(fb, ex, ey, hurt, self.world.tick),

@@ -1269,13 +1269,21 @@
         for (const [slot, stem] of spriteStems) {
           (async () => {
             try {
-              let frames = 4;
-              let r = await fetch('./sprites/' + stem + '_4f.png');
-              if (!r.ok) {
-                frames = 1;
-                r = await fetch('./sprites/' + stem + '.png');
+              let cols = 1, rows = 1;
+              let r = null;
+              if (slot === 3) {
+                r = await fetch('./sprites/kiln_warden_sheet.png');
+                if (r.ok) { cols = 4; rows = 6; } else { r = null; }
               }
-              if (!r.ok || !sCtx) return;
+              if (!r) {
+                r = await fetch('./sprites/' + stem + '_4f.png');
+                if (r.ok) { cols = 4; rows = 1; } else { r = null; }
+              }
+              if (!r) {
+                r = await fetch('./sprites/' + stem + '.png');
+                cols = 1; rows = 1;
+              }
+              if (!r || !r.ok || !sCtx) return;
               const bmp = await createImageBitmap(await r.blob());
               sCan.width = bmp.width;
               sCan.height = bmp.height;
@@ -1285,7 +1293,7 @@
               const ptr = ex.sprite_upload_prepare(data.length);
               if (ptr) {
                 new Uint8Array(ex.memory.buffer, ptr, data.length).set(data);
-                ex.sprite_upload_commit(slot, bmp.width, bmp.height, frames);
+                ex.sprite_upload_commit(slot, bmp.width, bmp.height, cols, rows);
               }
               if (bmp.close) bmp.close();
             } catch {}
