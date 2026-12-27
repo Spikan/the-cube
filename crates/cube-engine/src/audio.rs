@@ -373,13 +373,13 @@ impl ChiptuneEngine {
                 self.ym.play_sfx(PATCH_SOFT_WOOD, 370.0, 510.0, 16.0, 0.055, 0.17, 0, 0.0, 40.0, 0.2);
             }
             Sfx::Bounce => {
-                // Chunky Sega Genesis FM hit thump + warm lower-octave bronze bell ring!
-                self.ym.play_sfx(PATCH_WOOD_SMASH, 192.0, 52.0, 22.0, 0.085, 0.44, 0, 0.18, 34.0, 0.22);
-                self.ym.play_sfx(PATCH_FM_BRASS, 136.0, 70.0, 18.0, 0.065, 0.24, 0, 0.04, 36.0, 0.20);
+                // Tight, chunky Sega Genesis FM hit thump + crisp short bronze bell accent (low resonance!)
+                self.ym.play_sfx(PATCH_WOOD_SMASH, 192.0, 52.0, 24.0, 0.075, 0.44, 0, 0.16, 38.0, 0.20);
+                self.ym.play_sfx(PATCH_FM_BRASS, 136.0, 68.0, 22.0, 0.042, 0.20, 0, 0.03, 42.0, 0.18);
                 let notes = [48, 50, 52, 55, 57, 60, 62, 64, 67];
                 let n = notes[(param as usize).min(notes.len() - 1)];
                 let hz = Self::midi_hz(n);
-                self.ym.play_bell(PATCH_BRONZE_BELL, hz, 0.34, 0.28, 0);
+                self.ym.play_bell(PATCH_BRONZE_BELL, hz, 0.16, 0.20, 0);
             }
             Sfx::ItemGet => {
                 let notes = [74, 78, 81];
@@ -438,12 +438,12 @@ impl ChiptuneEngine {
                 self.ym.play_sfx(PATCH_FM_BRASS, 215.0, 108.0, 20.0, 0.048, 0.24, 0, 0.0, 40.0, 0.20);
             }
             Sfx::Prism => {
-                // Pitch-ascending crystalline glass chime scaled by Flow State chain!
-                const SCALE: [u8; 8] = [74, 76, 78, 81, 83, 86, 88, 90];
+                // Warm mid-register glass reflection chime (full octave lower, zero shrill overtone!)
+                const SCALE: [u8; 8] = [60, 62, 64, 67, 69, 71, 72, 74];
                 let midi = SCALE[(param as usize).min(SCALE.len() - 1)];
                 let hz = Self::midi_hz(midi as i32);
-                self.ym.play_sfx(PATCH_STEEL_PING, hz, hz * 1.02, 4.0, 0.18, 0.34, 0, 0.06, 30.0, 0.28);
-                self.ym.play_sfx(PATCH_BRONZE_BELL, hz * 1.5, hz * 1.5, 0.0, 0.12, 0.18, 0, 0.08, 26.0, 0.24);
+                self.ym.play_sfx(PATCH_SOFT_WOOD, hz, hz * 1.03, 10.0, 0.11, 0.28, 0, 0.02, 36.0, 0.22);
+                self.ym.play_sfx(PATCH_STEEL_PING, hz, hz * 1.01, 6.0, 0.10, 0.18, 0, 0.02, 36.0, 0.22);
             }
         }
     }
