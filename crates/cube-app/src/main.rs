@@ -259,6 +259,7 @@ fn load_external_assets(game: &mut CubeGame, root: &std::path::Path) -> (usize, 
             SpriteKey::KilnWarden => Some(("assets/sprites/kiln_warden_sheet.png", 4, 6)),
             SpriteKey::ShieldAcolyte => Some(("assets/sprites/shield_acolyte_sheet.png", 4, 2)),
             SpriteKey::KilnBrute => Some(("assets/sprites/kiln_brute_sheet.png", 4, 3)),
+            SpriteKey::CryoFont => Some(("assets/sprites/cryo_font_8f.png", 8, 1)),
             _ => None,
         };
         if let Some((grid_path, cols, rows)) = grid_spec {

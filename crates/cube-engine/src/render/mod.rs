@@ -487,20 +487,8 @@ impl CubeGame {
                 let glow_r = 44 + ((t * 0.05).sin() * 3.0) as i32;
                 radial_glow(fb, fx, fy - 24, glow_r, 0x62D8FF, 54);
                 fill_ellipse_alpha(fb, fx, fy - 1, 16, 3, 0x05030B, 140);
-                // Rock-steady Frame 0 carved stone basin + silky 60fps rising frost mist & icy sparkles!
-                self.sprites.blit_frame_bottom_center(SpriteKey::CryoFont, fb, fx, fy, 0, false, false);
-                for m in 0..6i32 {
-                    let phase = (t * 0.32 + m as f32 * 4.5) % 24.0;
-                    let lift = phase as i32;
-                    let sway = ((t * 0.045 + m as f32 * 1.35).sin() * (2.5 + phase * 0.14)).round() as i32;
-                    let a = ((1.0 - phase / 24.0) * 155.0).max(16.0) as u32;
-                    let mx = fx - 7 + (m % 3) * 7 + sway;
-                    let my = fy - 28 - lift;
-                    fill_ellipse_alpha(fb, mx, my, 3, 2, 0xC8F8FF, a);
-                    if m % 2 == 0 && lift < 18 {
-                        put_px(fb, mx + 1, my - 1, 0xFFFFFF);
-                    }
-                }
+                let cf_frame = (self.world.tick as usize / 7) % self.sprites.frame_count(SpriteKey::CryoFont).max(1);
+                self.sprites.blit_frame_bottom_center(SpriteKey::CryoFont, fb, fx, fy, cf_frame, false, false);
             } else {
                 draw_cryo_font(fb, fx, fy, self.world.tick);
             }
