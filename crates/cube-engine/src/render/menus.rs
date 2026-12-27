@@ -232,7 +232,11 @@ impl CubeGame {
                 if !self.sprites.blit_bottom_center(SpriteKey::Cube, fb, 336, 224, false, false) {
                     draw_the_cube(fb, 336, 224, true, true, false, false, false, false, SpikeFace::Right, false, 0.0, if (self.world.tick / 35) % 4 == 0 { 8 } else { 0 }, self.world.tick);
                 }
-                if !self.sprites.blit_bottom_center(SpriteKey::Ashton, fb, 382, 224, true, false) {
+                if self.sprites.has(SpriteKey::Ashton) {
+                    fill_ellipse_alpha(fb, 382, 223, 10, 2, 0x06040D, 140);
+                }
+                let ashton_frame = (self.world.tick as usize / 11) % self.sprites.frame_count(SpriteKey::Ashton).max(1);
+                if !self.sprites.blit_frame_bottom_center(SpriteKey::Ashton, fb, 382, 224, ashton_frame, true, false) {
                     draw_ashton(fb, 382, 224, false, self.world.tick);
                 }
 
