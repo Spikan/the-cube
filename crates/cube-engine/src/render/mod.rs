@@ -487,7 +487,7 @@ impl CubeGame {
                 let glow_r = 44 + ((t * 0.05).sin() * 3.0) as i32;
                 radial_glow(fb, fx, fy - 24, glow_r, 0x62D8FF, 54);
                 fill_ellipse_alpha(fb, fx, fy - 1, 16, 3, 0x05030B, 140);
-                let cf_frame = (self.world.tick as usize / 7) % self.sprites.frame_count(SpriteKey::CryoFont).max(1);
+                let cf_frame = (self.world.tick as usize / 5) % self.sprites.frame_count(SpriteKey::CryoFont).max(1);
                 self.sprites.blit_frame_bottom_center(SpriteKey::CryoFont, fb, fx, fy, cf_frame, false, false);
             } else {
                 draw_cryo_font(fb, fx, fy, self.world.tick);
