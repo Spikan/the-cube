@@ -1228,6 +1228,41 @@
         }
       }
 
+      // Preload custom RGBA PNG sprite overrides (`./sprites/*.png`, falls back to built-in sprites if absent)
+      if (ex.sprite_upload_prepare && ex.sprite_upload_commit) {
+        const spriteFiles = [
+          [0, './sprites/cube.png'],
+          [1, './sprites/ashton.png'],
+          [2, './sprites/merchant.png'],
+          [3, './sprites/kiln_warden.png'],
+          [4, './sprites/ash_husk.png'],
+          [5, './sprites/censer_wisp.png'],
+          [6, './sprites/shield_acolyte.png'],
+          [7, './sprites/kiln_brute.png'],
+        ];
+        const sCan = document.createElement('canvas');
+        const sCtx = sCan.getContext('2d', { willReadFrequently: true });
+        for (const [slot, url] of spriteFiles) {
+          fetch(url).then((r) => r.ok ? r.blob() : null).then((blob) => {
+            if (!blob) return null;
+            return createImageBitmap(blob);
+          }).then((bmp) => {
+            if (!bmp || !sCtx) return;
+            sCan.width = bmp.width;
+            sCan.height = bmp.height;
+            sCtx.clearRect(0, 0, bmp.width, bmp.height);
+            sCtx.drawImage(bmp, 0, 0);
+            const data = sCtx.getImageData(0, 0, bmp.width, bmp.height).data;
+            const ptr = ex.sprite_upload_prepare(data.length);
+            if (ptr) {
+              new Uint8Array(ex.memory.buffer, ptr, data.length).set(data);
+              ex.sprite_upload_commit(slot, bmp.width, bmp.height);
+            }
+            if (bmp.close) bmp.close();
+          }).catch(() => {});
+        }
+      }
+
       wasmRestart = () => {
         ensureAudio.unlock();
         const [a, b] = randSeed();

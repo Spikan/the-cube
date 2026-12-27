@@ -5,6 +5,7 @@
 web/*.wasm
 web/sfx/
 web/music/
+web/sprites/
 *_save.txt
 soundfonts/*.sf2
 *.zip

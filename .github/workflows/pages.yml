@@ -34,10 +34,11 @@ jobs:
           cp target/wasm32-unknown-unknown/release/cube_web.wasm web/cube_web.wasm
           SHORT_SHA="${GITHUB_SHA::7}"
           sed -i "s|./cube_web.wasm?v=[^']*'|./cube_web.wasm?v=${SHORT_SHA}'|" web/index.html
-          rm -rf web/sfx web/music
-          mkdir -p web/sfx web/music
+          rm -rf web/sfx web/music web/sprites
+          mkdir -p web/sfx web/music web/sprites
           cp sfx/*.wav web/sfx/
           cp music/*.mp3 web/music/
+          cp assets/sprites/*.png web/sprites/
 
       - name: Publish to gh-pages
         uses: peaceiris/actions-gh-pages@v4

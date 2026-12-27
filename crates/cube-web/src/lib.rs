@@ -3,8 +3,8 @@
 use std::cell::RefCell;
 
 use cube_engine::{
-    CubeGame, GpuLight, InputDevice, InputState, MusicTrack, Sfx, BGM_MASTER_GAIN, MAX_GPU_LIGHTS,
-    SCREEN_H, SCREEN_W,
+    CubeGame, GpuLight, InputDevice, InputState, MusicTrack, Sfx, SpriteKey, BGM_MASTER_GAIN,
+    MAX_GPU_LIGHTS, SCREEN_H, SCREEN_W,
 };
 
 struct WebState {
@@ -14,6 +14,7 @@ struct WebState {
     audio_r: Vec<f32>,
     meta_buf: Vec<u8>,
     sfx_buf: Vec<u8>,
+    sprite_buf: Vec<u8>,
     lights_tmp: Vec<GpuLight>,
     /// Packed `[ambient_r, ambient_g, ambient_b, count, (x, y, rad, int, r, g, b, 0) * 48]`
     light_f32: Vec<f32>,
@@ -71,6 +72,7 @@ pub extern "C" fn init(seed_lo: u32, seed_hi: u32, sample_rate: u32) {
             audio_r: Vec::with_capacity(1024),
             meta_buf: Vec::with_capacity(128),
             sfx_buf: Vec::new(),
+            sprite_buf: Vec::new(),
             lights_tmp: Vec::with_capacity(MAX_GPU_LIGHTS),
             light_f32: vec![0.0; 4 + MAX_GPU_LIGHTS * 8],
         });
@@ -573,6 +575,48 @@ pub extern "C" fn sfx_upload_commit(sfx_id: u8) -> u32 {
             if let Some(kind) = Sfx::from_id(sfx_id) {
                 let bytes = std::mem::take(&mut st.sfx_buf);
                 return if st.game.audio.load_sfx_wav(kind, &bytes) { 1 } else { 0 };
+            }
+        }
+        0
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn sprite_upload_prepare(len: u32) -> *mut u8 {
+    const MAX_SPRITE_BYTES: usize = 512 * 512 * 4;
+    if len == 0 || (len as usize) > MAX_SPRITE_BYTES {
+        return std::ptr::null_mut();
+    }
+    STATE.with(|s| {
+        if let Some(ref mut st) = *s.borrow_mut() {
+            let n = len as usize;
+            st.sprite_buf.clear();
+            st.sprite_buf.resize(n, 0);
+            st.sprite_buf.as_mut_ptr()
+        } else {
+            std::ptr::null_mut()
+        }
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn sprite_upload_commit(slot: u8, w: u32, h: u32) -> u32 {
+    let key = match slot {
+        0 => SpriteKey::Cube,
+        1 => SpriteKey::Ashton,
+        2 => SpriteKey::Merchant,
+        3 => SpriteKey::KilnWarden,
+        4 => SpriteKey::AshHusk,
+        5 => SpriteKey::CenserWisp,
+        6 => SpriteKey::ShieldAcolyte,
+        7 => SpriteKey::KilnBrute,
+        _ => return 0,
+    };
+    STATE.with(|s| {
+        if let Some(ref mut st) = *s.borrow_mut() {
+            let bytes = std::mem::take(&mut st.sprite_buf);
+            if st.game.sprites.set_rgba(key, w as usize, h as usize, &bytes) {
+                return 1;
             }
         }
         0
