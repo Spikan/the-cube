@@ -175,6 +175,21 @@ pub extern "C" fn is_in_menu() -> u32 {
 }
 
 #[no_mangle]
+pub extern "C" fn shader_heat() -> f32 {
+    STATE.with(|s| s.borrow().as_ref().map(|st| st.game.shader_heat()).unwrap_or(0.0))
+}
+
+#[no_mangle]
+pub extern "C" fn shader_chroma() -> f32 {
+    STATE.with(|s| s.borrow().as_ref().map(|st| st.game.shader_chroma()).unwrap_or(0.0))
+}
+
+#[no_mangle]
+pub extern "C" fn shader_aim_dim() -> f32 {
+    STATE.with(|s| s.borrow().as_ref().map(|st| st.game.shader_aim_dim()).unwrap_or(0.0))
+}
+
+#[no_mangle]
 pub extern "C" fn step(
     buttons_mask: u16,
     slide_held: u8,

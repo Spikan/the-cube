@@ -231,6 +231,7 @@
     <button class="pill" id="btn-map">Map</button>
     <button class="pill" id="tog-touch">Touch</button>
     <button class="pill on" id="tog-music">Music</button>
+    <button class="pill on" id="tog-gpu">GPU FX</button>
     <button class="pill" id="btn-new">Reset</button>
   </div>
 
@@ -252,16 +253,188 @@
   <script>
   (() => {
     const BTN = { A: 1, B: 2, SELECT: 4, START: 8, UP: 16, DOWN: 32, LEFT: 64, RIGHT: 128, CANCEL: 256, ESCAPE: 512, SLICK: 1024 };
+    const LOGICAL_W = 480, LOGICAL_H = 270;
     const canvas = document.getElementById('game');
-    const ctx = canvas.getContext('2d', { alpha: false });
     const loading = document.getElementById('loading');
 
     let musicEnabled = true;
     let stereoWarm = true;
+    let gpuFxEnabled = true;
 
     const togTouch = document.getElementById('tog-touch');
     const togMusic = document.getElementById('tog-music');
+    const togGpu = document.getElementById('tog-gpu');
     const touchRoot = document.getElementById('touch');
+    togGpu.addEventListener('click', () => {
+      gpuFxEnabled = !gpuFxEnabled;
+      togGpu.classList.toggle('on', gpuFxEnabled);
+    });
+
+    // --- Optional WebGL2 GPU Shader Presenter (Selective Emissive Bloom + Heat Shimmer + Hit Chroma) ---
+    function createPresenter(cvs) {
+      const gl = cvs.getContext('webgl2', { alpha: false, antialias: false, preserveDrawingBuffer: false, powerPreference: 'high-performance' });
+      if (!gl) {
+        const ctx2d = cvs.getContext('2d', { alpha: false });
+        let img = null;
+        return {
+          isGpu: false,
+          init(w, h) { cvs.width = w; cvs.height = h; img = ctx2d.createImageData(w, h); },
+          present(rgba) { img.data.set(rgba); ctx2d.putImageData(img, 0, 0); },
+        };
+      }
+      const vsSrc = `#version 300 es
+        const vec2 P[3] = vec2[3](vec2(-1.0,-1.0), vec2(3.0,-1.0), vec2(-1.0,3.0));
+        out vec2 vUv;
+        void main() {
+          vec2 p = P[gl_VertexID];
+          vUv = vec2(p.x * 0.5 + 0.5, 0.5 - p.y * 0.5);
+          gl_Position = vec4(p, 0.0, 1.0);
+        }`;
+      const fsSrc = `#version 300 es
+        precision highp float;
+        uniform sampler2D uTex;
+        uniform vec2 uTexSize;
+        uniform float uTime;
+        uniform float uHeat;
+        uniform float uChroma;
+        uniform float uAimDim;
+        uniform float uFxOn;
+        in vec2 vUv;
+        out vec4 outCol;
+
+        vec3 emissive(vec3 c) {
+          float mx = max(c.r, max(c.g, c.b));
+          float mn = min(c.r, min(c.g, c.b));
+          float sat = mx - mn;
+          // Extract saturated glowing cyan ice & warm embers/torches without blooming white HUD text or dark stone.
+          float glow = smoothstep(0.42, 0.92, mx) * smoothstep(0.18, 0.55, sat);
+          return c * glow;
+        }
+
+        void main() {
+          vec2 uv = vUv;
+          if (uFxOn < 0.5) {
+            outCol = vec4(texture(uTex, uv).rgb, 1.0);
+            return;
+          }
+          // Subtle furnace heat-haze shimmer in lower-mid arena (masked cleanly away from top/bottom HUD).
+          float hudMask = smoothstep(0.12, 0.22, uv.y) * smoothstep(0.96, 0.84, uv.y);
+          if (uHeat > 0.01) {
+            float wave = sin(uv.y * 46.0 - uTime * 5.2 + uv.x * 11.0) * 0.0011 * uHeat * hudMask;
+            uv.x = clamp(uv.x + wave, 0.0, 1.0);
+          }
+
+          // Hit-impact radial chromatic aberration on boss slams, Bell staggers & heavy hits.
+          vec3 base;
+          if (uChroma > 0.02) {
+            vec2 dir = (uv - 0.5) * (0.0065 * uChroma);
+            base.r = texture(uTex, clamp(uv + dir, 0.0, 1.0)).r;
+            base.g = texture(uTex, uv).g;
+            base.b = texture(uTex, clamp(uv - dir, 0.0, 1.0)).b;
+          } else {
+            base = texture(uTex, uv).rgb;
+          }
+
+          // Dual-radius 12-tap selective emissive GPU bloom (silky smooth at native DPR over crisp pixel art!).
+          vec2 px = 1.0 / uTexSize;
+          vec3 bloom = vec3(0.0);
+          const vec2 K[12] = vec2[12](
+            vec2( 1.0,  0.0), vec2(-1.0,  0.0), vec2( 0.0,  1.0), vec2( 0.0, -1.0),
+            vec2( 0.7,  0.7), vec2(-0.7,  0.7), vec2( 0.7, -0.7), vec2(-0.7, -0.7),
+            vec2( 2.2,  0.8), vec2(-2.2, -0.8), vec2(-0.8,  2.2), vec2( 0.8, -2.2)
+          );
+          for (int i = 0; i < 8; i++) {
+            bloom += emissive(texture(uTex, clamp(uv + K[i] * px * 2.2, 0.0, 1.0)).rgb) * 0.10;
+          }
+          for (int i = 8; i < 12; i++) {
+            bloom += emissive(texture(uTex, clamp(uv + K[i] * px * 2.6, 0.0, 1.0)).rgb) * 0.09;
+          }
+
+          vec3 col = base + bloom * (0.68 + uHeat * 0.22);
+          // Subtle icy focus tint at screen edges during Bullet-Time Aim.
+          if (uAimDim > 0.01) {
+            float edge = smoothstep(0.28, 0.85, length(vUv - 0.5));
+            col = mix(col, col * vec3(0.84, 0.96, 1.12), edge * 0.45 * uAimDim);
+          }
+          outCol = vec4(clamp(col, 0.0, 1.0), 1.0);
+        }`;
+      const compile = (type, src) => {
+        const s = gl.createShader(type);
+        gl.shaderSource(s, src);
+        gl.compileShader(s);
+        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+          console.warn('[GPU] shader error:', gl.getShaderInfoLog(s));
+          return null;
+        }
+        return s;
+      };
+      const vs = compile(gl.VERTEX_SHADER, vsSrc);
+      const fs = compile(gl.FRAGMENT_SHADER, fsSrc);
+      if (!vs || !fs) {
+        return { isGpu: false, init() {}, present() {} };
+      }
+      const prog = gl.createProgram();
+      gl.attachShader(prog, vs);
+      gl.attachShader(prog, fs);
+      gl.linkProgram(prog);
+      const vao = gl.createVertexArray();
+      const tex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      const loc = {
+        tex: gl.getUniformLocation(prog, 'uTex'),
+        texSize: gl.getUniformLocation(prog, 'uTexSize'),
+        time: gl.getUniformLocation(prog, 'uTime'),
+        heat: gl.getUniformLocation(prog, 'uHeat'),
+        chroma: gl.getUniformLocation(prog, 'uChroma'),
+        aimDim: gl.getUniformLocation(prog, 'uAimDim'),
+        fxOn: gl.getUniformLocation(prog, 'uFxOn'),
+      };
+      let texW = 480, texH = 270;
+      const syncSize = () => {
+        const r = cvs.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const bw = Math.max(texW, Math.round(r.width * dpr));
+        const bh = Math.max(texH, Math.round(r.height * dpr));
+        if (cvs.width !== bw || cvs.height !== bh) {
+          cvs.width = bw;
+          cvs.height = bh;
+        }
+      };
+      window.addEventListener('resize', syncSize);
+      return {
+        isGpu: true,
+        init(w, h) {
+          texW = w; texH = h;
+          gl.bindTexture(gl.TEXTURE_2D, tex);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+          syncSize();
+        },
+        present(rgba, tSec, heat, chroma, aimDim, fxOn) {
+          syncSize();
+          gl.viewport(0, 0, cvs.width, cvs.height);
+          gl.bindTexture(gl.TEXTURE_2D, tex);
+          gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, texW, texH, gl.RGBA, gl.UNSIGNED_BYTE, rgba);
+          gl.useProgram(prog);
+          gl.bindVertexArray(vao);
+          gl.uniform1i(loc.tex, 0);
+          gl.uniform2f(loc.texSize, texW, texH);
+          gl.uniform1f(loc.time, tSec);
+          gl.uniform1f(loc.heat, heat);
+          gl.uniform1f(loc.chroma, chroma);
+          gl.uniform1f(loc.aimDim, aimDim);
+          gl.uniform1f(loc.fxOn, fxOn ? 1.0 : 0.0);
+          gl.drawArrays(gl.TRIANGLES, 0, 3);
+        },
+      };
+    }
+    const presenter = createPresenter(canvas);
+    if (!presenter.isGpu) {
+      togGpu.style.display = 'none';
+    }
 
     const isTouchDevice = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
     if (isTouchDevice) {
@@ -290,8 +463,8 @@
       ensureAudio.unlock();
       if (e.pointerType === 'mouse') {
         const r = canvas.getBoundingClientRect();
-        mouseCanvasX = ((e.clientX - r.left) / r.width) * canvas.width;
-        mouseCanvasY = ((e.clientY - r.top) / r.height) * canvas.height;
+        mouseCanvasX = ((e.clientX - r.left) / r.width) * LOGICAL_W;
+        mouseCanvasY = ((e.clientY - r.top) / r.height) * LOGICAL_H;
         mouseAimActive = true;
         activeInputDevice = 0;
         canvas.classList.remove('cursor-hidden');
@@ -306,8 +479,8 @@
       } else if (wasmIsInMenu() && wasmMouseClick) {
         // On touch devices, tapping directly on the canvas clicks menus cleanly.
         const r = canvas.getBoundingClientRect();
-        const tx = ((e.clientX - r.left) / r.width) * canvas.width;
-        const ty = ((e.clientY - r.top) / r.height) * canvas.height;
+        const tx = ((e.clientX - r.left) / r.width) * LOGICAL_W;
+        const ty = ((e.clientY - r.top) / r.height) * LOGICAL_H;
         activeInputDevice = 3;
         canvas.classList.add('cursor-hidden');
         wasmMouseClick(tx, ty, 0);
@@ -316,8 +489,8 @@
     canvas.addEventListener('pointermove', (e) => {
       if (e.pointerType === 'mouse') {
         const r = canvas.getBoundingClientRect();
-        mouseCanvasX = ((e.clientX - r.left) / r.width) * canvas.width;
-        mouseCanvasY = ((e.clientY - r.top) / r.height) * canvas.height;
+        mouseCanvasX = ((e.clientX - r.left) / r.width) * LOGICAL_W;
+        mouseCanvasY = ((e.clientY - r.top) / r.height) * LOGICAL_H;
         mouseAimActive = true;
         activeInputDevice = 0;
         canvas.classList.remove('cursor-hidden');
@@ -870,9 +1043,7 @@
 
       const W = ex.screen_w();
       const H = ex.screen_h();
-      canvas.width = W;
-      canvas.height = H;
-      const img = ctx.createImageData(W, H);
+      presenter.init(W, H);
 
       const randSeed = () => [((Math.random() * 0xFFFFFFFF) >>> 0), ((Date.now() ^ (Math.random() * 0xFFFFFFFF)) >>> 0)];
       const [sLo, sHi] = randSeed();
@@ -1078,16 +1249,18 @@
         }
         const fbPtr = ex.fb_ptr();
         const fbLen = ex.fb_len();
-        img.data.set(new Uint8ClampedArray(ex.memory.buffer, fbPtr, fbLen));
-        ctx.putImageData(img, 0, 0);
+        const rgba = new Uint8Array(ex.memory.buffer, fbPtr, fbLen);
+        const heat = ex.shader_heat ? ex.shader_heat() : 0.0;
+        const chroma = ex.shader_chroma ? ex.shader_chroma() : 0.0;
+        const aimDim = ex.shader_aim_dim ? ex.shader_aim_dim() : 0.0;
+        presenter.present(rgba, now * 0.001, heat, chroma, aimDim, gpuFxEnabled);
         requestAnimationFrame(tick);
       }
-      // Frame 0 is already rendered inside `ex.init()`; reuse `img` (safe even if WASM memory grows).
+      // Frame 0 is already rendered inside `ex.init()`.
       const f0Ptr = ex.fb_ptr();
       const f0Len = ex.fb_len();
       if (f0Ptr && f0Len) {
-        img.data.set(new Uint8ClampedArray(ex.memory.buffer, f0Ptr, f0Len));
-        ctx.putImageData(img, 0, 0);
+        presenter.present(new Uint8Array(ex.memory.buffer, f0Ptr, f0Len), 0, 0, 0, 0, gpuFxEnabled);
       }
     }
 

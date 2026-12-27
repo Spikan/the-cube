@@ -419,6 +419,48 @@ impl CubeGame {
         self.audio.sfx_volume.clamp(0.0, 1.0)
     }
 
+    /// Ambient furnace heat-haze intensity (`0.0..=1.0`) for optional GPU post-processing shaders.
+    #[inline]
+    pub fn shader_heat(&self) -> f32 {
+        if self.world.mode != Mode::Playing {
+            return 0.0;
+        }
+        let room = &self.world.rooms[self.world.cur_room];
+        if room.kind == RoomKind::Boss && !room.cleared {
+            0.95
+        } else if room.biome == 4 {
+            0.65
+        } else if room.biome == 3 && room.key == "soot_cistern" {
+            0.25
+        } else {
+            0.0
+        }
+    }
+
+    /// Hit-impact chromatic aberration intensity (`0.0..=1.0`) driven by heavy shake/hitstop.
+    #[inline]
+    pub fn shader_chroma(&self) -> f32 {
+        if self.world.mode != Mode::Playing || !self.screen_shake_enabled() {
+            return 0.0;
+        }
+        let sh = (self.world.fx.shake as f32 / 10.0).clamp(0.0, 1.0);
+        let hs = if self.world.fx.hitstop >= 3 { 0.45 } else { 0.0 };
+        sh.max(hs)
+    }
+
+    /// Bullet-Time Aim frost lens intensity (`0.0..=1.0`) for optional GPU shader focus tint.
+    #[inline]
+    pub fn shader_aim_dim(&self) -> f32 {
+        if self.world.mode == Mode::Playing
+            && self.world.player.aiming
+            && self.world.player.aim_ticks >= 3
+        {
+            1.0
+        } else {
+            0.0
+        }
+    }
+
     pub(super) fn advance_chain(&mut self) -> u8 {
         self.world.player.bell_pitch_step = self.world.player.bell_pitch_step.saturating_add(1).min(99);
         if self.world.player.bell_pitch_step > self.world.progress.max_chain {
