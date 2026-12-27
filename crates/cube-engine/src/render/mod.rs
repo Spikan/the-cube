@@ -64,6 +64,63 @@ impl CubeGame {
         self.prev_room_fb = buf;
     }
 
+    /// Unified Tarnished Bell renderer used in both normal gameplay and the Aim-Freeze overlay.
+    /// Keeps idle pixels razor-sharp (gentle 1px pendulum sway, zero tiny rotation shear) and
+    /// adds punchy damped recoil + impact squash when struck!
+    fn draw_bell_entity(&self, fb: &mut [u32], b: &crate::types::Bumper, ox: i32, oy: i32) {
+        let sway = bell_sway_px(b.sway_timer);
+        let (base_x, bcy, br) = (b.x as i32 + ox, b.y as i32 + oy, b.r as i32);
+        if self.sprites.has(SpriteKey::TarnishedBell) {
+            let idle_px = ((self.world.tick as f32 * 0.032 + b.x * 0.06).sin() * 1.1).round() as i32;
+            let bcx = base_x + sway + idle_px;
+            let chain_top = bcy - 34;
+            let chain_bot = bcy - 13;
+            let chain_h = (chain_bot - chain_top).max(1);
+            for ly in (chain_top..chain_bot).step_by(5) {
+                let t = (ly - chain_top) as f32 / chain_h as f32;
+                let lx = base_x + ((sway + idle_px) as f32 * t).round() as i32;
+                fill_rect(fb, lx - 1, ly, 2, 4, 0x4A465C);
+            }
+            let glow_c = if b.hit_flash > 0 { 0xFFF2A6 } else { 0x7CF3FF };
+            radial_glow(fb, bcx, bcy, br + 14, glow_c, if b.hit_flash > 0 { 115 } else { 44 });
+            let (ang, sx, sy) = if b.sway_timer > 0 || b.hit_flash > 0 {
+                let swing = if b.sway_timer > 0 {
+                    (b.sway_timer as f32 * 0.55).sin() * (b.sway_timer as f32 * 0.015).min(0.28)
+                } else {
+                    0.0
+                };
+                let (kx, ky) = if b.hit_flash > 7 { (1.12, 0.90) } else { (1.0, 1.0) };
+                (swing, kx, ky)
+            } else {
+                (0.0, 1.0, 1.0)
+            };
+            self.sprites.blit_bottom_center_transformed(
+                SpriteKey::TarnishedBell,
+                fb,
+                bcx,
+                bcy + 14,
+                false,
+                b.hit_flash > 8,
+                ang,
+                sx,
+                sy,
+            );
+            if b.hit_flash > 0 {
+                draw_ring(
+                    fb,
+                    bcx,
+                    bcy + 2,
+                    br + 5 + (12 - b.hit_flash as i32) / 3,
+                    1,
+                    0xFFF2A6,
+                    (b.hit_flash as u32 * 16).min(210),
+                );
+            }
+        } else {
+            draw_tarnished_bell(fb, base_x + sway, bcy, br, b.hit_flash, self.world.tick);
+        }
+    }
+
     #[allow(clippy::too_many_arguments)]
     fn draw_world_door(
         &self,
@@ -430,7 +487,7 @@ impl CubeGame {
             if self.sprites.has(SpriteKey::CryoFont) {
                 radial_glow(fb, fx, fy - 22, 46, 0x62D8FF, 54);
                 fill_ellipse_alpha(fb, fx, fy - 1, 16, 3, 0x05030B, 140);
-                let cf_frame = (self.world.tick as usize / 9) % self.sprites.frame_count(SpriteKey::CryoFont).max(1);
+                let cf_frame = (self.world.tick as usize / 12) % self.sprites.frame_count(SpriteKey::CryoFont).max(1);
                 self.sprites.blit_frame_bottom_center(SpriteKey::CryoFont, fb, fx, fy, cf_frame, false, false);
             } else {
                 draw_cryo_font(fb, fx, fy, self.world.tick);
@@ -618,39 +675,7 @@ impl CubeGame {
         }
 
         for b in &room.bumpers {
-            let sway = bell_sway_px(b.sway_timer);
-            let (bcx, bcy, br) = (b.x as i32 + ox + sway, b.y as i32 + oy, b.r as i32);
-            if self.sprites.has(SpriteKey::TarnishedBell) {
-                let idle_sway = (self.world.tick as f32 * 0.035 + bcx as f32 * 0.07).sin() * 0.09;
-                let ring_sway = if b.hit_flash > 0 {
-                    (b.hit_flash as f32 * 1.15).sin() * (b.hit_flash as f32 * 0.035)
-                } else {
-                    0.0
-                };
-                let ang = idle_sway + ring_sway;
-                // Hanging iron chain above the bell
-                for ly in (bcy - 34..bcy - br).step_by(5) {
-                    fill_rect(fb, bcx - 1, ly, 2, 4, 0x4A465C);
-                }
-                let glow_c = if b.hit_flash > 0 { 0xFFF2A6 } else { 0x7CF3FF };
-                radial_glow(fb, bcx, bcy, br + 14, glow_c, if b.hit_flash > 0 { 115 } else { 44 });
-                self.sprites.blit_bottom_center_transformed(
-                    SpriteKey::TarnishedBell,
-                    fb,
-                    bcx,
-                    bcy + 14,
-                    false,
-                    b.hit_flash > 8,
-                    ang,
-                    1.0,
-                    1.0,
-                );
-                if b.hit_flash > 0 {
-                    draw_ring(fb, bcx, bcy + 2, br + 5 + (12 - b.hit_flash as i32) / 3, 1, 0xFFF2A6, (b.hit_flash as u32 * 16).min(210));
-                }
-            } else {
-                draw_tarnished_bell(fb, bcx, bcy, br, b.hit_flash, self.world.tick);
-            }
+            self.draw_bell_entity(fb, b, ox, oy);
         }
         for bar in &room.barriers {
             if !bar.broken {
@@ -1197,8 +1222,7 @@ impl CubeGame {
                 );
             }
             for b in &room.bumpers {
-                let sway = bell_sway_px(b.sway_timer);
-                draw_tarnished_bell(fb, b.x as i32 + ox + sway, b.y as i32 + oy, b.r as i32, b.hit_flash, self.world.tick);
+                self.draw_bell_entity(fb, b, ox, oy);
             }
             let (pts, bounce_pt) = self.simulate_aim_preview();
             for (i, &(px, py, post)) in pts.iter().enumerate() {
