@@ -875,6 +875,9 @@ impl CubeGame {
                         3
                     };
                     (3, col)
+                } else if e.slam_timer > 0 {
+                    // Hold crashing ground-slam impact frame (R4 frame 3) briefly on landing!
+                    (4, 3)
                 } else if e.y < 222.0 || e.vy < 0.0 {
                     let col = if e.vy < -2.4 {
                         0
@@ -885,9 +888,26 @@ impl CubeGame {
                     };
                     (4, col)
                 } else if e.telegraph {
-                    // Ramp through frames 0 -> 1 -> 2 -> 3, then flicker 2 <-> 3 at peak charge
-                    let t_step = (self.world.tick as usize / 6) % 4;
-                    (2, t_step)
+                    // Monotonic wind-up ramp 0 -> 1 -> 2 -> 3, then flicker 2 <-> 3 at peak charge
+                    let enrage = e.hp <= e.max_hp / 2;
+                    let period = if enrage { 164 } else { 196 };
+                    let cyc = e.timer % period;
+                    let start = match e.boss_intent {
+                        2 => if enrage { 46 - 34 } else { 56 - 34 },
+                        1 => if enrage { 114 - 34 } else { 136 - 34 },
+                        _ => if enrage { 148 - 24 } else { 176 - 24 },
+                    };
+                    let elapsed = cyc.saturating_sub(start) as usize;
+                    let col = if elapsed < 6 {
+                        0
+                    } else if elapsed < 12 {
+                        1
+                    } else if elapsed < 18 {
+                        2
+                    } else {
+                        2 + ((self.world.tick as usize / 4) % 2)
+                    };
+                    (2, col)
                 } else if e.vx.abs() > 0.15 {
                     (1, (self.world.tick as usize / 9) % 4)
                 } else {
@@ -911,13 +931,24 @@ impl CubeGame {
             } else if e.kind == EnemyKind::ShieldAcolyte
                 && self.sprites.row_count(SpriteKey::ShieldAcolyte) >= 2
             {
-                // 2x4 Shield Acolyte sheet: R0 WALK | R1 TELEGRAPH (shield-brace / bash)
-                let (s_row, s_col) = if e.telegraph {
-                    (1, (self.world.tick as usize / 6) % 4)
+                // 2x4 Shield Acolyte sheet synced to exact `e.timer % 124` combat cycle!
+                let cyc = e.timer % 124;
+                let (s_row, s_col) = if (72..118).contains(&cyc) {
+                    let col = if cyc < 84 {
+                        0 // Brace knees
+                    } else if cyc < 96 {
+                        1 // Crouch behind shield
+                    } else if cyc < 107 {
+                        2 // Shield thrust + shot glint at cyc == 98!
+                    } else {
+                        3 // Recoil back to guard
+                    };
+                    (1, col)
                 } else if e.vx.abs() > 0.08 {
                     (0, (self.world.tick as usize / 9) % 4)
                 } else {
-                    (0, 0)
+                    // Subtle guard shift while standing watch
+                    (0, (self.world.tick as usize / 28) % 2)
                 };
                 let (ssx, ssy) = if hurt { (1.08, 0.92) } else { (1.0, 1.0) };
                 self.sprites.blit_grid_bottom_center_transformed(
@@ -936,15 +967,35 @@ impl CubeGame {
             } else if e.kind == EnemyKind::KilnBrute
                 && self.sprites.row_count(SpriteKey::KilnBrute) >= 3
             {
-                // 3x4 Kiln Brute sheet: R0 WALK | R1 OVERHEAT TELEGRAPH | R2 SLAM
-                let (k_row, k_col) = if e.telegraph {
-                    (1, (self.world.tick as usize / 6) % 4)
-                } else if e.timer % 120 < 18 {
-                    (2, ((e.timer % 120) as usize / 5).min(3))
-                } else if e.vx.abs() > 0.06 {
-                    (0, (self.world.tick as usize / 10) % 4)
+                // 3x4 Kiln Brute sheet synced to exact `e.timer % 136` combat cycle!
+                // 0..76: WALK | 76..110: OVERHEAT TELEGRAPH | 110..136: GROUND-POUND SLAM
+                let cyc = e.timer % 136;
+                let (k_row, k_col) = if (76..110).contains(&cyc) {
+                    let el = cyc - 76;
+                    let col = if el < 8 {
+                        0
+                    } else if el < 16 {
+                        1
+                    } else if el < 24 {
+                        2
+                    } else {
+                        3 // Peak white-hot overheat right before slam!
+                    };
+                    (1, col)
+                } else if cyc >= 110 {
+                    let el = cyc - 110;
+                    let col = if el < 3 {
+                        0 // Downward swing
+                    } else if el < 11 {
+                        1 // Ground-pound spark impact!
+                    } else if el < 19 {
+                        2 // Heavy crouched follow-through
+                    } else {
+                        3 // Push back up to standing
+                    };
+                    (2, col)
                 } else {
-                    (0, 0)
+                    (0, (self.world.tick as usize / 10) % 4)
                 };
                 let (ksx, ksy) = if hurt { (1.08, 0.92) } else { (1.0, 1.0) };
                 self.sprites.blit_grid_bottom_center_transformed(
@@ -976,12 +1027,14 @@ impl CubeGame {
                 }
                 let is_strip = self.sprites.frame_count(active_key) > 1;
                 let sp_frame = (self.world.tick as usize / a_div) % self.sprites.frame_count(active_key).max(1);
+                // CenserWisp `e.y` is its center (not bottom!), so offset bottom-center blit by +14px!
+                let wisp_cy_off = if e.kind == EnemyKind::CenserWisp { 14 } else { 0 };
                 let (ux, uy, uang, usx, usy) = if is_strip {
-                    let dy_only = if e.kind == EnemyKind::CenserWisp { a_dy } else { 0 };
+                    let dy_only = if e.kind == EnemyKind::CenserWisp { a_dy + wisp_cy_off } else { 0 };
                     let (hx, hy) = if hurt { (1.08, 0.92) } else { (1.0, 1.0) };
                     (0, dy_only, 0.0, hx, hy)
                 } else {
-                    (a_dx, a_dy, a_ang, a_sx, a_sy)
+                    (a_dx, a_dy + wisp_cy_off, a_ang, a_sx, a_sy)
                 };
                 self.sprites.blit_frame_bottom_center_transformed(
                     active_key,

@@ -352,6 +352,7 @@ impl CubeGame {
                     telegraph: false,
                     boss_intent: 0,
             swing_timer: 0,
+            slam_timer: 0,
                     hurt_flash: 0,
                     stagger: 0,
                 });
@@ -1494,6 +1495,7 @@ impl CubeGame {
             telegraph: false,
             boss_intent: 0,
             swing_timer: 0,
+            slam_timer: 0,
         });
     }
 }

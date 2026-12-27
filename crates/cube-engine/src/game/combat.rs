@@ -443,8 +443,12 @@ impl CubeGame {
                         if wall_turn[ei] {
                             e.vx = -e.vx;
                         }
+                        e.facing_right = e.vx >= 0.0;
                         e.x = (e.x + e.vx).clamp(32.0, room_w - 32.0);
+                    } else if cyc == 76 {
+                        e.facing_right = px >= e.x;
                     } else if cyc == 110 {
+                        e.slam_timer = 24;
                         slam_fx = Some((e.x, e.y));
                         for dir in [-1.0f32, 1.0f32] {
                             shots.push(Projectile {
@@ -460,6 +464,9 @@ impl CubeGame {
                                 grazed: false,
                             });
                         }
+                    }
+                    if e.slam_timer > 0 {
+                        e.slam_timer -= 1;
                     }
                 }
                 EnemyKind::KilnWarden => {
@@ -505,6 +512,9 @@ impl CubeGame {
                         e.telegraph = e.boss_intent != 0;
                     }
 
+                    if e.slam_timer > 0 {
+                        e.slam_timer -= 1;
+                    }
                     if e.y < floor_y || e.vy < 0.0 {
                         e.vy = (e.vy + 0.28).min(6.2);
                         e.y += e.vy;
@@ -512,6 +522,7 @@ impl CubeGame {
                             e.y = floor_y;
                             e.vy = 0.0;
                             e.vx *= 0.2;
+                            e.slam_timer = 14;
                             slam_fx = Some((e.x, floor_y));
                             // Punchy ground shockwave pair + clean upward ember arc
                             let spd = if enrage { 2.75 } else { 2.2 };

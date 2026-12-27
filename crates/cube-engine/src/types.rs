@@ -324,6 +324,8 @@ pub struct Enemy {
     pub boss_intent: u8,
     /// Active melee swing animation frames (`> 0` renders halberd cleave pose + slash arc!).
     pub swing_timer: u8,
+    /// Brief ground-slam impact hold frames (`> 0` renders leap-slam impact frame 3!).
+    pub slam_timer: u8,
     pub hurt_flash: u8,
     pub stagger: u8,
 }
