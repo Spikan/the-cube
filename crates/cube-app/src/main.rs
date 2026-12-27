@@ -14,7 +14,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use bindings::{is_rebindable_key, key_label, KeyBindings, CONTROLS_FILE};
-use cube_engine::{btn, CubeGame, InputDevice, InputState, SpriteKey, SCREEN_H, SCREEN_W};
+use cube_engine::{btn, CubeGame, GpuLight, InputDevice, InputState, SpriteKey, SCREEN_H, SCREEN_W};
 use gamepad::GamepadManager;
 use gpu::GpuPresenter;
 use music::MusicPlayer;
@@ -319,6 +319,7 @@ struct CubeApp {
     pads: GamepadManager,
     window: Option<Arc<Window>>,
     gpu: Option<GpuPresenter>,
+    gpu_lights: Vec<GpuLight>,
     fullscreen: bool,
     focused: bool,
     muted: bool,
@@ -369,12 +370,15 @@ impl CubeApp {
         }
 
         if let Some(ref mut gpu) = self.gpu {
+            self.game.collect_gpu_lights(&mut self.gpu_lights);
             gpu.present(
                 &self.game.fb,
                 self.start_instant.elapsed().as_secs_f32(),
                 self.game.shader_heat(),
                 self.game.shader_chroma(),
                 self.game.shader_aim_dim(),
+                self.game.gpu_ambient_color(),
+                &self.gpu_lights,
                 self.game.gpu_fx_enabled(),
             );
         }
@@ -735,6 +739,7 @@ fn main() {
         pads: GamepadManager::new(),
         window: None,
         gpu: None,
+        gpu_lights: Vec::with_capacity(cube_engine::MAX_GPU_LIGHTS),
         fullscreen: false,
         focused: true,
         muted: false,

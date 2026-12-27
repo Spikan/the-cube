@@ -3,6 +3,7 @@
 //! twilight filmic contrast, furnace heat shimmer, hit chroma, Bullet-Time frost lens,
 //! aspect-preserving 16:9 letterbox, and tear-free `AutoVsync`).
 
+use cube_engine::{GpuLight, MAX_GPU_LIGHTS};
 use std::sync::Arc;
 use winit::dpi::PhysicalSize;
 use winit::window::Window;
@@ -65,6 +66,11 @@ fn fs_blur(in: VsOut) -> @location(0) vec4<f32> {
 "#;
 
 const WGSL_COMPOSITE: &str = r#"
+struct LightEntry {
+    pos_rad: vec4<f32>,   // (uv.x, uv.y, radius_px, intensity)
+    col_pad: vec4<f32>,   // (r, g, b, 0)
+};
+
 struct Uniforms {
     tex_size: vec2<f32>,
     time: f32,
@@ -72,7 +78,9 @@ struct Uniforms {
     chroma: f32,
     aim_dim: f32,
     fx_on: f32,
-    _pad: f32,
+    light_count: f32,
+    ambient: vec4<f32>,
+    lights: array<LightEntry, 48>,
 };
 
 @group(0) @binding(0) var u_tex: texture_2d<f32>;
@@ -127,19 +135,48 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
         base = textureSample(u_tex, u_nearest, uv).rgb;
     }
 
-    let bloom = textureSample(u_bloom, u_linear, uv).rgb * (0.82 + u.heat * 0.22);
+    let bloom = textureSample(u_bloom, u_linear, uv).rgb * (0.78 + u.heat * 0.22);
+
+    // Dynamic 2D point-light accumulation (circular in 480×270 pixel space!).
+    // Keep top-left HP/timer HUD & top-right minimap box crisp and un-shadowed.
+    let in_hud = (in.uv.x < 0.27 && in.uv.y < 0.16) || (in.uv.x > 0.82 && in.uv.y < 0.21);
+    var lit = base;
+    if (!in_hud) {
+        var light_acc = u.ambient.rgb;
+        var air_scatter = vec3<f32>(0.0);
+        let n_lights = min(u32(u.light_count + 0.5), 48u);
+        for (var i: u32 = 0u; i < n_lights; i = i + 1u) {
+            let l = u.lights[i];
+            let delta = (uv - l.pos_rad.xy) * u.tex_size;
+            let dist = length(delta);
+            let rad = max(l.pos_rad.z, 1.0);
+            if (dist < rad) {
+                let t = 1.0 - dist / rad;
+                let atten = t * t * l.pos_rad.w;
+                let lc = l.col_pad.rgb * atten;
+                light_acc += lc;
+                air_scatter += lc * 0.045;
+            }
+        }
+        // Preserve emissive self-lit colors (Cube, fireballs, torches) while shading stone & walls!
+        let mx = max(base.r, max(base.g, base.b));
+        let mn = min(base.r, min(base.g, base.b));
+        let self_lit = smoothstep(0.52, 0.92, mx) * smoothstep(0.18, 0.50, mx - mn);
+        let eff_light = mix(min(light_acc, vec3<f32>(1.65)), max(light_acc, vec3<f32>(1.0)), self_lit);
+        lit = base * eff_light + air_scatter;
+    }
 
     // Rich twilight filmic contrast & subtle saturation lift.
-    var col = pow(max(base, vec3<f32>(0.0)), vec3<f32>(1.05));
+    var col = pow(max(lit, vec3<f32>(0.0)), vec3<f32>(1.04));
     let lum = dot(col, vec3<f32>(0.299, 0.587, 0.114));
-    col = mix(vec3<f32>(lum), col, 1.10);
+    col = mix(vec3<f32>(lum), col, 1.08);
     // Screen-style soft bloom blend: velvety continuous glow with zero sprite duplication!
     col = vec3<f32>(1.0) - (vec3<f32>(1.0) - clamp(col, vec3<f32>(0.0), vec3<f32>(1.0)))
-        * (vec3<f32>(1.0) - clamp(bloom, vec3<f32>(0.0), vec3<f32>(0.80)));
+        * (vec3<f32>(1.0) - clamp(bloom, vec3<f32>(0.0), vec3<f32>(0.78)));
 
     // Atmospheric edge vignette + Bullet-Time icy focus lens.
     let r_edge = smoothstep(0.34, 0.94, length(in.uv - vec2<f32>(0.5, 0.5)));
-    col *= mix(1.0, 0.85, r_edge);
+    col *= mix(1.0, 0.86, r_edge);
     if (u.aim_dim > 0.01) {
         let frost = col * vec3<f32>(0.76, 0.98, 1.22) + vec3<f32>(0.0, 0.03, 0.07);
         col = mix(col, frost, r_edge * 0.65 * u.aim_dim);
@@ -157,6 +194,13 @@ struct BlurParams {
 
 #[repr(C)]
 #[derive(Copy, Clone, bytemuck::Pod, bytemuck::Zeroable)]
+struct LightEntry {
+    pos_rad: [f32; 4],
+    col_pad: [f32; 4],
+}
+
+#[repr(C)]
+#[derive(Copy, Clone, bytemuck::Pod, bytemuck::Zeroable)]
 struct Uniforms {
     tex_size: [f32; 2],
     time: f32,
@@ -164,7 +208,9 @@ struct Uniforms {
     chroma: f32,
     aim_dim: f32,
     fx_on: f32,
-    _pad: f32,
+    light_count: f32,
+    ambient: [f32; 4],
+    lights: [LightEntry; MAX_GPU_LIGHTS],
 }
 
 pub struct GpuPresenter {
@@ -323,7 +369,12 @@ impl GpuPresenter {
             chroma: 0.0,
             aim_dim: 0.0,
             fx_on: 1.0,
-            _pad: 0.0,
+            light_count: 0.0,
+            ambient: [1.0, 1.0, 1.0, 1.0],
+            lights: [LightEntry {
+                pos_rad: [0.0; 4],
+                col_pad: [0.0; 4],
+            }; MAX_GPU_LIGHTS],
         };
         let uniform_buf = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("cube-uniforms"),
@@ -600,6 +651,7 @@ impl GpuPresenter {
         (lx, ly)
     }
 
+    #[allow(clippy::too_many_arguments)]
     pub fn present(
         &mut self,
         fb: &[u32],
@@ -607,6 +659,8 @@ impl GpuPresenter {
         heat: f32,
         chroma: f32,
         aim_dim: f32,
+        ambient: [f32; 3],
+        lights: &[GpuLight],
         fx_on: bool,
     ) {
         for (i, &px) in fb.iter().enumerate() {
@@ -637,6 +691,17 @@ impl GpuPresenter {
                 depth_or_array_layers: 1,
             },
         );
+        let n_lights = lights.len().min(MAX_GPU_LIGHTS);
+        let mut packed = [LightEntry {
+            pos_rad: [0.0; 4],
+            col_pad: [0.0; 4],
+        }; MAX_GPU_LIGHTS];
+        for (i, l) in lights.iter().take(n_lights).enumerate() {
+            packed[i] = LightEntry {
+                pos_rad: [l.x, l.y, l.radius, l.intensity],
+                col_pad: [l.r, l.g, l.b, 0.0],
+            };
+        }
         let uniforms = Uniforms {
             tex_size: [self.tex_w as f32, self.tex_h as f32],
             time: time_sec,
@@ -644,7 +709,9 @@ impl GpuPresenter {
             chroma,
             aim_dim,
             fx_on: if fx_on { 1.0 } else { 0.0 },
-            _pad: 0.0,
+            light_count: n_lights as f32,
+            ambient: [ambient[0], ambient[1], ambient[2], 1.0],
+            lights: packed,
         };
         self.queue
             .write_buffer(&self.uniform_buf, 0, bytemuck::bytes_of(&uniforms));

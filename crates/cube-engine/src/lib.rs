@@ -21,7 +21,7 @@ pub mod world;
 
 pub use audio::{ChiptuneEngine, MusicTrack, Sfx, BGM_MASTER_GAIN};
 pub use font::{RENDER_SCALE, SCREEN_H, SCREEN_W, WORLD_H, WORLD_W};
-pub use game::CubeGame;
+pub use game::{CubeGame, GpuLight, MAX_GPU_LIGHTS};
 pub use items::{ItemId, Stats};
 pub use ldtk::{apply_ldtk_overrides, export_act1_ldtk};
 pub use png_sheet::{SpriteBank, SpriteKey};

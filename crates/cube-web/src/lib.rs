@@ -2,7 +2,10 @@
 
 use std::cell::RefCell;
 
-use cube_engine::{CubeGame, InputDevice, InputState, MusicTrack, Sfx, BGM_MASTER_GAIN, SCREEN_H, SCREEN_W};
+use cube_engine::{
+    CubeGame, GpuLight, InputDevice, InputState, MusicTrack, Sfx, BGM_MASTER_GAIN, MAX_GPU_LIGHTS,
+    SCREEN_H, SCREEN_W,
+};
 
 struct WebState {
     game: CubeGame,
@@ -11,6 +14,9 @@ struct WebState {
     audio_r: Vec<f32>,
     meta_buf: Vec<u8>,
     sfx_buf: Vec<u8>,
+    lights_tmp: Vec<GpuLight>,
+    /// Packed `[ambient_r, ambient_g, ambient_b, count, (x, y, rad, int, r, g, b, 0) * 48]`
+    light_f32: Vec<f32>,
 }
 
 thread_local! {
@@ -65,6 +71,8 @@ pub extern "C" fn init(seed_lo: u32, seed_hi: u32, sample_rate: u32) {
             audio_r: Vec::with_capacity(1024),
             meta_buf: Vec::with_capacity(128),
             sfx_buf: Vec::new(),
+            lights_tmp: Vec::with_capacity(MAX_GPU_LIGHTS),
+            light_f32: vec![0.0; 4 + MAX_GPU_LIGHTS * 8],
         });
     });
 }
@@ -211,6 +219,44 @@ pub extern "C" fn set_gpu_fx_enabled(enabled: u8) {
             st.game.meta_dirty = true;
         }
     });
+}
+
+#[no_mangle]
+pub extern "C" fn gpu_lights_update() -> u32 {
+    STATE.with(|s| {
+        if let Some(ref mut st) = *s.borrow_mut() {
+            let amb = st.game.gpu_ambient_color();
+            st.game.collect_gpu_lights(&mut st.lights_tmp);
+            let n = st.lights_tmp.len().min(MAX_GPU_LIGHTS);
+            st.light_f32[0] = amb[0];
+            st.light_f32[1] = amb[1];
+            st.light_f32[2] = amb[2];
+            st.light_f32[3] = n as f32;
+            for (i, l) in st.lights_tmp.iter().take(n).enumerate() {
+                let o = 4 + i * 8;
+                st.light_f32[o] = l.x;
+                st.light_f32[o + 1] = l.y;
+                st.light_f32[o + 2] = l.radius;
+                st.light_f32[o + 3] = l.intensity;
+                st.light_f32[o + 4] = l.r;
+                st.light_f32[o + 5] = l.g;
+                st.light_f32[o + 6] = l.b;
+                st.light_f32[o + 7] = 0.0;
+            }
+            return n as u32;
+        }
+        0
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn gpu_lights_ptr() -> *const f32 {
+    STATE.with(|s| {
+        s.borrow()
+            .as_ref()
+            .map(|st| st.light_f32.as_ptr())
+            .unwrap_or(std::ptr::null())
+    })
 }
 
 #[no_mangle]

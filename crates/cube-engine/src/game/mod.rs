@@ -35,6 +35,24 @@ pub(super) const SLIDE_FRAMES: u8 = 26;
 pub(super) const HALF_W: f32 = 10.0;
 pub(super) const CUBE_H: f32 = 24.0;
 
+pub const MAX_GPU_LIGHTS: usize = 48;
+
+/// Screen-space 2D point light emitted by `cube-engine` for dynamic GPU lighting shaders.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct GpuLight {
+    /// Normalized screen UV `(0.0..1.0)` in `480×270`.
+    pub x: f32,
+    pub y: f32,
+    /// Falloff radius in logical pixels.
+    pub radius: f32,
+    /// Light strength (`0.0..2.0`).
+    pub intensity: f32,
+    /// RGB color (`0.0..1.0`).
+    pub r: f32,
+    pub g: f32,
+    pub b: f32,
+}
+
 pub struct CubeGame {
     pub world: WorldState,
     pub dialogue_bank: dialogue::DialogueBank,
@@ -463,6 +481,133 @@ impl CubeGame {
             1.0
         } else {
             0.0
+        }
+    }
+
+    /// Ambient twilight base light color `(r, g, b)` for dynamic 2D GPU lighting.
+    /// Returns `[1.0, 1.0, 1.0]` in menus/dialogue so UI stays 100% crisp and un-darkened.
+    pub fn gpu_ambient_color(&self) -> [f32; 3] {
+        if self.world.mode != Mode::Playing || self.world.dialogue.is_some() {
+            return [1.0, 1.0, 1.0];
+        }
+        let room = &self.world.rooms[self.world.cur_room];
+        match room.biome {
+            1 => [0.58, 0.66, 0.80], // Frost Causeway: moonlit winter outdoor twilight
+            2 => [0.42, 0.39, 0.56], // Ashen Belfry: moody plum cathedral shadows
+            3 => [0.38, 0.45, 0.56], // Sunken Undercroft: deep damp cisterns
+            4 => [0.48, 0.35, 0.38], // Sunken Chancel / Boss / Kiln Bridge: smoldering soot
+            _ => [0.56, 0.62, 0.80], // High Spire Overlook: starlit altitude
+        }
+    }
+
+    /// Collect up to `MAX_GPU_LIGHTS` on-screen dynamic 2D point lights (The Cube, torches,
+    /// Cryo Fonts, Bells, flying fireballs, boss furnace core, and shockwaves).
+    pub fn collect_gpu_lights(&self, out: &mut Vec<GpuLight>) {
+        out.clear();
+        if self.world.mode != Mode::Playing || self.world.dialogue.is_some() {
+            return;
+        }
+        let cam_x = self.world.cam_x;
+        let cam_y = self.world.cam_y;
+        let tick = self.world.tick as f32;
+        let mut push_world = |wx: f32, wy: f32, radius: f32, intensity: f32, r: f32, g: f32, b: f32| {
+            if out.len() >= MAX_GPU_LIGHTS {
+                return;
+            }
+            let sx = wx - cam_x;
+            let sy = wy - cam_y;
+            if sx < -radius || sx > WORLD_W + radius || sy < -radius || sy > WORLD_H + radius {
+                return;
+            }
+            out.push(GpuLight {
+                x: sx / WORLD_W,
+                y: sy / WORLD_H,
+                radius,
+                intensity,
+                r,
+                g,
+                b,
+            });
+        };
+
+        // 1. The Cube: cool crystalline cyan aura (flares brighter on dash/launch/high chain!)
+        let p = &self.world.player;
+        let spd = p.vx.hypot(p.vy);
+        let boost = if p.slide_timer > 0 || spd > 4.5 || p.bell_pitch_step >= 3 {
+            1.28
+        } else {
+            1.0
+        };
+        push_world(
+            p.px,
+            p.py - 12.0,
+            108.0 * boost,
+            0.95 * boost,
+            0.34,
+            0.88,
+            1.0,
+        );
+
+        let room = &self.world.rooms[self.world.cur_room];
+
+        // 2. Cryo Font sanctuary pool
+        if let Some((sx, sy)) = room.shrine {
+            let pulse = 1.0 + (tick * 0.08).sin() * 0.08;
+            push_world(sx, sy - 16.0, 152.0 * pulse, 1.20, 0.28, 0.88, 1.0);
+        }
+
+        // 3. Boss & fiery enemies (Belfry Keeper furnace core + Censer Wisps)
+        for e in &self.world.enemies {
+            if !e.alive {
+                continue;
+            }
+            match e.kind {
+                EnemyKind::KilnWarden => {
+                    let pulse = if e.telegraph { 1.35 } else { 1.0 + (tick * 0.12).sin() * 0.1 };
+                    push_world(e.x, e.y - 22.0, 155.0 * pulse, 1.18 * pulse, 1.0, 0.44, 0.14);
+                }
+                EnemyKind::CenserWisp => {
+                    push_world(e.x, e.y, 76.0, 0.72, 1.0, 0.56, 0.20);
+                }
+                EnemyKind::KilnBrute => {
+                    push_world(e.x, e.y - 14.0, 68.0, 0.55, 1.0, 0.42, 0.14);
+                }
+                _ => {}
+            }
+        }
+
+        // 4. Wall Torches (flickering warm amber pools!)
+        for (i, &(tx, ty)) in room.torches.iter().enumerate() {
+            let flick = 1.0 + (tick * 0.17 + i as f32 * 2.3).sin() * 0.09
+                + (tick * 0.31 + i as f32 * 1.1).cos() * 0.05;
+            push_world(tx as f32, ty as f32 - 4.0, 118.0 * flick, 1.05 * flick, 1.0, 0.60, 0.22);
+        }
+
+        // 5. Tarnished Bells (subtle brass gleam, blazing gold flash when rung!)
+        for b in &room.bumpers {
+            if b.hit_flash > 0 {
+                push_world(b.x, b.y, 138.0, 1.35, 1.0, 0.84, 0.38);
+            } else {
+                push_world(b.x, b.y, 56.0, 0.42, 1.0, 0.78, 0.36);
+            }
+        }
+
+        // 6. Active Shockwaves (Bell rings, Prism banks, Boss slams)
+        for &(swx, swy, life, col) in &self.world.fx.shockwaves {
+            let r = ((col >> 16) & 0xFF) as f32 / 255.0;
+            let g = ((col >> 8) & 0xFF) as f32 / 255.0;
+            let b = (col & 0xFF) as f32 / 255.0;
+            let a = (life as f32 / 24.0).clamp(0.2, 1.0);
+            push_world(swx, swy, 95.0, 0.95 * a, r, g, b);
+        }
+
+        // 7. Flying Projectiles (fireballs paint moving orange firelight across the cathedral!)
+        for pr in &self.world.projectiles {
+            if pr.friendly {
+                push_world(pr.x, pr.y, 68.0, 0.85, 0.72, 0.65, 1.0);
+            } else {
+                push_world(pr.x, pr.y, 70.0, 0.90, 1.0, 0.48, 0.14);
+            }
         }
     }
 

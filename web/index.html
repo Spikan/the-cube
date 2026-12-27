@@ -329,11 +329,14 @@
         precision highp float;
         uniform sampler2D uTex;
         uniform sampler2D uBloom;
+        uniform vec2 uTexSize;
         uniform float uTime;
         uniform float uHeat;
         uniform float uChroma;
         uniform float uAimDim;
         uniform float uFxOn;
+        uniform vec4 uAmbientCount;
+        uniform vec4 uLights[96]; // 48 lights * 2 vec4s: [pos_rad, col_pad]
         in vec2 vUv;
         out vec4 outCol;
         void main() {
@@ -357,13 +360,41 @@
           } else {
             base = texture(uTex, uv).rgb;
           }
-          vec3 bloom = texture(uBloom, vec2(uv.x, 1.0 - uv.y)).rgb * (0.82 + uHeat * 0.22);
-          vec3 col = pow(max(base, vec3(0.0)), vec3(1.05));
+          vec3 bloom = texture(uBloom, vec2(uv.x, 1.0 - uv.y)).rgb * (0.78 + uHeat * 0.22);
+
+          // Dynamic 2D point-light accumulation (circular in 480x270 pixel space!).
+          bool inHud = (vUv.x < 0.27 && vUv.y < 0.16) || (vUv.x > 0.82 && vUv.y < 0.21);
+          vec3 lit = base;
+          if (!inHud) {
+            vec3 lightAcc = uAmbientCount.rgb;
+            vec3 airScatter = vec3(0.0);
+            int nLights = min(int(uAmbientCount.a + 0.5), 48);
+            for (int i = 0; i < 48; i++) {
+              if (i >= nLights) break;
+              vec4 pr = uLights[i * 2];
+              vec4 cp = uLights[i * 2 + 1];
+              float dist = length((uv - pr.xy) * uTexSize);
+              float rad = max(pr.z, 1.0);
+              if (dist < rad) {
+                float t = 1.0 - dist / rad;
+                vec3 lc = cp.rgb * (t * t * pr.w);
+                lightAcc += lc;
+                airScatter += lc * 0.045;
+              }
+            }
+            float mx = max(base.r, max(base.g, base.b));
+            float mn = min(base.r, min(base.g, base.b));
+            float selfLit = smoothstep(0.52, 0.92, mx) * smoothstep(0.18, 0.50, mx - mn);
+            vec3 effLight = mix(min(lightAcc, vec3(1.65)), max(lightAcc, vec3(1.0)), selfLit);
+            lit = base * effLight + airScatter;
+          }
+
+          vec3 col = pow(max(lit, vec3(0.0)), vec3(1.04));
           float lum = dot(col, vec3(0.299, 0.587, 0.114));
-          col = mix(vec3(lum), col, 1.10);
-          col = 1.0 - (1.0 - clamp(col, 0.0, 1.0)) * (1.0 - clamp(bloom, 0.0, 0.80));
+          col = mix(vec3(lum), col, 1.08);
+          col = 1.0 - (1.0 - clamp(col, 0.0, 1.0)) * (1.0 - clamp(bloom, 0.0, 0.78));
           float rEdge = smoothstep(0.34, 0.94, length(vUv - 0.5));
-          col *= mix(1.0, 0.85, rEdge);
+          col *= mix(1.0, 0.86, rEdge);
           if (uAimDim > 0.01) {
             col = mix(col, col * vec3(0.76, 0.98, 1.22) + vec3(0.0, 0.03, 0.07), rEdge * 0.65 * uAimDim);
           }
@@ -421,12 +452,17 @@
       const loc = {
         tex: gl.getUniformLocation(pComp, 'uTex'),
         bloom: gl.getUniformLocation(pComp, 'uBloom'),
+        texSize: gl.getUniformLocation(pComp, 'uTexSize'),
         time: gl.getUniformLocation(pComp, 'uTime'),
         heat: gl.getUniformLocation(pComp, 'uHeat'),
         chroma: gl.getUniformLocation(pComp, 'uChroma'),
         aimDim: gl.getUniformLocation(pComp, 'uAimDim'),
         fxOn: gl.getUniformLocation(pComp, 'uFxOn'),
+        ambCount: gl.getUniformLocation(pComp, 'uAmbientCount'),
+        lights: gl.getUniformLocation(pComp, 'uLights[0]'),
       };
+      const emptyLights = new Float32Array(4 + 48 * 8);
+      emptyLights[0] = 1; emptyLights[1] = 1; emptyLights[2] = 1; emptyLights[3] = 0;
       let texW = 480, texH = 270, bw = 240, bh = 135;
       const syncSize = () => {
         const r = cvs.getBoundingClientRect();
@@ -451,7 +487,8 @@
           }
           syncSize();
         },
-        present(rgba, tSec, heat, chroma, aimDim, fxOn) {
+        present(rgba, tSec, heat, chroma, aimDim, fxOn, lightPack) {
+          const lp = lightPack || emptyLights;
           syncSize();
           gl.activeTexture(gl.TEXTURE0);
           gl.bindTexture(gl.TEXTURE_2D, tex);
@@ -486,11 +523,14 @@
           gl.activeTexture(gl.TEXTURE1);
           gl.bindTexture(gl.TEXTURE_2D, fboA.tex);
           gl.uniform1i(loc.bloom, 1);
+          gl.uniform2f(loc.texSize, texW, texH);
           gl.uniform1f(loc.time, tSec);
           gl.uniform1f(loc.heat, heat);
           gl.uniform1f(loc.chroma, chroma);
           gl.uniform1f(loc.aimDim, aimDim);
           gl.uniform1f(loc.fxOn, fxOn ? 1.0 : 0.0);
+          gl.uniform4f(loc.ambCount, lp[0], lp[1], lp[2], lp[3]);
+          gl.uniform4fv(loc.lights, lp.subarray(4));
           gl.drawArrays(gl.TRIANGLES, 0, 3);
           gl.activeTexture(gl.TEXTURE0);
         },
@@ -1326,7 +1366,12 @@
         const heat = ex.shader_heat ? ex.shader_heat() : 0.0;
         const chroma = ex.shader_chroma ? ex.shader_chroma() : 0.0;
         const aimDim = ex.shader_aim_dim ? ex.shader_aim_dim() : 0.0;
-        presenter.present(rgba, now * 0.001, heat, chroma, aimDim, gpuFxEnabled);
+        let lightPack = null;
+        if (ex.gpu_lights_update && ex.gpu_lights_ptr) {
+          ex.gpu_lights_update();
+          lightPack = new Float32Array(ex.memory.buffer, ex.gpu_lights_ptr(), 4 + 48 * 8);
+        }
+        presenter.present(rgba, now * 0.001, heat, chroma, aimDim, gpuFxEnabled, lightPack);
         requestAnimationFrame(tick);
       }
       // Frame 0 is already rendered inside `ex.init()`.
