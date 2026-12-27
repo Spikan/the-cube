@@ -510,8 +510,7 @@ impl CubeGame {
         }
         if let Some((ax, ay)) = room.ashton {
             let ashton_frame = (self.world.tick as usize / 11) % self.sprites.frame_count(SpriteKey::Ashton).max(1);
-            let breath = ((self.world.tick as f32) * 0.075).sin();
-            if !self.sprites.blit_frame_bottom_center_transformed(
+            if !self.sprites.blit_frame_bottom_center(
                 SpriteKey::Ashton,
                 fb,
                 ax as i32 + ox,
@@ -519,9 +518,6 @@ impl CubeGame {
                 ashton_frame,
                 self.world.player.px <= ax,
                 false,
-                0.0,
-                1.0 - breath * 0.018,
-                1.0 + breath * 0.022,
             ) {
                 draw_ashton(fb, ax as i32 + ox, ay as i32 + oy, self.world.player.px > ax, self.world.tick);
             }
@@ -535,18 +531,15 @@ impl CubeGame {
         }
         if let Some((mx, my)) = room.merchant {
             let merch_frame = (self.world.tick as usize / 14) % self.sprites.frame_count(SpriteKey::Merchant).max(1);
-            let breath = ((self.world.tick as f32) * 0.065 + 1.2).sin();
-            if !self.sprites.blit_frame_bottom_center_transformed(
+            let bob = ((self.world.tick / 30) % 2) as i32;
+            if !self.sprites.blit_frame_bottom_center(
                 SpriteKey::Merchant,
                 fb,
                 mx as i32 + ox,
-                my as i32 + oy,
+                my as i32 + oy + bob,
                 merch_frame,
                 false,
                 false,
-                0.0,
-                1.0 - breath * 0.022,
-                1.0 + breath * 0.026,
             ) {
                 draw_merchant(fb, mx as i32 + ox, my as i32 + oy, self.world.tick);
             }
@@ -857,20 +850,16 @@ impl CubeGame {
                 }
                 EnemyKind::KilnWarden => {
                     if e.stagger > 0 {
-                        a_ang = (t_anim * 0.45).sin() * 0.12;
-                        a_sx = 1.08;
-                        a_sy = 0.91;
+                        a_ang = (t_anim * 0.45).sin() * 0.10;
+                        a_sx = 1.07;
+                        a_sy = 0.92;
                     } else if e.vy.abs() > 0.6 {
-                        a_sx = 0.91;
-                        a_sy = 1.12;
+                        a_sx = 0.92;
+                        a_sy = 1.10;
                     } else if e.telegraph {
                         a_dx = if (self.world.tick / 2) % 2 == 0 { -1 } else { 1 };
-                        a_sx = 1.10;
-                        a_sy = 0.90;
-                    } else {
-                        let b = (t_anim * 0.09).sin();
-                        a_sx = 1.0 - b * 0.025;
-                        a_sy = 1.0 + b * 0.03;
+                        a_sx = 1.08;
+                        a_sy = 0.92;
                     }
                     10
                 }
