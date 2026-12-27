@@ -373,11 +373,13 @@ impl ChiptuneEngine {
                 self.ym.play_sfx(PATCH_SOFT_WOOD, 370.0, 510.0, 16.0, 0.055, 0.17, 0, 0.0, 40.0, 0.2);
             }
             Sfx::Bounce => {
-                // Dedicated single-voice bell slot: rings warmly without stacking into mud!
-                let notes = [57, 60, 62, 65, 67, 69, 72, 74, 77];
+                // Chunky Sega Genesis FM hit thump + warm lower-octave bronze bell ring!
+                self.ym.play_sfx(PATCH_WOOD_SMASH, 192.0, 52.0, 22.0, 0.085, 0.44, 0, 0.18, 34.0, 0.22);
+                self.ym.play_sfx(PATCH_FM_BRASS, 136.0, 70.0, 18.0, 0.065, 0.24, 0, 0.04, 36.0, 0.20);
+                let notes = [48, 50, 52, 55, 57, 60, 62, 64, 67];
                 let n = notes[(param as usize).min(notes.len() - 1)];
                 let hz = Self::midi_hz(n);
-                self.ym.play_bell(PATCH_BRONZE_BELL, hz, 0.42, 0.38, 0);
+                self.ym.play_bell(PATCH_BRONZE_BELL, hz, 0.34, 0.28, 0);
             }
             Sfx::ItemGet => {
                 let notes = [74, 78, 81];
@@ -431,9 +433,9 @@ impl ChiptuneEngine {
                 self.ym.play_sfx(PATCH_SOFT_WOOD, 680.0, 960.0, 16.0, 0.032, 0.11, 0, 0.10, 42.0, 0.20);
             }
             Sfx::Bank => {
-                // Tight stone thud + subtle frost crackle for wall/floor/ceiling banks!
-                self.ym.play_sfx(PATCH_WOOD_SMASH, 165.0, 74.0, 22.0, 0.055, 0.32, 0, 0.12, 52.0, 0.22);
-                self.ym.play_sfx(PATCH_STEEL_PING, 880.0, 1120.0, 16.0, 0.045, 0.18, 0, 0.10, 44.0, 0.24);
+                // Chunky Genesis FM impact knock for wall/floor/ceiling ricochets (zero shrill ping!)
+                self.ym.play_sfx(PATCH_WOOD_SMASH, 178.0, 50.0, 22.0, 0.075, 0.42, 0, 0.16, 38.0, 0.20);
+                self.ym.play_sfx(PATCH_FM_BRASS, 215.0, 108.0, 20.0, 0.048, 0.24, 0, 0.0, 40.0, 0.20);
             }
             Sfx::Prism => {
                 // Pitch-ascending crystalline glass chime scaled by Flow State chain!
@@ -452,9 +454,9 @@ impl ChiptuneEngine {
         self.ym.play_sfx(PATCH_WOOD_SMASH, 96.0, 52.0, 14.0, 0.07, vol, 0, 0.18, 28.0, 0.16);
     }
 
-    /// Subtle crystalline lock-on tick when 360° Aim Preview snaps onto a Bell, Prism, or bank point.
+    /// Warm, subtle low-volume tactile blip when 360° Aim Preview snaps onto a new target.
     pub fn trigger_aim_tick(&mut self) {
-        self.ym.play_sfx(PATCH_SOFT_WOOD, 1320.0, 1520.0, 12.0, 0.025, 0.10, 0, 0.04, 48.0, 0.18);
+        self.ym.play_sfx(PATCH_SOFT_WOOD, 340.0, 440.0, 18.0, 0.018, 0.085, 0, 0.0, 48.0, 0.16);
     }
 
     pub fn reset_music(&mut self) {

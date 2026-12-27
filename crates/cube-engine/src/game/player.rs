@@ -427,10 +427,18 @@ impl CubeGame {
                     if self.world.player.aim_ticks >= 3 {
                         let (_, lock) = self.simulate_aim_preview();
                         let lock_i = lock.map(|(x, y)| (x.round() as i32, y.round() as i32));
-                        if lock_i.is_some() && lock_i != self.world.player.aim_lock_pt {
-                            self.audio.trigger_aim_tick();
+                        if let Some((lx, ly)) = lock_i {
+                            let moved_enough = match self.world.player.aim_lock_pt {
+                                None => true,
+                                Some((px_l, py_l)) => (lx - px_l).abs() + (ly - py_l).abs() >= 28,
+                            };
+                            if moved_enough {
+                                self.audio.trigger_aim_tick();
+                                self.world.player.aim_lock_pt = Some((lx, ly));
+                            }
+                        } else {
+                            self.world.player.aim_lock_pt = None;
                         }
-                        self.world.player.aim_lock_pt = lock_i;
                     }
                 }
                 if !slide_now {
