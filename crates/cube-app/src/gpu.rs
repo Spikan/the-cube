@@ -138,33 +138,39 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     let bloom = textureSample(u_bloom, u_linear, uv).rgb * (0.78 + u.heat * 0.22);
 
     // Dynamic 2D point-light accumulation (circular in 480×270 pixel space!).
-    // Keep top-left HP/timer HUD & top-right minimap box crisp and un-shadowed.
-    let in_hud = (in.uv.x < 0.27 && in.uv.y < 0.16) || (in.uv.x > 0.82 && in.uv.y < 0.21);
-    var lit = base;
-    if (!in_hud) {
-        var light_acc = u.ambient.rgb;
-        var air_scatter = vec3<f32>(0.0);
-        let n_lights = min(u32(u.light_count + 0.5), 48u);
-        for (var i: u32 = 0u; i < n_lights; i = i + 1u) {
-            let l = u.lights[i];
-            let delta = (uv - l.pos_rad.xy) * u.tex_size;
-            let dist = length(delta);
-            let rad = max(l.pos_rad.z, 1.0);
-            if (dist < rad) {
-                let t = 1.0 - dist / rad;
-                let atten = t * t * l.pos_rad.w;
-                let lc = l.col_pad.rgb * atten;
-                light_acc += lc;
-                air_scatter += lc * 0.045;
-            }
+    // Smoothly feather top-left/top-right HUD corners (zero hard rectangular seam!)
+    // and protect ONLY the exact dialogue box when dialogue is open (`u.ambient.w > 0.01`).
+    let tl_hud = (1.0 - smoothstep(0.18, 0.27, in.uv.x)) * (1.0 - smoothstep(0.08, 0.16, in.uv.y));
+    let tr_hud = smoothstep(0.81, 0.87, in.uv.x) * (1.0 - smoothstep(0.12, 0.21, in.uv.y));
+    var hud_keep = max(tl_hud, tr_hud);
+    let dlg_y = u.ambient.w;
+    if (dlg_y > 0.01) {
+        if (in.uv.x >= 0.056 && in.uv.x <= 0.944 && in.uv.y >= dlg_y && in.uv.y <= dlg_y + 0.182) {
+            hud_keep = 1.0;
         }
-        // Preserve emissive self-lit colors (Cube, fireballs, torches) while shading stone & walls!
-        let mx = max(base.r, max(base.g, base.b));
-        let mn = min(base.r, min(base.g, base.b));
-        let self_lit = smoothstep(0.52, 0.92, mx) * smoothstep(0.18, 0.50, mx - mn);
-        let eff_light = mix(min(light_acc, vec3<f32>(1.65)), max(light_acc, vec3<f32>(1.0)), self_lit);
-        lit = base * eff_light + air_scatter;
     }
+    var light_acc = u.ambient.rgb;
+    var air_scatter = vec3<f32>(0.0);
+    let n_lights = min(u32(u.light_count + 0.5), 48u);
+    for (var i: u32 = 0u; i < n_lights; i = i + 1u) {
+        let l = u.lights[i];
+        let delta = (uv - l.pos_rad.xy) * u.tex_size;
+        let dist = length(delta);
+        let rad = max(l.pos_rad.z, 1.0);
+        if (dist < rad) {
+            let t = 1.0 - dist / rad;
+            let atten = t * t * l.pos_rad.w;
+            let lc = l.col_pad.rgb * atten;
+            light_acc += lc;
+            air_scatter += lc * 0.045;
+        }
+    }
+    // Preserve emissive self-lit colors (Cube, fireballs, torches) while shading stone & walls!
+    let mx = max(base.r, max(base.g, base.b));
+    let mn = min(base.r, min(base.g, base.b));
+    let self_lit = smoothstep(0.52, 0.92, mx) * smoothstep(0.18, 0.50, mx - mn);
+    let eff_light = mix(min(light_acc, vec3<f32>(1.65)), max(light_acc, vec3<f32>(1.0)), self_lit);
+    let lit = mix(base * eff_light + air_scatter, base, hud_keep);
 
     // Rich twilight filmic contrast & subtle saturation lift.
     var col = pow(max(lit, vec3<f32>(0.0)), vec3<f32>(1.04));
@@ -660,6 +666,7 @@ impl GpuPresenter {
         chroma: f32,
         aim_dim: f32,
         ambient: [f32; 3],
+        dialogue_y: f32,
         lights: &[GpuLight],
         fx_on: bool,
     ) {
@@ -710,7 +717,7 @@ impl GpuPresenter {
             aim_dim,
             fx_on: if fx_on { 1.0 } else { 0.0 },
             light_count: n_lights as f32,
-            ambient: [ambient[0], ambient[1], ambient[2], 1.0],
+            ambient: [ambient[0], ambient[1], ambient[2], dialogue_y],
             lights: packed,
         };
         self.queue

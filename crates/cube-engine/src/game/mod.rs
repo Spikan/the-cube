@@ -487,18 +487,35 @@ impl CubeGame {
     }
 
     /// Ambient twilight base light color `(r, g, b)` for dynamic 2D GPU lighting.
-    /// Returns `[1.0, 1.0, 1.0]` in menus/dialogue so UI stays 100% crisp and un-darkened.
+    /// Keeps real world lighting running during dialogue so the abbey never pops/flashes;
+    /// returns `[1.0, 1.0, 1.0]` only in full-screen menus/title/map.
     pub fn gpu_ambient_color(&self) -> [f32; 3] {
-        if self.world.mode != Mode::Playing || self.world.dialogue.is_some() {
+        if self.world.mode != Mode::Playing {
             return [1.0, 1.0, 1.0];
         }
         let room = &self.world.rooms[self.world.cur_room];
+        if room.key == "ember_gauntlet" {
+            return [0.56, 0.44, 0.46]; // Keep pit-edge stone pillars readable over chasm
+        }
         match room.biome {
             1 => [0.58, 0.66, 0.80], // Frost Causeway: moonlit winter outdoor twilight
-            2 => [0.42, 0.39, 0.56], // Ashen Belfry: moody plum cathedral shadows
-            3 => [0.38, 0.45, 0.56], // Sunken Undercroft: deep damp cisterns
-            4 => [0.48, 0.35, 0.38], // Sunken Chancel / Boss / Kiln Bridge: smoldering soot
+            2 => [0.44, 0.41, 0.58], // Ashen Belfry: moody plum cathedral shadows
+            3 => [0.45, 0.50, 0.62], // Sunken Undercroft: deep damp cisterns
+            4 => [0.50, 0.38, 0.40], // Sunken Chancel / Boss / Kiln Bridge: smoldering soot
             _ => [0.56, 0.62, 0.80], // High Spire Overlook: starlit altitude
+        }
+    }
+
+    /// Normalized top Y (`0.0..=1.0`) of the active dialogue panel for GPU shader HUD protection
+    /// (`0.0` when no dialogue is open) so dialogue stays crisp while world lighting stays untouched.
+    #[inline]
+    pub fn gpu_dialogue_box_y(&self) -> f32 {
+        if self.world.mode == Mode::Playing && self.world.dialogue.is_some() {
+            let player_screen_y = self.world.player.py - self.world.cam_y;
+            let by = if player_screen_y > 160.0 { 44.0 } else { 212.0 };
+            by / 270.0
+        } else {
+            0.0
         }
     }
 
@@ -506,7 +523,7 @@ impl CubeGame {
     /// Cryo Fonts, Bells, flying fireballs, boss furnace core, and shockwaves).
     pub fn collect_gpu_lights(&self, out: &mut Vec<GpuLight>) {
         out.clear();
-        if self.world.mode != Mode::Playing || self.world.dialogue.is_some() {
+        if self.world.mode != Mode::Playing {
             return;
         }
         let cam_x = self.world.cam_x;

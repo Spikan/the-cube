@@ -335,6 +335,7 @@
         uniform float uChroma;
         uniform float uAimDim;
         uniform float uFxOn;
+        uniform float uDialogueY;
         uniform vec4 uAmbientCount;
         uniform vec4 uLights[96]; // 48 lights * 2 vec4s: [pos_rad, col_pad]
         in vec2 vUv;
@@ -363,31 +364,37 @@
           vec3 bloom = texture(uBloom, vec2(uv.x, 1.0 - uv.y)).rgb * (0.78 + uHeat * 0.22);
 
           // Dynamic 2D point-light accumulation (circular in 480x270 pixel space!).
-          bool inHud = (vUv.x < 0.27 && vUv.y < 0.16) || (vUv.x > 0.82 && vUv.y < 0.21);
-          vec3 lit = base;
-          if (!inHud) {
-            vec3 lightAcc = uAmbientCount.rgb;
-            vec3 airScatter = vec3(0.0);
-            int nLights = min(int(uAmbientCount.a + 0.5), 48);
-            for (int i = 0; i < 48; i++) {
-              if (i >= nLights) break;
-              vec4 pr = uLights[i * 2];
-              vec4 cp = uLights[i * 2 + 1];
-              float dist = length((uv - pr.xy) * uTexSize);
-              float rad = max(pr.z, 1.0);
-              if (dist < rad) {
-                float t = 1.0 - dist / rad;
-                vec3 lc = cp.rgb * (t * t * pr.w);
-                lightAcc += lc;
-                airScatter += lc * 0.045;
-              }
+          // Smoothly feather top-left/top-right HUD corners (zero hard rectangular seam!)
+          // and protect ONLY the exact dialogue box when dialogue is open.
+          float tlHud = (1.0 - smoothstep(0.18, 0.27, vUv.x)) * (1.0 - smoothstep(0.08, 0.16, vUv.y));
+          float trHud = smoothstep(0.81, 0.87, vUv.x) * (1.0 - smoothstep(0.12, 0.21, vUv.y));
+          float hudKeep = max(tlHud, trHud);
+          if (uDialogueY > 0.01) {
+            if (vUv.x >= 0.056 && vUv.x <= 0.944 && vUv.y >= uDialogueY && vUv.y <= uDialogueY + 0.182) {
+              hudKeep = 1.0;
             }
-            float mx = max(base.r, max(base.g, base.b));
-            float mn = min(base.r, min(base.g, base.b));
-            float selfLit = smoothstep(0.52, 0.92, mx) * smoothstep(0.18, 0.50, mx - mn);
-            vec3 effLight = mix(min(lightAcc, vec3(1.65)), max(lightAcc, vec3(1.0)), selfLit);
-            lit = base * effLight + airScatter;
           }
+          vec3 lightAcc = uAmbientCount.rgb;
+          vec3 airScatter = vec3(0.0);
+          int nLights = min(int(uAmbientCount.a + 0.5), 48);
+          for (int i = 0; i < 48; i++) {
+            if (i >= nLights) break;
+            vec4 pr = uLights[i * 2];
+            vec4 cp = uLights[i * 2 + 1];
+            float dist = length((uv - pr.xy) * uTexSize);
+            float rad = max(pr.z, 1.0);
+            if (dist < rad) {
+              float t = 1.0 - dist / rad;
+              vec3 lc = cp.rgb * (t * t * pr.w);
+              lightAcc += lc;
+              airScatter += lc * 0.045;
+            }
+          }
+          float mx = max(base.r, max(base.g, base.b));
+          float mn = min(base.r, min(base.g, base.b));
+          float selfLit = smoothstep(0.52, 0.92, mx) * smoothstep(0.18, 0.50, mx - mn);
+          vec3 effLight = mix(min(lightAcc, vec3(1.65)), max(lightAcc, vec3(1.0)), selfLit);
+          vec3 lit = mix(base * effLight + airScatter, base, hudKeep);
 
           vec3 col = pow(max(lit, vec3(0.0)), vec3(1.04));
           float lum = dot(col, vec3(0.299, 0.587, 0.114));
@@ -458,6 +465,7 @@
         chroma: gl.getUniformLocation(pComp, 'uChroma'),
         aimDim: gl.getUniformLocation(pComp, 'uAimDim'),
         fxOn: gl.getUniformLocation(pComp, 'uFxOn'),
+        dialogueY: gl.getUniformLocation(pComp, 'uDialogueY'),
         ambCount: gl.getUniformLocation(pComp, 'uAmbientCount'),
         lights: gl.getUniformLocation(pComp, 'uLights[0]'),
       };
@@ -487,7 +495,7 @@
           }
           syncSize();
         },
-        present(rgba, tSec, heat, chroma, aimDim, fxOn, lightPack) {
+        present(rgba, tSec, heat, chroma, aimDim, fxOn, lightPack, dialogueY = 0.0) {
           const lp = lightPack || emptyLights;
           syncSize();
           gl.activeTexture(gl.TEXTURE0);
@@ -529,6 +537,7 @@
           gl.uniform1f(loc.chroma, chroma);
           gl.uniform1f(loc.aimDim, aimDim);
           gl.uniform1f(loc.fxOn, fxOn ? 1.0 : 0.0);
+          gl.uniform1f(loc.dialogueY, dialogueY || 0.0);
           gl.uniform4f(loc.ambCount, lp[0], lp[1], lp[2], lp[3]);
           gl.uniform4fv(loc.lights, lp.subarray(4));
           gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -541,7 +550,8 @@
       togGpu.style.display = 'none';
     }
 
-    const isTouchDevice = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+    const isCoarsePointer = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+    const isTouchDevice = isCoarsePointer && (('ontouchstart' in window) || navigator.maxTouchPoints > 0);
     if (isTouchDevice) {
       touchRoot.classList.add('show');
       togTouch.classList.add('on');
@@ -549,7 +559,9 @@
 
     // --- Input state (Keyboard + Gamepad + Mouse Aim + Touch Swipe-to-Dash!) ---
     const keys = new Set();
+    let keyTapMask = 0, keyTapFrames = 0;
     let touchMask = 0, touchSlide = false, touchPrism = false, mapPulse = 0, menuPulse = 0;
+    let swallowNextCanvasClick = false;
     let canvasAimActive = false, canvasAimPtr = null, swipeStartX = 0, swipeStartY = 0;
     let canvasAimX = 0, canvasAimY = 0, mouseAimActive = false, mouseCanvasX = 240, mouseCanvasY = 135;
     let mouseSlideHeld = false, mousePrismHeld = false;
@@ -576,6 +588,12 @@
         if (wasmSetMousePos) wasmSetMousePos(mouseCanvasX, mouseCanvasY, 1);
         if (wasmIsInMenu() && wasmMouseClick) {
           wasmMouseClick(mouseCanvasX, mouseCanvasY, e.button === 2 || e.button === 1 ? 1 : 0);
+          return;
+        }
+        // Swallow the first click that merely restores focus from a top-bar HTML button or unfocused tab!
+        if (swallowNextCanvasClick || (document.activeElement && document.activeElement.tagName === 'BUTTON')) {
+          if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+          swallowNextCanvasClick = false;
           return;
         }
         if (e.button === 2) { mousePrismHeld = true; }
@@ -622,8 +640,8 @@
     };
     window.addEventListener('pointerup', endCanvasPtr);
     window.addEventListener('pointercancel', endCanvasPtr);
-    document.getElementById('btn-menu').addEventListener('click', () => { ensureAudio.unlock(); menuPulse = 2; });
-    document.getElementById('btn-map').addEventListener('click', () => { ensureAudio.unlock(); mapPulse = 2; });
+    document.getElementById('btn-menu').addEventListener('click', (e) => { e.currentTarget.blur(); ensureAudio.unlock(); menuPulse = 2; });
+    document.getElementById('btn-map').addEventListener('click', (e) => { e.currentTarget.blur(); ensureAudio.unlock(); mapPulse = 2; });
 
     let wasmSetSampleRate = () => {};
     const ensureAudio = (() => {
@@ -788,14 +806,22 @@
       const on = touchRoot.classList.toggle('show');
       togTouch.classList.toggle('on', on);
     });
-    togMusic.addEventListener('click', () => {
+    togMusic.addEventListener('click', (e) => {
+      e.currentTarget.blur();
       musicEnabled = !musicEnabled;
       togMusic.classList.toggle('on', musicEnabled);
       if (wasmSetMusicEnabled) wasmSetMusicEnabled(musicEnabled ? 1 : 0);
     });
+    // Ensure clicking any top-bar HTML button never traps keyboard focus!
+    document.querySelectorAll('#bar button').forEach((btn) => {
+      btn.addEventListener('click', () => { btn.blur(); });
+    });
 
     window.addEventListener('keydown', (e) => {
-      if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space',' ','Tab'].includes(e.key)) e.preventDefault();
+      if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space',' ','Tab','Escape'].includes(e.key)) e.preventDefault();
+      if (document.activeElement && document.activeElement.tagName === 'BUTTON') {
+        document.activeElement.blur();
+      }
       if (!e.repeat) {
         if (e.code === 'KeyM') {
           musicEnabled = !musicEnabled;
@@ -804,6 +830,19 @@
         }
         if (e.code === 'F6') { stereoWarm = !stereoWarm; }
         if (e.altKey && e.shiftKey && e.code === 'KeyR' && wasmRestart) { e.preventDefault(); wasmRestart(); }
+        // Latch brief (<60ms) key taps for 2 frames so quick taps & Esc in Settings never drop!
+        let tap = 0;
+        if (e.code === 'KeyZ' || e.code === 'Space') tap |= BTN.A;
+        if (e.code === 'KeyX' || e.code === 'KeyJ') { tap |= BTN.B; dashTapPulse = 2; }
+        if (e.code === 'KeyK') dashTapPulse = 2;
+        if (e.code === 'Escape') tap |= BTN.ESCAPE;
+        if (e.code === 'ShiftLeft' || e.code === 'KeyB') tap |= BTN.CANCEL;
+        if (e.code === 'Enter') tap |= BTN.START;
+        if (e.code === 'ArrowUp' || e.code === 'KeyW') tap |= BTN.UP;
+        if (e.code === 'ArrowDown' || e.code === 'KeyS') tap |= BTN.DOWN;
+        if (e.code === 'ArrowLeft' || e.code === 'KeyA') tap |= BTN.LEFT;
+        if (e.code === 'ArrowRight' || e.code === 'KeyD') tap |= BTN.RIGHT;
+        if (tap) { keyTapMask |= tap; keyTapFrames = 2; }
       }
       keys.add(e.code);
     });
@@ -1038,6 +1077,7 @@
       if (typeof keys !== 'undefined') keys.clear();
       if (typeof mouseSlideHeld !== 'undefined') mouseSlideHeld = false;
       if (typeof mousePrismHeld !== 'undefined') mousePrismHeld = false;
+      swallowNextCanvasClick = true;
     }
     window.addEventListener('blur', resetAllTouch);
     document.addEventListener('visibilitychange', () => {
@@ -1051,8 +1091,12 @@
     }
 
     function readInputs() {
-      let m = touchMask;
-      const kbActive = keys.size > 0;
+      let m = touchMask | keyTapMask;
+      const kbActive = keys.size > 0 || keyTapMask !== 0;
+      if (keyTapFrames > 0) {
+        keyTapFrames--;
+        if (keyTapFrames === 0) keyTapMask = 0;
+      }
       if (keys.has('ArrowLeft') || keys.has('KeyA')) m |= BTN.LEFT;
       if (keys.has('ArrowRight') || keys.has('KeyD')) m |= BTN.RIGHT;
       if (keys.has('ArrowUp') || keys.has('KeyW')) m |= BTN.UP;
@@ -1248,44 +1292,25 @@
         }
       }
 
-      // Preload custom RGBA PNG sprite overrides (`./sprites/<stem>_4f.png` strip or `./sprites/<stem>.png`)
+      // Preload exact custom RGBA PNG sprite manifest (zero speculative 404 probes!)
       if (ex.sprite_upload_prepare && ex.sprite_upload_commit) {
-        const spriteStems = [
-          [0, 'cube'],
-          [1, 'ashton'],
-          [2, 'merchant'],
-          [3, 'kiln_warden'],
-          [4, 'ash_husk'],
-          [5, 'censer_wisp'],
-          [6, 'shield_acolyte'],
-          [7, 'kiln_brute'],
-          [8, 'kiln_warden_telegraph'],
-          [9, 'kiln_warden_leap'],
-          [10, 'kiln_warden_stagger'],
-          [11, 'kiln_warden_swing'],
+        const spriteManifest = [
+          [0, './sprites/cube.png', 1, 1],
+          [1, './sprites/ashton_4f.png', 4, 1],
+          [2, './sprites/merchant_4f.png', 4, 1],
+          [3, './sprites/kiln_warden_sheet.png', 4, 6],
+          [4, './sprites/ash_husk_4f.png', 4, 1],
+          [5, './sprites/censer_wisp_4f.png', 4, 1],
+          [6, './sprites/shield_acolyte_sheet.png', 4, 2],
+          [7, './sprites/kiln_brute_sheet.png', 4, 3],
         ];
         const sCan = document.createElement('canvas');
         const sCtx = sCan.getContext('2d', { willReadFrequently: true });
-        for (const [slot, stem] of spriteStems) {
+        for (const [slot, url, cols, rows] of spriteManifest) {
           (async () => {
             try {
-              let cols = 1, rows = 1;
-              let r = null;
-              const gridSheets = { 3: ['kiln_warden_sheet.png', 4, 6], 6: ['shield_acolyte_sheet.png', 4, 2], 7: ['kiln_brute_sheet.png', 4, 3] };
-              if (gridSheets[slot]) {
-                const [fn, gc, gr] = gridSheets[slot];
-                r = await fetch('./sprites/' + fn);
-                if (r.ok) { cols = gc; rows = gr; } else { r = null; }
-              }
-              if (!r) {
-                r = await fetch('./sprites/' + stem + '_4f.png');
-                if (r.ok) { cols = 4; rows = 1; } else { r = null; }
-              }
-              if (!r) {
-                r = await fetch('./sprites/' + stem + '.png');
-                cols = 1; rows = 1;
-              }
-              if (!r || !r.ok || !sCtx) return;
+              const r = await fetch(url);
+              if (!r.ok || !sCtx) return;
               const bmp = await createImageBitmap(await r.blob());
               sCan.width = bmp.width;
               sCan.height = bmp.height;
@@ -1441,12 +1466,13 @@
         const heat = ex.shader_heat ? ex.shader_heat() : 0.0;
         const chroma = ex.shader_chroma ? ex.shader_chroma() : 0.0;
         const aimDim = ex.shader_aim_dim ? ex.shader_aim_dim() : 0.0;
+        const dialogueY = ex.gpu_dialogue_box_y ? ex.gpu_dialogue_box_y() : 0.0;
         let lightPack = null;
         if (ex.gpu_lights_update && ex.gpu_lights_ptr) {
           ex.gpu_lights_update();
           lightPack = new Float32Array(ex.memory.buffer, ex.gpu_lights_ptr(), 4 + 48 * 8);
         }
-        presenter.present(rgba, now * 0.001, heat, chroma, aimDim, gpuFxEnabled, lightPack);
+        presenter.present(rgba, now * 0.001, heat, chroma, aimDim, gpuFxEnabled, lightPack, dialogueY);
         requestAnimationFrame(tick);
       }
       // Frame 0 is already rendered inside `ex.init()`.

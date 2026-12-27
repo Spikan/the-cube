@@ -403,6 +403,7 @@ impl CubeApp {
                 self.game.shader_chroma(),
                 self.game.shader_aim_dim(),
                 self.game.gpu_ambient_color(),
+                self.game.gpu_dialogue_box_y(),
                 &self.gpu_lights,
                 self.game.gpu_fx_enabled(),
             );

@@ -200,6 +200,11 @@ pub extern "C" fn shader_aim_dim() -> f32 {
 }
 
 #[no_mangle]
+pub extern "C" fn gpu_dialogue_box_y() -> f32 {
+    STATE.with(|s| s.borrow().as_ref().map(|st| st.game.gpu_dialogue_box_y()).unwrap_or(0.0))
+}
+
+#[no_mangle]
 pub extern "C" fn is_gpu_fx_enabled() -> u32 {
     STATE.with(|s| {
         s.borrow()

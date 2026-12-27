@@ -151,12 +151,12 @@ impl CubeGame {
     fn draw_boss_bar_bottom(fb: &mut [u32], name: &str, hp: i32, max_hp: i32, trail_hp: f32, tick: u32) {
         let bw = 260;
         let x0 = (SCREEN_W as i32 - bw) / 2;
-        let y0 = SCREEN_H as i32 - 26;
+        let y0 = SCREEN_H as i32 - 14;
         let enrage = hp <= max_hp / 2;
         let fill_w = ((hp.max(0) * bw) / max_hp.max(1)).min(bw);
         let trail_w = (((trail_hp.max(hp as f32) * bw as f32) / max_hp.max(1) as f32).round() as i32).min(bw);
         let frame_hi = if enrage && (tick / 8) % 2 == 0 { 0xFFD23F } else { 0xFFE26A };
-        draw_gothic_header(fb, 240, y0 - 13, name, if enrage { 0xFFD23F } else { 0xFFF2C2 }, 1, 2);
+        draw_gothic_header(fb, 240, y0 - 12, name, if enrage { 0xFFD23F } else { 0xFFF2C2 }, 1, 2);
         crate::gfx::draw_bevel_panel(fb, x0 - 4, y0 - 3, bw + 8, 12, 0x100816, 0x05030B, frame_hi, 0x7A4F22);
         fill_rect(fb, x0 - 1, y0, bw + 2, 6, 0x07040C);
         if trail_w > fill_w {
