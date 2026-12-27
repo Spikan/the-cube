@@ -868,9 +868,19 @@ impl CubeGame {
                 a_sx *= 1.10;
                 a_sy *= 0.88;
             }
-            let sp_frame = (self.world.tick as usize / a_div) % self.sprites.frame_count(sp_key).max(1);
+            let mut active_key = sp_key;
+            if e.kind == EnemyKind::KilnWarden {
+                if e.stagger > 0 && self.sprites.has(SpriteKey::KilnWardenStagger) {
+                    active_key = SpriteKey::KilnWardenStagger;
+                } else if (e.vy.abs() > 0.6 || e.y < 222.0) && self.sprites.has(SpriteKey::KilnWardenLeap) {
+                    active_key = SpriteKey::KilnWardenLeap;
+                } else if e.telegraph && self.sprites.has(SpriteKey::KilnWardenTelegraph) {
+                    active_key = SpriteKey::KilnWardenTelegraph;
+                }
+            }
+            let sp_frame = (self.world.tick as usize / a_div) % self.sprites.frame_count(active_key).max(1);
             if !self.sprites.blit_frame_bottom_center_transformed(
-                sp_key,
+                active_key,
                 fb,
                 ex + a_dx,
                 ey + a_dy,

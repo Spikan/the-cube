@@ -244,6 +244,9 @@ fn load_external_assets(game: &mut CubeGame, root: &std::path::Path) -> (usize, 
         ("censer_wisp", SpriteKey::CenserWisp),
         ("shield_acolyte", SpriteKey::ShieldAcolyte),
         ("kiln_brute", SpriteKey::KilnBrute),
+        ("kiln_warden_telegraph", SpriteKey::KilnWardenTelegraph),
+        ("kiln_warden_leap", SpriteKey::KilnWardenLeap),
+        ("kiln_warden_stagger", SpriteKey::KilnWardenStagger),
     ];
     let mut sprites_loaded = 0usize;
     for &(stem, key) in sprite_files {
