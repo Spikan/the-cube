@@ -23,9 +23,13 @@ pub enum SpriteKey {
     CryoFont = 13,
     RuneTablet = 14,
     RimeBarrier = 15,
+    AshUrn = 16,
+    GateLever = 17,
+    Pedestal = 18,
+    WallTorch = 19,
 }
 
-pub const SPRITE_KEY_COUNT: usize = 16;
+pub const SPRITE_KEY_COUNT: usize = 20;
 
 #[derive(Clone)]
 pub struct SpriteImage {

@@ -296,12 +296,18 @@ impl CubeGame {
                 0xFFD478,
                 58 + (flick.max(0) as u32 * 9),
             );
-            fill_rect(fb, tx - 3 + ox, ty + 1 + oy, 6, 3, INK);
-            fill_rect(fb, tx - 2 + ox, ty + 3 + oy, 4, 8, 0x3D2A24);
-            let fx = tx + ox + ((wave * 0.8).round() as i32);
-            fill_ellipse_alpha(fb, fx, ty - 3 + oy, 4, 5 + flick.max(0), b_info.mote_color, 250);
-            fill_circle(fb, fx, ty - 2 + oy, 2, 0xFFF7B8);
-            put_px(fb, fx, ty - 2 + oy, 0xFFFFFF);
+            if self.sprites.has(SpriteKey::WallTorch) {
+                let tf = ((self.world.tick as usize + tx.unsigned_abs() as usize * 3) / 7)
+                    % self.sprites.frame_count(SpriteKey::WallTorch).max(1);
+                self.sprites.blit_frame_bottom_center(SpriteKey::WallTorch, fb, tx + ox, ty + 11 + oy, tf, false, false);
+            } else {
+                fill_rect(fb, tx - 3 + ox, ty + 1 + oy, 6, 3, INK);
+                fill_rect(fb, tx - 2 + ox, ty + 3 + oy, 4, 8, 0x3D2A24);
+                let fx = tx + ox + ((wave * 0.8).round() as i32);
+                fill_ellipse_alpha(fb, fx, ty - 3 + oy, 4, 5 + flick.max(0), b_info.mote_color, 250);
+                fill_circle(fb, fx, ty - 2 + oy, 2, 0xFFF7B8);
+                put_px(fb, fx, ty - 2 + oy, 0xFFFFFF);
+            }
             // Occasional rising spark drifting upward from each torch sconce.
             let sp_t = (self.world.tick + (tx.unsigned_abs() * 7)) % 42;
             if sp_t < 24 {
@@ -554,7 +560,24 @@ impl CubeGame {
         }
         for lv in &room.levers {
             let pulled = (self.world.progress.gates_open & (1u8 << lv.flag_id)) != 0;
-            draw_gate_lever(fb, lv.x as i32 + ox, lv.y as i32 + oy, pulled);
+            let (lx, ly) = (lv.x as i32 + ox, lv.y as i32 + oy);
+            if self.sprites.has(SpriteKey::GateLever) {
+                fill_ellipse_alpha(fb, lx, ly - 1, 10, 2, 0x05030B, 130);
+                if pulled {
+                    radial_glow(fb, lx + 7, ly - 18, 16, 0x57E37A, 60);
+                }
+                self.sprites.blit_frame_bottom_center(
+                    SpriteKey::GateLever,
+                    fb,
+                    lx,
+                    ly,
+                    if pulled { 1 } else { 0 },
+                    false,
+                    false,
+                );
+            } else {
+                draw_gate_lever(fb, lx, ly, pulled);
+            }
             if !pulled
                 && (self.world.player.px - lv.x).abs() < 34.0
                 && (self.world.player.py - lv.y).abs() < 40.0
@@ -722,12 +745,39 @@ impl CubeGame {
 
         for u in &room.urns {
             if !u.broken {
-                draw_ash_coffer(fb, u.x as i32 + ox, u.y as i32 + oy);
+                let (ux, uy) = (u.x as i32 + ox, u.y as i32 + oy);
+                if self.sprites.has(SpriteKey::AshUrn) {
+                    fill_ellipse_alpha(fb, ux, uy - 1, 8, 2, 0x05030B, 120);
+                    self.sprites.blit_bottom_center(SpriteKey::AshUrn, fb, ux, uy, false, false);
+                } else {
+                    draw_ash_coffer(fb, ux, uy);
+                }
             }
         }
         for p in &room.pedestals {
             if !p.taken {
-                draw_pedestal(fb, p.x as i32 + ox, p.y as i32 + oy, p.kind, p.price, self.world.progress.gold, self.world.tick);
+                let (px_i, py_i) = (p.x as i32 + ox, p.y as i32 + oy);
+                if self.sprites.has(SpriteKey::Pedestal) {
+                    fill_ellipse_alpha(fb, px_i, py_i - 1, 12, 2, 0x06030A, 120);
+                    self.sprites.blit_bottom_center(SpriteKey::Pedestal, fb, px_i, py_i, false, false);
+                    let bob = ((self.world.tick as f32 * 0.1).sin() * 3.0) as i32;
+                    let iy = py_i - 30 + bob;
+                    let glow = match p.kind {
+                        crate::PedestalKind::Relic(it) => it.color(),
+                        crate::PedestalKind::SoulOrb => 0x5CEBFF,
+                    };
+                    radial_glow(fb, px_i, iy + 5, 22, glow, 78);
+                    match p.kind {
+                        crate::PedestalKind::Relic(it) => crate::items::draw_item_icon(fb, px_i - 5, iy, it),
+                        crate::PedestalKind::SoulOrb => crate::sprites::draw_soul_orb_icon(fb, px_i - 5, iy),
+                    }
+                    if p.price > 0 {
+                        let pcol = if self.world.progress.gold >= p.price { 0xE6C068 } else { 0xFF6B6B };
+                        draw_text_centered(fb, px_i, py_i - 44, &format!("{}G", p.price), pcol, 1);
+                    }
+                } else {
+                    draw_pedestal(fb, px_i, py_i, p.kind, p.price, self.world.progress.gold, self.world.tick);
+                }
                 if (self.world.player.px - p.x).abs() < 28.0
                     && (self.world.player.py - p.y).abs() < 46.0
                     && self.world.dialogue.is_none()
