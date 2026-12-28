@@ -195,6 +195,12 @@ pub struct ChiptuneEngine {
     pub sfx_volume: f32,
     pub stereo_warm: bool,
     pub sample_rate: u32,
+    amb_rng: u32,
+    amb_phase: f32,
+    amb_lp_l: f32,
+    amb_lp_r: f32,
+    amb_gain: f32,
+    amb_drip_cd: u32,
 }
 
 impl ChiptuneEngine {
@@ -211,6 +217,12 @@ impl ChiptuneEngine {
             sfx_volume: 1.0,
             stereo_warm: true,
             sample_rate: sr,
+            amb_rng: 0xC0BE_5EED,
+            amb_phase: 0.0,
+            amb_lp_l: 0.0,
+            amb_lp_r: 0.0,
+            amb_gain: 0.0,
+            amb_drip_cd: 90,
         }
     }
 
@@ -572,7 +584,7 @@ impl ChiptuneEngine {
 
     pub fn step_frame_stereo_track(
         &mut self,
-        _playing_music: bool,
+        playing_music: bool,
         track: MusicTrack,
     ) -> Vec<i16> {
         self.current_track = track;
@@ -602,6 +614,54 @@ impl ChiptuneEngine {
         let frames = (self.sample_rate as usize) / 60;
         let mut mix = self.ym.render_stereo_f32(frames.max(64), self.stereo_warm);
         self.wav.mix_into_f32(&mut mix);
+
+        // Subtle zero-dependency room-tone ambience (wind, cistern drips, abbey air, furnace rumble)
+        let target_amb = if playing_music && self.music_enabled && self.music_volume > 0.0 {
+            self.music_volume.clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
+        let (lp_coeff, base_gain) = match track {
+            MusicTrack::FrostCauseway | MusicTrack::HighSpire => (0.045f32, 0.024f32), // Cold alpine wind
+            MusicTrack::SootUndercroft => (0.032, 0.016),                              // Damp cistern air
+            MusicTrack::KilnWarden => (0.018, 0.028),                                  // Low furnace rumble
+            _ => (0.022, 0.010),                                                       // Quiet vaulted abbey
+        };
+        let sr = self.sample_rate.max(8000) as f32;
+        if target_amb > 0.0 && track == MusicTrack::SootUndercroft {
+            if self.amb_drip_cd == 0 {
+                let pan = if (self.amb_rng & 1) == 0 { -1 } else { 1 };
+                let hz = 1020.0 + ((self.amb_rng >> 8) % 340) as f32;
+                self.ym.play_sfx(PATCH_SOFT_WOOD, hz, hz * 0.72, -180.0, 0.045, 0.032 * target_amb, pan, 0.0, 22.0, 0.1);
+                self.amb_drip_cd = 150 + (self.amb_rng % 160);
+            } else {
+                self.amb_drip_cd -= 1;
+            }
+        }
+        if target_amb > 0.001 || self.amb_gain > 0.0005 {
+            let n_pairs = mix.len() / 2;
+            for i in 0..n_pairs {
+                // Smooth fade in/out across pauses & room changes (zero click)
+                self.amb_gain += (target_amb - self.amb_gain) * 0.002;
+                self.amb_rng = self.amb_rng.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+                let n1 = (self.amb_rng as i32 as f32) / (i32::MAX as f32);
+                self.amb_rng = self.amb_rng.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+                let n2 = (self.amb_rng as i32 as f32) / (i32::MAX as f32);
+                self.amb_lp_l += (n1 - self.amb_lp_l) * lp_coeff;
+                self.amb_lp_r += (n2 - self.amb_lp_r) * lp_coeff;
+                self.amb_phase = (self.amb_phase + 1.0 / sr) % 1000.0;
+                let swell = 0.62 + 0.38 * (self.amb_phase * 0.75).sin();
+                let rumble = if track == MusicTrack::KilnWarden {
+                    (self.amb_phase * std::f32::consts::TAU * 52.0).sin() * 0.35
+                } else {
+                    0.0
+                };
+                let g = base_gain * self.amb_gain * swell;
+                mix[i * 2] += (self.amb_lp_l + rumble) * g;
+                mix[i * 2 + 1] += (self.amb_lp_r + rumble) * g;
+            }
+        }
+
         let sv = self.sfx_volume.clamp(0.0, 1.0);
         // Single master tanh() soft-limiter prevents double-tanh distortion and WAV-end step clicks!
         mix.into_iter()
