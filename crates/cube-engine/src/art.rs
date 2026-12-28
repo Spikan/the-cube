@@ -7,7 +7,6 @@ use crate::gfx::{
     draw_godray, draw_ring, fill_circle, fill_circle_alpha, fill_ellipse_alpha, fill_triangle,
     radial_glow,
 };
-use crate::png_sheet::{SpriteBank, SpriteKey};
 use crate::rooms::{Biome, RoomKind, RoomTile, TILE};
 use crate::world::WorldRoom;
 
@@ -686,7 +685,6 @@ pub fn draw_room_tiles(
     fb: &mut [u32],
     room: &WorldRoom,
     b: Biome,
-    sprites: &SpriteBank,
     cam_x: f32,
     cam_y: f32,
     sx_off: i32,
@@ -694,11 +692,6 @@ pub fn draw_room_tiles(
     down_open: bool,
     tick: u32,
 ) {
-    let biome_sheet: Option<SpriteKey> = match b.id {
-        1 if sprites.has(SpriteKey::TilesBelfry) => Some(SpriteKey::TilesBelfry),
-        _ => None,
-    };
-    let has_special = sprites.has(SpriteKey::TilesSpecial);
     let rw = room.w as i32;
     let rh = room.h as i32;
     let cam_xi = cam_x.round() as i32;
@@ -724,78 +717,23 @@ pub fn draw_room_tiles(
             match t {
                 RoomTile::Solid => {
                     let h = tile_hash(tx, ty, b.id as u32 + 13);
+                    let jitter = ((h % 9) as i32) - 4;
                     let top_air = at(tx, ty - 1) == RoomTile::Air;
                     let bot_air = at(tx, ty + 1) == RoomTile::Air;
                     let left_air = at(tx - 1, ty) == RoomTile::Air;
                     let right_air = at(tx + 1, ty) == RoomTile::Air;
-
-                    if let Some(sheet_key) = biome_sheet {
-                        let (sc, sr) = if left_air && right_air {
-                            if top_air { (3, 0) } else { (3, 1) }
-                        } else if top_air && left_air {
-                            (0, 0)
-                        } else if top_air && right_air {
-                            (2, 0)
-                        } else if top_air {
-                            (1, 0)
-                        } else if bot_air && left_air {
-                            (0, 2)
-                        } else if bot_air && right_air {
-                            (2, 2)
-                        } else if bot_air {
-                            (1, 2)
-                        } else if left_air {
-                            (0, 1)
-                        } else if right_air {
-                            (2, 1)
-                        } else if h % 5 == 0 {
-                            (3, 2)
-                        } else {
-                            (1, 1)
-                        };
-                        sprites.blit_grid_top_left(sheet_key, fb, x, y, sc, sr, false);
-                        // Crisp dark ink bottom bevel on 1-tile-tall horizontal bridges
-                        if top_air && bot_air {
-                            fill_rect(fb, x, y + TILE - 1, TILE, 1, 0x120A18);
-                        }
-                        // Keep subtle animated dressings: swaying ceiling chains & tiny abbey candles!
-                        if bot_air && ty < rh - 3 && h % 13 == 0 && matches!(b.id, 1..=3) {
-                            let clen = 10 + ((h >> 4) % 10) as i32;
-                            let sway = ((tick as f32 * 0.03 + tx as f32).sin() * 1.0).round() as i32;
-                            for link in (0..clen).step_by(4) {
-                                fill_rect(
-                                    fb,
-                                    x + 7 + (if link > 4 { sway } else { 0 }),
-                                    y + TILE + link,
-                                    2,
-                                    2,
-                                    if (link / 4) % 2 == 0 { 0x4E536B } else { 0x242636 },
-                                );
-                            }
-                        }
-                        if top_air && b.id == 1 && h % 17 == 0 && !left_air && !right_air {
-                            fill_rect(fb, x + 7, y - 4, 2, 4, 0xD8CCB8);
-                            let fl = if (tick / 6 + h) % 2 == 0 { 0xFFD23F } else { 0xFF9F43 };
-                            put_px(fb, x + 7, y - 5, fl);
-                            put_px(fb, x + 8, y - 6, 0xFFF8D6);
-                            radial_glow(fb, x + 8, y - 5, 9, 0xFF9F43, 38);
-                        }
-                        continue;
-                    }
-
-                    let jitter = ((h % 9) as i32) - 4;
                     let is_exposed = top_air || bot_air || left_air || right_air;
 
-                    // Seamless running-bond abbey stonework: exposed tiles stay crisp, interior tiles
-                    // gently step down in contrast (never pitch-black!) so terrain feels solid & weighty.
+                    // Seamless running-bond abbey stonework: exposed tiles stay crisp with clear dark ink
+                    // rims on air-facing sides so ledges/walls pop off parallax backgrounds.
                     let depth_dim = if is_exposed { 0 } else { -12 };
                     let base = tint(b.stone_dark, jitter - 4 + depth_dim);
-                    let face = tint(b.stone_mid, jitter - 6 + depth_dim);
-                    let mortar = tint(b.stone_edge, -8 + depth_dim / 2);
-                    let hi_edge = tint(b.stone_hi, if is_exposed { -24 } else { -44 });
+                    let face = tint(b.stone_mid, jitter - 5 + depth_dim);
+                    let mortar = tint(b.stone_edge, -10 + depth_dim / 2);
+                    let hi_edge = tint(b.stone_hi, if is_exposed { -18 } else { -42 });
 
                     fill_rect(fb, x, y, TILE, TILE, face);
-                    // Horizontal course mortar lines (top of row & mid-tile course)
+                    // Horizontal course mortar lines (top of row & mid-tile course) + subtle drop shadow
                     fill_rect(fb, x, y, TILE, 1, mortar);
                     fill_rect(fb, x, y + 8, TILE, 1, mortar);
                     // Staggered running-bond vertical joints spanning seamlessly across tile boundaries
@@ -803,33 +741,49 @@ pub fn draw_room_tiles(
                     let v2 = if (tx + ty) % 2 == 0 { 13 } else { 3 };
                     fill_rect(fb, x + v1, y + 1, 1, 7, mortar);
                     fill_rect(fb, x + v2, y + 9, 1, 7, mortar);
-                    // Alternating stone block value variation for rich hand-shaded texture
+                    // Alternating stone block value variation for rich hand-chiseled texture
                     fill_rect(fb, x, y + 1, v1, 7, base);
                     fill_rect(fb, x + v2 + 1, y + 9, (TILE - v2 - 1).max(0), 7, base);
-                    // Subtle top-of-course bevel highlights on exposed/near-surface stone
+                    // Crisp top-of-course bevel highlights & underside course shadows
                     if is_exposed || h % 3 == 0 {
                         fill_rect(fb, x + v1 + 1, y + 1, (TILE - v1 - 2).max(0), 1, hi_edge);
-                        fill_rect(fb, x + 1, y + 9, (v2 - 1).max(0), 1, tint(hi_edge, -10));
+                        fill_rect(fb, x + 1, y + 9, (v2 - 1).max(0), 1, tint(hi_edge, -8));
+                        fill_rect(fb, x + 1, y + 7, (v1 - 1).max(0), 1, tint(base, -12));
+                        fill_rect(fb, x + v2 + 1, y + 15, (TILE - v2 - 2).max(0), 1, tint(base, -12));
                     }
-                    // Occasional weathered stone crack
+                    // Subtle weathered stone cracks, pitting & chiseled specks
                     if h % 7 == 0 {
                         put_px(fb, x + 4, y + 4, mortar);
                         put_px(fb, x + 5, y + 5, mortar);
+                        put_px(fb, x + 5, y + 6, tint(hi_edge, -12));
+                    } else if h % 11 == 0 {
+                        put_px(fb, x + 10, y + 12, mortar);
+                        put_px(fb, x + 11, y + 12, tint(base, -10));
+                        put_px(fb, x + 3, y + 11, tint(hi_edge, -16));
+                    }
+                    if b.id == 3 && h % 9 == 0 && !is_exposed {
+                        // Subtle deep-kiln ember hairline fissure inside furnace stone
+                        let ec = if (tick / 14 + h) % 2 == 0 { 0x8F331E } else { 0x5E2018 };
+                        put_px(fb, x + 6, y + 4, ec);
+                        put_px(fb, x + 7, y + 5, ec);
                     }
 
-                    // Exposed wall edges: crisp 2px rim bevel
+                    // Exposed wall edges: crisp dark ink outer rim + beveled inner highlight
                     if left_air {
-                        fill_rect(fb, x, y, 2, TILE, b.stone_edge);
-                        fill_rect(fb, x + 2, y, 1, TILE, tint(b.stone_hi, -14));
+                        fill_rect(fb, x, y, 1, TILE, 0x120A18);
+                        fill_rect(fb, x + 1, y, 1, TILE, b.stone_edge);
+                        fill_rect(fb, x + 2, y, 1, TILE, tint(b.stone_hi, -8));
                     }
                     if right_air {
-                        fill_rect(fb, x + TILE - 2, y, 2, TILE, b.stone_edge);
+                        fill_rect(fb, x + TILE - 1, y, 1, TILE, 0x120A18);
+                        fill_rect(fb, x + TILE - 2, y, 1, TILE, b.stone_edge);
                         fill_rect(fb, x + TILE - 3, y, 1, TILE, tint(b.stone_hi, -14));
                     }
 
-                    // Exposed ceiling underside: clean dark bevel + icicles / occasional hanging chain
+                    // Exposed ceiling underside: crisp dark ink bevel + icicles / occasional hanging chain
                     if bot_air {
-                        fill_rect(fb, x, y + TILE - 2, TILE, 2, b.stone_edge);
+                        fill_rect(fb, x, y + TILE - 1, TILE, 1, 0x120A18);
+                        fill_rect(fb, x, y + TILE - 2, TILE, 1, b.stone_edge);
                         if ty < rh - 3 {
                             if h % 5 == 0 {
                                 let len = 4 + (h % 5) as i32;
@@ -859,27 +813,33 @@ pub fn draw_room_tiles(
                         }
                     }
 
-                    // Exposed floor cap: beveled stone lip + biome surface dressing
+                    // Exposed floor cap: beveled overhanging stone lip + biome surface dressing
                     if top_air {
                         fill_rect(fb, x, y, TILE, 3, b.stone_hi);
-                        fill_rect(fb, x, y, TILE, 1, tint(b.stone_hi, 34));
+                        fill_rect(fb, x, y, TILE, 1, tint(b.stone_hi, 38));
                         fill_rect(fb, x, y + 3, TILE, 1, mortar);
+                        fill_rect(fb, x, y + 4, TILE, 1, tint(base, -10));
+                        // Carved capstone segment seam matching masonry below
+                        put_px(fb, x + v1, y + 1, mortar);
+                        put_px(fb, x + v1, y + 2, mortar);
                         if left_air {
-                            put_px(fb, x, y, mortar);
-                            put_px(fb, x + 1, y, tint(b.stone_hi, 48));
+                            put_px(fb, x, y, 0x120A18);
+                            put_px(fb, x + 1, y, tint(b.stone_hi, 52));
                         }
                         if right_air {
-                            put_px(fb, x + TILE - 1, y, mortar);
-                            put_px(fb, x + TILE - 2, y, tint(b.stone_hi, 48));
+                            put_px(fb, x + TILE - 1, y, 0x120A18);
+                            put_px(fb, x + TILE - 2, y, tint(b.stone_hi, 52));
                         }
                         if b.id == 0 || b.id == 4 {
                             fill_rect(fb, x, y, TILE, 2, 0xE6F8FF);
                             fill_rect(fb, x, y, TILE, 1, 0xFFFFFF);
                             if h % 2 == 0 {
                                 fill_rect(fb, x + 2, y + 2, 6, 2, 0xB8DDF0);
-                                put_px(fb, x + 4, y + 4, 0x9ED0E8);
+                                fill_rect(fb, x + 3, y + 4, 3, 1, 0x8AC4E0);
+                                put_px(fb, x + 4, y + 5, 0x73B2D4);
                             } else if h % 3 == 0 {
-                                fill_rect(fb, x + 9, y + 2, 5, 1, 0xB8DDF0);
+                                fill_rect(fb, x + 9, y + 2, 5, 2, 0xB8DDF0);
+                                put_px(fb, x + 11, y + 4, 0x8AC4E0);
                             }
                             if h % 9 == 0 {
                                 fill_rect(fb, x + 4, y - 1, 6, 1, 0xE6F8FF);
@@ -887,8 +847,13 @@ pub fn draw_room_tiles(
                             }
                         } else if b.id == 1 {
                             if h % 3 == 0 {
-                                fill_rect(fb, x + 2, y, 7, 2, 0x4E8778);
+                                fill_rect(fb, x + 2, y, 8, 2, 0x4E8778);
+                                fill_rect(fb, x + 3, y, 5, 1, 0x6AA894);
                                 put_px(fb, x + 3, y + 2, 0x355E54);
+                                put_px(fb, x + 7, y + 2, 0x355E54);
+                                if h % 6 == 0 {
+                                    put_px(fb, x + 4, y + 3, 0x2B4A42);
+                                }
                             }
                             if h % 17 == 0 && !left_air && !right_air {
                                 fill_rect(fb, x + 7, y - 4, 2, 4, 0xD8CCB8);
@@ -902,9 +867,12 @@ pub fn draw_room_tiles(
                             }
                         } else if b.id == 2 && h % 5 == 0 {
                             fill_rect(fb, x + 3, y, 8, 1, 0x6AA8CC);
+                            put_px(fb, x + 5, y + 1, 0x4B7E9E);
+                            put_px(fb, x + 6, y + 2, 0x355A73);
                         } else if b.id == 3 {
                             if h % 4 == 0 {
-                                fill_rect(fb, x + 3, y, 5, 1, 0xFF8838);
+                                fill_rect(fb, x + 3, y, 6, 1, 0xFF8838);
+                                put_px(fb, x + 4, y, 0xFFD27A);
                             }
                             if h % 13 == 0 && !left_air && !right_air {
                                 let glow = if (tick / 10 + h) % 2 == 0 { 0xFF8838 } else { 0xB83D18 };
@@ -929,17 +897,6 @@ pub fn draw_room_tiles(
                     } else {
                         let left_plat = at(tx - 1, ty) == RoomTile::Platform;
                         let right_plat = at(tx + 1, ty) == RoomTile::Platform;
-                        if let Some(sheet_key) = biome_sheet {
-                            let pc = if !left_plat && right_plat {
-                                0
-                            } else if left_plat && !right_plat {
-                                2
-                            } else {
-                                1
-                            };
-                            sprites.blit_grid_top_left(sheet_key, fb, x, y, pc, 3, false);
-                            continue;
-                        }
                         let left_solid = at(tx - 1, ty) == RoomTile::Solid;
                         let right_solid = at(tx + 1, ty) == RoomTile::Solid;
                         fill_rect(fb, x, y, TILE, 7, b.stone_edge);
@@ -992,19 +949,33 @@ pub fn draw_room_tiles(
                     }
                 }
                 RoomTile::Spike => {
-                    if has_special {
-                        sprites.blit_grid_top_left(SpriteKey::TilesSpecial, fb, x, y, 2, 0, false);
-                        continue;
-                    }
-                    fill_rect(fb, x, y + 14, TILE, 2, 0x1A111A);
+                    // Riveted forged-iron base plate + twin beveled steel blades with crimson glints
+                    fill_rect(fb, x, y + 12, TILE, 4, 0x120A18);
+                    fill_rect(fb, x + 1, y + 13, TILE - 2, 2, 0x3D3E4D);
+                    fill_rect(fb, x + 1, y + 13, TILE - 2, 1, 0x62677A);
+                    put_px(fb, x + 2, y + 14, 0x99A3BA);
+                    put_px(fb, x + 7, y + 14, 0x99A3BA);
+                    put_px(fb, x + 8, y + 14, 0x99A3BA);
+                    put_px(fb, x + 13, y + 14, 0x99A3BA);
                     for i in 0..2i32 {
                         let bx = x + i * 8;
-                        for r in 0..7i32 {
-                            let w = r + 1;
-                            let ox = (7 - r) / 2;
-                            fill_rect(fb, bx + ox, y + 7 + r, w, 1, if r < 2 { 0xFF6B6B } else { 0x8F9BB3 });
-                            put_px(fb, bx + ox, y + 7 + r, if r < 2 { 0xFFF2A6 } else { 0xE6EEF8 });
+                        for r in 0..10i32 {
+                            let w = (r * 6) / 9 + 1;
+                            let ox = (7 - w) / 2;
+                            let sy = y + 3 + r;
+                            // Dark ink outline around each blade
+                            put_px(fb, bx + ox - 1, sy, 0x120A18);
+                            put_px(fb, bx + ox + w, sy, 0x120A18);
+                            let mid_c = if r < 2 { 0xFF5A5A } else if r < 5 { 0xB8C2D6 } else { 0x7A8499 };
+                            let hi_c = if r < 2 { 0xFFF2B8 } else { 0xEAF2FF };
+                            let sh_c = if r < 2 { 0xC42B3E } else { 0x454A5E };
+                            fill_rect(fb, bx + ox, sy, w, 1, mid_c);
+                            put_px(fb, bx + ox, sy, hi_c);
+                            if w >= 2 {
+                                put_px(fb, bx + ox + w - 1, sy, sh_c);
+                            }
                         }
+                        put_px(fb, bx + 3, y + 2, 0xFFF2B8);
                     }
                 }
                 RoomTile::PrismSlash | RoomTile::PrismBackslash => {
@@ -1012,28 +983,34 @@ pub fn draw_room_tiles(
                     let cx = x + TILE / 2;
                     let cy = y + TILE / 2;
                     let pulse = ((tick / 12) % 2) as i32;
-                    radial_glow(fb, cx, cy, 13 + pulse, 0x7CF3FF, 42);
-                    if has_special {
-                        sprites.blit_grid_top_left(SpriteKey::TilesSpecial, fb, x, y, 1, 0, !slash);
-                        continue;
-                    }
-                    // Crystalline 45-degree beveled wedge
+                    let glint_k = ((tick / 5) % 16) as i32;
+                    radial_glow(fb, cx, cy, 13 + pulse, 0x7CF3FF, 46);
+                    // Faceted cyan crystalline 45-degree mirror wedge with crisp dark ink backing
                     if slash {
-                        fill_triangle(fb, x, y + TILE - 1, x + TILE - 1, y + TILE - 1, x + TILE - 1, y, 0x162C42);
-                        fill_triangle(fb, x + 2, y + TILE - 2, x + TILE - 2, y + TILE - 2, x + TILE - 2, y + 2, 0x3D9AD1);
+                        fill_triangle(fb, x, y + TILE - 1, x + TILE - 1, y + TILE - 1, x + TILE - 1, y, 0x0E1A2B);
+                        fill_triangle(fb, x + 2, y + TILE - 2, x + TILE - 2, y + TILE - 2, x + TILE - 2, y + 2, 0x1D5C85);
+                        fill_triangle(fb, x + 5, y + TILE - 3, x + TILE - 3, y + TILE - 3, x + TILE - 3, y + 5, 0x3BA2D9);
+                        fill_triangle(fb, x + 10, y + TILE - 3, x + TILE - 3, y + TILE - 3, x + TILE - 3, y + 10, 0x7ADDF5);
+                        // Crisp dark frame on bottom/right edges
+                        fill_rect(fb, x, y + TILE - 1, TILE, 1, 0x120A18);
+                        fill_rect(fb, x + TILE - 1, y, 1, TILE, 0x120A18);
                         for k in 0..TILE {
-                            put_px(fb, x + k, y + TILE - 1 - k, 0xE8FCFF);
-                            if k + 1 < TILE {
-                                put_px(fb, x + k + 1, y + TILE - 1 - k, 0x9DEFFF);
+                            put_px(fb, x + k, y + TILE - 1 - k, if (k - glint_k).abs() <= 1 { 0xFFFFFF } else { 0xD8FAFF });
+                            if k + 1 < TILE && k < TILE - 1 {
+                                put_px(fb, x + k + 1, y + TILE - 1 - k, 0x8BEBFF);
                             }
                         }
                     } else {
-                        fill_triangle(fb, x, y, x, y + TILE - 1, x + TILE - 1, y + TILE - 1, 0x162C42);
-                        fill_triangle(fb, x + 1, y + 2, x + 1, y + TILE - 2, x + TILE - 3, y + TILE - 2, 0x3D9AD1);
+                        fill_triangle(fb, x, y, x, y + TILE - 1, x + TILE - 1, y + TILE - 1, 0x0E1A2B);
+                        fill_triangle(fb, x + 1, y + 2, x + 1, y + TILE - 2, x + TILE - 3, y + TILE - 2, 0x1D5C85);
+                        fill_triangle(fb, x + 2, y + 5, x + 2, y + TILE - 3, x + TILE - 6, y + TILE - 3, 0x3BA2D9);
+                        fill_triangle(fb, x + 2, y + 10, x + 2, y + TILE - 3, x + TILE - 10, y + TILE - 3, 0x7ADDF5);
+                        fill_rect(fb, x, y + TILE - 1, TILE, 1, 0x120A18);
+                        fill_rect(fb, x, y, 1, TILE, 0x120A18);
                         for k in 0..TILE {
-                            put_px(fb, x + k, y + k, 0xE8FCFF);
+                            put_px(fb, x + k, y + k, if (k - glint_k).abs() <= 1 { 0xFFFFFF } else { 0xD8FAFF });
                             if k > 0 {
-                                put_px(fb, x + k - 1, y + k, 0x9DEFFF);
+                                put_px(fb, x + k - 1, y + k, 0x8BEBFF);
                             }
                         }
                     }
@@ -1041,39 +1018,29 @@ pub fn draw_room_tiles(
                 RoomTile::KickerRight | RoomTile::KickerLeft => {
                     let right = t == RoomTile::KickerRight;
                     let hi = if (tick / 10) % 2 == 0 { 0xFFF2A6 } else { 0xFFB042 };
-                    radial_glow(fb, x + TILE / 2, y + TILE / 2, 13, 0xFFB042, 30);
-                    if has_special {
-                        sprites.blit_grid_top_left(SpriteKey::TilesSpecial, fb, x, y, 0, 0, !right);
-                        let ay = y + 2 - ((tick / 12) % 2) as i32;
-                        if right {
-                            let ax = x + 3;
-                            put_px(fb, ax, ay, hi);
-                            put_px(fb, ax + 1, ay, hi);
-                            put_px(fb, ax + 2, ay, hi);
-                            put_px(fb, ax + 2, ay + 1, hi);
-                            put_px(fb, ax + 2, ay + 2, hi);
-                        } else {
-                            let ax = x + 10;
-                            put_px(fb, ax, ay, hi);
-                            put_px(fb, ax + 1, ay, hi);
-                            put_px(fb, ax + 2, ay, hi);
-                            put_px(fb, ax, ay + 1, hi);
-                            put_px(fb, ax, ay + 2, hi);
-                        }
-                        continue;
-                    }
-                    // Full 16x16 timber trestle ramp + warm brass-capped ski lip (flush with stone blocks!)
+                    radial_glow(fb, x + TILE / 2, y + TILE / 2, 13, 0xFFB042, 34);
+                    // Timber trestle ramp + X-brace struts + rivets + warm brass-capped ski lip
                     if right {
-                        fill_triangle(fb, x, y + TILE - 1, x + TILE - 1, y + TILE - 1, x + TILE - 1, y, 0x3D2618);
-                        fill_triangle(fb, x + 2, y + TILE - 2, x + TILE - 2, y + TILE - 2, x + TILE - 2, y + 2, 0x7A4B2A);
-                        // Timber support struts
-                        fill_rect(fb, x + TILE - 3, y + 2, 2, TILE - 2, 0x24150D);
-                        fill_rect(fb, x + TILE / 2 + 1, y + 8, 2, TILE - 8, 0x4A2E1A);
+                        fill_triangle(fb, x, y + TILE - 1, x + TILE - 1, y + TILE - 1, x + TILE - 1, y, 0x1E110A);
+                        fill_triangle(fb, x + 2, y + TILE - 2, x + TILE - 2, y + TILE - 2, x + TILE - 2, y + 2, 0x59341D);
+                        // Recessed dark truss pocket inside ramp
+                        fill_triangle(fb, x + 5, y + TILE - 3, x + TILE - 4, y + TILE - 3, x + TILE - 4, y + 6, 0x2B180E);
+                        // Timber support post & cross-strut
+                        fill_rect(fb, x + TILE - 3, y + 2, 2, TILE - 2, 0x4A2B18);
+                        fill_rect(fb, x + TILE - 1, y, 1, TILE, 0x120A18);
+                        fill_rect(fb, x + 8, y + 9, 2, TILE - 9, 0x6E4225);
+                        fill_rect(fb, x, y + TILE - 2, TILE, 1, 0x7A4B2A);
+                        fill_rect(fb, x, y + TILE - 1, TILE, 1, 0x120A18);
+                        put_px(fb, x + 13, y + 14, 0xB89B74);
+                        put_px(fb, x + 8, y + 14, 0xB89B74);
                         for k in 0..TILE {
                             let ry = y + TILE - 1 - k;
                             put_px(fb, x + k, ry, hi);
                             if ry + 1 < y + TILE {
-                                put_px(fb, x + k, ry + 1, 0xFFD23F);
+                                put_px(fb, x + k, ry + 1, 0xE6A82E);
+                            }
+                            if ry + 2 < y + TILE {
+                                put_px(fb, x + k, ry + 2, 0x8F561A);
                             }
                         }
                         // Animated upward-right boost arrow chevron floating just above the ramp
@@ -1085,15 +1052,24 @@ pub fn draw_room_tiles(
                         put_px(fb, ax + 2, ay + 1, hi);
                         put_px(fb, ax + 2, ay + 2, hi);
                     } else {
-                        fill_triangle(fb, x, y, x, y + TILE - 1, x + TILE - 1, y + TILE - 1, 0x3D2618);
-                        fill_triangle(fb, x + 1, y + 2, x + 1, y + TILE - 2, x + TILE - 3, y + TILE - 2, 0x7A4B2A);
-                        fill_rect(fb, x + 1, y + 2, 2, TILE - 2, 0x24150D);
-                        fill_rect(fb, x + TILE / 2 - 3, y + 8, 2, TILE - 8, 0x4A2E1A);
+                        fill_triangle(fb, x, y, x, y + TILE - 1, x + TILE - 1, y + TILE - 1, 0x1E110A);
+                        fill_triangle(fb, x + 1, y + 2, x + 1, y + TILE - 2, x + TILE - 3, y + TILE - 2, 0x59341D);
+                        fill_triangle(fb, x + 3, y + 6, x + 3, y + TILE - 3, x + TILE - 6, y + TILE - 3, 0x2B180E);
+                        fill_rect(fb, x + 1, y + 2, 2, TILE - 2, 0x4A2B18);
+                        fill_rect(fb, x, y, 1, TILE, 0x120A18);
+                        fill_rect(fb, x + 6, y + 9, 2, TILE - 9, 0x6E4225);
+                        fill_rect(fb, x, y + TILE - 2, TILE, 1, 0x7A4B2A);
+                        fill_rect(fb, x, y + TILE - 1, TILE, 1, 0x120A18);
+                        put_px(fb, x + 2, y + 14, 0xB89B74);
+                        put_px(fb, x + 7, y + 14, 0xB89B74);
                         for k in 0..TILE {
                             let ry = y + k;
                             put_px(fb, x + k, ry, hi);
                             if ry + 1 < y + TILE {
-                                put_px(fb, x + k, ry + 1, 0xFFD23F);
+                                put_px(fb, x + k, ry + 1, 0xE6A82E);
+                            }
+                            if ry + 2 < y + TILE {
+                                put_px(fb, x + k, ry + 2, 0x8F561A);
                             }
                         }
                         let ax = x + 10;
@@ -1106,41 +1082,52 @@ pub fn draw_room_tiles(
                     }
                 }
                 RoomTile::SlopeUpRight | RoomTile::SlopeUpLeft => {
-                    // Matte frosted slate/stone blended cleanly with adjacent Solid floor caps.
+                    // Textured chiseled running-bond stone wedge blended seamlessly with adjacent Solid caps.
                     let up_right = t == RoomTile::SlopeUpRight;
-                    if let Some(sheet_key) = biome_sheet {
-                        sprites.blit_grid_top_left(sheet_key, fb, x, y, 3, 3, !up_right);
-                        continue;
-                    }
-                    let rim_hi = tint(b.stone_hi, 34);
-                    let rim_mid = b.stone_hi;
-                    if up_right {
-                        fill_triangle(fb, x, y + TILE - 1, x + TILE - 1, y + TILE - 1, x + TILE - 1, y, b.stone_edge);
-                        fill_triangle(fb, x + 1, y + TILE - 1, x + TILE - 1, y + TILE - 1, x + TILE - 1, y + 1, b.stone_mid);
-                        fill_triangle(fb, x + 4, y + TILE - 1, x + TILE - 1, y + TILE - 1, x + TILE - 1, y + 4, b.stone_dark);
-                        for k in 0..TILE {
-                            let ry = y + TILE - 1 - k;
-                            put_px(fb, x + k, ry, rim_hi);
-                            if ry + 1 < y + TILE {
-                                put_px(fb, x + k, ry + 1, rim_mid);
-                            }
-                            if ry + 2 < y + TILE {
-                                put_px(fb, x + k, ry + 2, b.stone_edge);
-                            }
-                        }
+                    let rim_hi = if b.id == 0 || b.id == 4 {
+                        0xFFFFFF
                     } else {
-                        fill_triangle(fb, x, y, x, y + TILE - 1, x + TILE - 1, y + TILE - 1, b.stone_edge);
-                        fill_triangle(fb, x, y + 1, x, y + TILE - 1, x + TILE - 2, y + TILE - 1, b.stone_mid);
-                        fill_triangle(fb, x, y + 4, x, y + TILE - 1, x + TILE - 5, y + TILE - 1, b.stone_dark);
-                        for k in 0..TILE {
-                            let ry = y + k;
-                            put_px(fb, x + k, ry, rim_hi);
-                            if ry + 1 < y + TILE {
-                                put_px(fb, x + k, ry + 1, rim_mid);
-                            }
-                            if ry + 2 < y + TILE {
-                                put_px(fb, x + k, ry + 2, b.stone_edge);
-                            }
+                        tint(b.stone_hi, 38)
+                    };
+                    let rim_mid = if b.id == 0 || b.id == 4 {
+                        0xC8E8FA
+                    } else {
+                        b.stone_hi
+                    };
+                    let h = tile_hash(tx, ty, b.id as u32 + 37);
+                    let mortar = tint(b.stone_edge, -10);
+                    let (base, face) = (tint(b.stone_dark, -4), tint(b.stone_mid, -5));
+                    for row in 0..TILE {
+                        let start_x = if up_right { TILE - 1 - row } else { 0 };
+                        let end_x = if up_right { TILE - 1 } else { row };
+                        let row_col = if row < 8 { face } else { base };
+                        for cx in start_x..=end_x {
+                            let d = if up_right { cx - start_x } else { end_x - cx };
+                            let col = if d == 0 {
+                                rim_hi
+                            } else if d == 1 {
+                                rim_mid
+                            } else if d == 2 {
+                                b.stone_edge
+                            } else if row == 8 || (row > 8 && cx == 7) || (row < 8 && cx == 11) {
+                                mortar
+                            } else if d == 3 {
+                                tint(b.stone_hi, -22)
+                            } else if (h + cx as u32 + row as u32) % 9 == 0 {
+                                tint(row_col, -6)
+                            } else {
+                                row_col
+                            };
+                            put_px(fb, x + cx, y + row, col);
+                        }
+                    }
+                    // Moss tufts on Ashen Belfry slopes
+                    if b.id == 1 && h % 2 == 0 {
+                        for k in (4..12).step_by(3) {
+                            let mx = if up_right { x + k } else { x + TILE - 1 - k };
+                            let my = y + TILE - 1 - k;
+                            put_px(fb, mx, my, 0x6AA894);
+                            put_px(fb, mx, my + 1, 0x355E54);
                         }
                     }
                 }

@@ -27,11 +27,9 @@ pub enum SpriteKey {
     GateLever = 17,
     Pedestal = 18,
     WallTorch = 19,
-    TilesBelfry = 20,
-    TilesSpecial = 21,
 }
 
-pub const SPRITE_KEY_COUNT: usize = 22;
+pub const SPRITE_KEY_COUNT: usize = 20;
 
 #[derive(Clone)]
 pub struct SpriteImage {
@@ -133,48 +131,6 @@ impl SpriteBank {
 
     pub fn row_count(&self, key: SpriteKey) -> usize {
         self.slots[key as usize].as_ref().map(|s| s.rows).unwrap_or(0)
-    }
-
-    /// Blit a single `(col, row)` cell of a 2D sprite sheet anchored at top-left `(x0, y0)` (ideal for `16×16` tiles).
-    #[allow(clippy::too_many_arguments)]
-    pub fn blit_grid_top_left(
-        &self,
-        key: SpriteKey,
-        fb: &mut [u32],
-        x0: i32,
-        y0: i32,
-        col: usize,
-        row: usize,
-        flip_x: bool,
-    ) -> bool {
-        let Some(img) = &self.slots[key as usize] else {
-            return false;
-        };
-        let fi = col % img.frames;
-        let ri = row % img.rows;
-        let fx0 = fi * img.frame_w;
-        let fy0 = ri * img.frame_h;
-        let fw = img.frame_w;
-        let fh = img.frame_h;
-        for py in 0..fh {
-            let dy = y0 + py as i32;
-            if dy < 0 || dy >= SCREEN_H as i32 {
-                continue;
-            }
-            let src_row = (fy0 + py) * img.w;
-            for px in 0..fw {
-                let sx = fx0 + if flip_x { fw - 1 - px } else { px };
-                let dx = x0 + px as i32;
-                if dx < 0 || dx >= SCREEN_W as i32 {
-                    continue;
-                }
-                let p = img.pixels[src_row + sx];
-                if ((p >> 24) & 0xFF) >= 128 {
-                    put_px(fb, dx, dy, p & 0x00FF_FFFF);
-                }
-            }
-        }
-        true
     }
 
     /// Blit a single `(col, row)` cell of a 2D sprite sheet anchored at bottom-center `(cx, by)`.

@@ -138,51 +138,98 @@ impl CubeGame {
             RoomKind::Shop => (0x5E3E6E, 0xFFB042, if pulse { 0xFFE27A } else { 0xFF9F43 }),
             _ => (0x3D355C, 0x7CF3FF, if pulse { 0xE6FCFF } else { 0x62C8E8 }),
         };
+        let frame_hi = match dest_kind {
+            RoomKind::Boss => 0xA83244,
+            RoomKind::Treasure => 0xC49438,
+            RoomKind::Shop => 0x8F6A9E,
+            _ => 0x685F8C,
+        };
         let truly_open = open && !gated_closed;
 
         match door.side {
             DoorSide::Left => {
                 let y = door.pos as i32 * TILE + oy;
-                fill_rect(fb, ox, y - 4, 18, 70, INK);
-                fill_rect(fb, ox, y - 2, 16, 66, frame_c);
+                // Carved gothic stone pilaster frame with voussoir blocks & keystone cap
+                fill_rect(fb, ox, y - 6, 20, 74, INK);
+                fill_rect(fb, ox, y - 4, 18, 70, frame_c);
+                fill_rect(fb, ox + 16, y - 4, 2, 70, frame_hi);
+                // Top lintel & bottom plinth overhang
+                fill_rect(fb, ox, y - 6, 21, 5, INK);
+                fill_rect(fb, ox, y - 5, 20, 3, frame_hi);
+                fill_rect(fb, ox, y + 63, 21, 5, INK);
+                fill_rect(fb, ox, y + 64, 20, 3, frame_hi);
+                // Carved horizontal voussoir mortar lines along pilaster
+                for vy in (y + 4..y + 60).step_by(12) {
+                    fill_rect(fb, ox + 11, vy, 7, 1, INK);
+                }
                 if truly_open {
-                    radial_glow(fb, ox + 10, y + 32, 24, accent_c, 34);
-                    fill_rect(fb, ox, y + 2, 12, 62, 0x07040C);
-                    fill_rect(fb, ox + 12, y + 2, 2, 62, accent_c);
-                    draw_text_shadow(fb, ox + 18, y + 26, "<", glow_c, 1);
+                    radial_glow(fb, ox + 10, y + 32, 26, accent_c, 36);
+                    fill_rect(fb, ox, y + 1, 13, 62, 0x06030A);
+                    fill_rect(fb, ox + 13, y + 1, 2, 62, accent_c);
+                    fill_rect(fb, ox + 13, y + 1, 1, 62, glow_c);
+                    // Stepped inner arch shadow inside doorway top
+                    fill_rect(fb, ox + 9, y + 1, 4, 4, 0x1A1426);
+                    fill_rect(fb, ox + 11, y + 5, 2, 4, 0x1A1426);
+                    draw_text_shadow(fb, ox + 20, y + 26, "<", glow_c, 1);
                 } else if gated_closed {
-                    fill_rect(fb, ox + 2, y + 2, 14, 62, 0x0B0912);
-                    for by in (y + 6..y + 60).step_by(10) {
-                        fill_rect(fb, ox + 3, by, 14, 3, 0x4E5368);
+                    fill_rect(fb, ox + 2, y + 1, 14, 62, 0x09070F);
+                    for by in (y + 5..y + 60).step_by(9) {
+                        fill_rect(fb, ox + 2, by, 14, 3, 0x4E5368);
+                        fill_rect(fb, ox + 2, by, 14, 1, 0x7A829C);
                     }
-                    fill_rect(fb, ox + 13, y + 2, 4, 62, 0x6E758F);
-                    fill_circle(fb, ox + 15, y + 32, 3, 0xD94E4E);
+                    // Heavy riveted vertical lock bar + crimson seal lock
+                    fill_rect(fb, ox + 12, y + 1, 4, 62, 0x6E758F);
+                    fill_rect(fb, ox + 12, y + 1, 1, 62, 0x9BA3BD);
+                    for ry in (y + 9..y + 58).step_by(12) {
+                        put_px(fb, ox + 14, ry, INK);
+                    }
+                    fill_circle(fb, ox + 14, y + 32, 4, INK);
+                    fill_circle(fb, ox + 14, y + 32, 3, 0xD94E4E);
+                    put_px(fb, ox + 13, y + 31, 0xFF9E9E);
                 } else {
-                    fill_rect(fb, ox + 4, y + 2, 8, 62, accent_c);
+                    fill_rect(fb, ox + 4, y + 1, 9, 62, accent_c);
                 }
                 if matches!(dest_kind, RoomKind::Boss | RoomKind::Treasure) {
-                    draw_door_emblem(fb, ox + 20, y - 10, dest_kind, glow_c);
+                    draw_door_emblem(fb, ox + 22, y - 10, dest_kind, glow_c);
                 }
             }
             DoorSide::Right => {
-                let x = room.w as i32 * TILE - 18 + ox;
+                let x = room.w as i32 * TILE - 20 + ox;
                 let y = door.pos as i32 * TILE + oy;
-                fill_rect(fb, x, y - 4, 18, 70, INK);
-                fill_rect(fb, x + 2, y - 2, 16, 66, frame_c);
+                fill_rect(fb, x, y - 6, 20, 74, INK);
+                fill_rect(fb, x + 2, y - 4, 18, 70, frame_c);
+                fill_rect(fb, x + 2, y - 4, 2, 70, frame_hi);
+                fill_rect(fb, x - 1, y - 6, 21, 5, INK);
+                fill_rect(fb, x, y - 5, 20, 3, frame_hi);
+                fill_rect(fb, x - 1, y + 63, 21, 5, INK);
+                fill_rect(fb, x, y + 64, 20, 3, frame_hi);
+                for vy in (y + 4..y + 60).step_by(12) {
+                    fill_rect(fb, x + 2, vy, 7, 1, INK);
+                }
                 if truly_open {
-                    radial_glow(fb, x + 8, y + 32, 24, accent_c, 34);
-                    fill_rect(fb, x + 6, y + 2, 12, 62, 0x07040C);
-                    fill_rect(fb, x + 4, y + 2, 2, 62, accent_c);
-                    draw_text_shadow(fb, x - 6, y + 26, ">", glow_c, 1);
+                    radial_glow(fb, x + 10, y + 32, 26, accent_c, 36);
+                    fill_rect(fb, x + 7, y + 1, 13, 62, 0x06030A);
+                    fill_rect(fb, x + 5, y + 1, 2, 62, accent_c);
+                    fill_rect(fb, x + 6, y + 1, 1, 62, glow_c);
+                    fill_rect(fb, x + 7, y + 1, 4, 4, 0x1A1426);
+                    fill_rect(fb, x + 7, y + 5, 2, 4, 0x1A1426);
+                    draw_text_shadow(fb, x - 7, y + 26, ">", glow_c, 1);
                 } else if gated_closed {
-                    fill_rect(fb, x + 2, y + 2, 14, 62, 0x0B0912);
-                    for by in (y + 6..y + 60).step_by(10) {
-                        fill_rect(fb, x + 1, by, 14, 3, 0x4E5368);
+                    fill_rect(fb, x + 4, y + 1, 14, 62, 0x09070F);
+                    for by in (y + 5..y + 60).step_by(9) {
+                        fill_rect(fb, x + 4, by, 14, 3, 0x4E5368);
+                        fill_rect(fb, x + 4, by, 14, 1, 0x7A829C);
                     }
-                    fill_rect(fb, x + 1, y + 2, 4, 62, 0x6E758F);
-                    fill_circle(fb, x + 3, y + 32, 3, 0xD94E4E);
+                    fill_rect(fb, x + 4, y + 1, 4, 62, 0x6E758F);
+                    fill_rect(fb, x + 7, y + 1, 1, 62, 0x9BA3BD);
+                    for ry in (y + 9..y + 58).step_by(12) {
+                        put_px(fb, x + 5, ry, INK);
+                    }
+                    fill_circle(fb, x + 6, y + 32, 4, INK);
+                    fill_circle(fb, x + 6, y + 32, 3, 0xD94E4E);
+                    put_px(fb, x + 5, y + 31, 0xFF9E9E);
                 } else {
-                    fill_rect(fb, x + 6, y + 2, 8, 62, accent_c);
+                    fill_rect(fb, x + 7, y + 1, 9, 62, accent_c);
                 }
                 if matches!(dest_kind, RoomKind::Boss | RoomKind::Treasure) {
                     draw_door_emblem(fb, x - 2, y - 10, dest_kind, glow_c);
@@ -190,20 +237,28 @@ impl CubeGame {
             }
             DoorSide::Up => {
                 let x = door.pos as i32 * TILE + ox;
-                fill_rect(fb, x - 4, oy, 72, 26, INK);
-                fill_rect(fb, x - 2, oy, 68, 24, frame_c);
+                fill_rect(fb, x - 6, oy, 76, 28, INK);
+                fill_rect(fb, x - 4, oy, 72, 26, frame_c);
+                fill_rect(fb, x - 4, oy + 24, 72, 2, frame_hi);
+                for vx in (x + 6..x + 62).step_by(14) {
+                    fill_rect(fb, vx, oy + 19, 1, 7, INK);
+                }
                 if truly_open {
-                    radial_glow(fb, x + 32, oy + 14, 24, accent_c, 30);
-                    fill_rect(fb, x + 2, oy, 60, 20, 0x07040C);
-                    fill_rect(fb, x - 2, oy + 20, 68, 2, accent_c);
-                    draw_text_shadow(fb, x + 29, oy + 26, "^", glow_c, 1);
+                    radial_glow(fb, x + 32, oy + 14, 26, accent_c, 32);
+                    fill_rect(fb, x + 2, oy, 60, 21, 0x06030A);
+                    fill_rect(fb, x - 2, oy + 21, 68, 2, accent_c);
+                    draw_text_shadow(fb, x + 29, oy + 28, "^", glow_c, 1);
                 } else if gated_closed {
-                    fill_rect(fb, x + 2, oy + 2, 60, 20, 0x0B0912);
-                    for bx in (x + 6..x + 58).step_by(10) {
+                    fill_rect(fb, x + 2, oy + 2, 60, 21, 0x09070F);
+                    for bx in (x + 6..x + 58).step_by(9) {
                         fill_rect(fb, bx, oy + 2, 3, 21, 0x6E758F);
+                        fill_rect(fb, bx, oy + 2, 1, 21, 0x9BA3BD);
                     }
                     fill_rect(fb, x + 2, oy + 19, 60, 4, 0x4E5368);
+                    fill_rect(fb, x + 2, oy + 19, 60, 1, 0x7A829C);
+                    fill_circle(fb, x + 32, oy + 21, 4, INK);
                     fill_circle(fb, x + 32, oy + 21, 3, 0xD94E4E);
+                    put_px(fb, x + 31, oy + 20, 0xFF9E9E);
                 }
                 if matches!(dest_kind, RoomKind::Treasure) {
                     draw_door_emblem(fb, x + 32, oy + 12, dest_kind, glow_c);
@@ -212,18 +267,24 @@ impl CubeGame {
             DoorSide::Down => {
                 let x = door.pos as i32 * TILE + ox;
                 let y = (room.h as i32 - 2) * TILE + oy;
-                fill_rect(fb, x - 2, y + 2, 68, 30, INK);
-                fill_rect(fb, x + 2, y + 4, 60, 26, 0x07040C);
-                for sx in (x + 10..x + 60).step_by(12) {
+                fill_rect(fb, x - 4, y + 1, 72, 31, INK);
+                fill_rect(fb, x - 2, y + 3, 68, 28, frame_c);
+                fill_rect(fb, x + 2, y + 4, 60, 26, 0x06030A);
+                for sx in (x + 9..x + 60).step_by(10) {
                     fill_rect(fb, sx, y + 5, 2, 24, 0x262038);
+                    put_px(fb, sx, y + 5, 0x3D355C);
                 }
                 if truly_open {
                     fill_rect(fb, x + 2, y + 2, 60, 3, glow_c);
+                    fill_rect(fb, x + 2, y + 2, 60, 1, 0xFFFFFF);
                     draw_text_shadow(fb, x + 29, y - 10, "v", glow_c, 1);
                 } else if gated_closed {
                     fill_rect(fb, x - 2, y, 68, 6, INK);
                     fill_rect(fb, x, y + 1, 64, 4, 0x6E758F);
+                    fill_rect(fb, x, y + 1, 64, 1, 0x9BA3BD);
+                    fill_circle(fb, x + 32, y + 3, 4, INK);
                     fill_circle(fb, x + 32, y + 3, 3, 0xD94E4E);
+                    put_px(fb, x + 31, y + 2, 0xFF9E9E);
                 }
             }
         }
@@ -403,7 +464,6 @@ impl CubeGame {
             fb,
             room,
             b_info,
-            &self.sprites,
             self.world.cam_x,
             self.world.cam_y,
             sx_off,

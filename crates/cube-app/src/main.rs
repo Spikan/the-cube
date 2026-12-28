@@ -256,8 +256,6 @@ fn load_external_assets(game: &mut CubeGame, root: &std::path::Path) -> (usize, 
         ("lever", SpriteKey::GateLever),
         ("pedestal", SpriteKey::Pedestal),
         ("torch", SpriteKey::WallTorch),
-        ("tiles_belfry", SpriteKey::TilesBelfry),
-        ("tiles_special", SpriteKey::TilesSpecial),
     ];
     let mut sprites_loaded = 0usize;
     for &(stem, key) in sprite_files {
@@ -267,8 +265,6 @@ fn load_external_assets(game: &mut CubeGame, root: &std::path::Path) -> (usize, 
             SpriteKey::KilnBrute => Some(("assets/sprites/kiln_brute_sheet.png", 4, 3)),
             SpriteKey::CryoFont => Some(("assets/sprites/cryo_font_8f.png", 8, 1)),
             SpriteKey::GateLever => Some(("assets/sprites/lever_2f.png", 2, 1)),
-            SpriteKey::TilesBelfry => Some(("assets/sprites/tiles_belfry.png", 4, 4)),
-            SpriteKey::TilesSpecial => Some(("assets/sprites/tiles_special.png", 3, 1)),
             _ => None,
         };
         if let Some((grid_path, cols, rows)) = grid_spec {
