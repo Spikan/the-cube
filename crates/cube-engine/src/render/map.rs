@@ -166,21 +166,46 @@ impl CubeGame {
             };
             stroke_rect(fb, rx, ry, rw, rh, border);
 
-            let cy = ry + rh / 2 - 4;
+            let cy = ry + rh / 2;
+            let cx = rx + rw / 2;
             let has_relic = r.pedestals.iter().any(|p| !p.taken && p.price == 0);
             if r.shrine.is_some() {
-                draw_text_centered(fb, rx + rw / 2, cy, "S", 0xB8FFCA, 1);
+                // Crisp cyan Cryo Font diamond emblem
+                let fc = if (self.world.tick / 14) % 2 == 0 { 0xE8FCFF } else { 0x62E8FF };
+                for rr in -3i32..=3 {
+                    let hw = 3 - rr.abs();
+                    fill_rect(fb, cx - hw, cy + rr, hw * 2 + 1, 1, 0x120A18);
+                }
+                for rr in -2i32..=2 {
+                    let hw = 2 - rr.abs();
+                    fill_rect(fb, cx - hw, cy + rr, hw * 2 + 1, 1, fc);
+                }
                 if r.ashton.is_some() {
-                    fill_rect(fb, rx + rw - 7, ry + 3, 4, 4, 0xFF8C9E);
+                    fill_rect(fb, rx + rw - 6, ry + 3, 3, 3, 0xFF6B81);
                 }
             } else if r.merchant.is_some() {
-                draw_text_centered(fb, rx + rw / 2, cy, "M", 0xFFE27A, 1);
+                // Warm amber lantern icon
+                fill_rect(fb, cx - 2, cy - 3, 5, 6, 0x120A18);
+                fill_rect(fb, cx - 1, cy - 2, 3, 4, 0xFFB042);
+                put_px(fb, cx, cy - 1, 0xFFF7B8);
             } else if r.ashton.is_some() {
-                draw_text_centered(fb, rx + rw / 2, cy, "A", 0xFF8C9E, 1);
+                // Crimson scarf badge
+                fill_rect(fb, cx - 2, cy - 2, 5, 5, 0x120A18);
+                fill_rect(fb, cx - 1, cy - 1, 3, 3, 0xFF6B81);
+                put_px(fb, cx - 2, cy, 0xD9384F);
             } else if r.kind == RoomKind::Boss {
-                draw_text_centered(fb, rx + rw / 2, cy, "B", 0xFF9E9E, 1);
+                // Horned crimson boss skull emblem
+                fill_rect(fb, cx - 3, cy - 3, 7, 6, 0x120A18);
+                fill_rect(fb, cx - 2, cy - 2, 5, 4, 0xFF5A6E);
+                put_px(fb, cx - 3, cy - 3, 0xFFD23F);
+                put_px(fb, cx + 3, cy - 3, 0xFFD23F);
+                put_px(fb, cx - 1, cy - 1, 0x120A18);
+                put_px(fb, cx + 1, cy - 1, 0x120A18);
             } else if r.kind == RoomKind::Treasure || has_relic {
-                draw_text_centered(fb, rx + rw / 2, cy, "R", 0xFFD23F, 1);
+                // Gold relic chalice/star pip
+                fill_rect(fb, cx - 2, cy - 2, 5, 5, 0x120A18);
+                fill_rect(fb, cx - 1, cy - 1, 3, 3, 0xFFD23F);
+                put_px(fb, cx, cy - 1, 0xFFFFFF);
             }
 
             // Exact live player position dot inside current room!
@@ -195,7 +220,21 @@ impl CubeGame {
         }
 
         draw_text_centered(fb, 240, 206, "Amber ?: Unvisited exit   Red: Locked gate", pulse_amber, 1);
-        draw_text_centered(fb, 240, 220, "S Font  A Ashton  B Boss  R Relic", 0x9CA6BF, 1);
+        // Tiny pixel-art legend matching the room landmark emblems above
+        let ly = 223;
+        let items = [
+            (78, 0x62E8FF, "Font"),
+            (142, 0xFFB042, "Shop"),
+            (208, 0xFF6B81, "Ashton"),
+            (284, 0xFF5A6E, "Boss"),
+            (346, 0xFFD23F, "Relic"),
+        ];
+        for (ix, col, lbl) in items {
+            fill_rect(fb, ix - 2, ly - 2, 5, 5, 0x120A18);
+            fill_rect(fb, ix - 1, ly - 1, 3, 3, col);
+            put_px(fb, ix, ly - 1, 0xFFFFFF);
+            draw_text_shadow(fb, ix + 6, ly - 4, lbl, 0xB8C2D6, 1);
+        }
         let cur_lbl = hovered_name.unwrap_or(self.world.rooms[self.world.cur_room].name);
         draw_text_centered(fb, 240, 236, cur_lbl, 0xE6FCFF, 1);
     }

@@ -338,14 +338,35 @@ impl CubeGame {
 
         let logo_bob = ((self.world.tick as f32 * 0.045).sin() * 1.6).round() as i32;
         let pulse = ((self.world.tick as f32 * 0.06).sin() * 10.0).round() as i32;
-        radial_glow(fb, 112, 62 + logo_bob, 74 + pulse / 2, 0x5CEBFF, 28 + pulse.max(0) as u32);
-        draw_gothic_header(fb, 114, 34 + logo_bob, "THE", 0x0A1024, 2, 6);
-        draw_gothic_header(fb, 112, 32 + logo_bob, "THE", 0x9DEFFF, 2, 6);
-        draw_gothic_header(fb, 115, 61 + logo_bob, "CUBE", 0x09142B, 4, 6);
-        draw_gothic_header(fb, 112, 59 + logo_bob, "CUBE", 0x5CEBFF, 4, 6);
-        draw_gothic_header(fb, 112, 57 + logo_bob, "CUBE", 0xFFFFFF, 4, 6);
-        draw_filigree_divider(fb, 112, 98, 84, 0x7CF3FF);
-        draw_text_centered(fb, 112, 108, "The Ashen Belfry", 0xE8C89B, 1);
+        let lx = 112;
+        let ly = 60 + logo_bob;
+        radial_glow(fb, lx, ly + 2, 78 + pulse / 2, 0x5CEBFF, 32 + pulse.max(0) as u32);
+        // Crisp gothic diamond ice-crystal crest framing THE CUBE wordmark
+        for row in -22i32..=22 {
+            let hw = ((44 - row.abs() * 2) * 14 / 10).max(0);
+            fill_rect_alpha(fb, lx - hw, ly + row, hw * 2, 1, 0x0C1A33, 130);
+            if hw > 2 {
+                put_px(fb, lx - hw, ly + row, 0x4DAEE0);
+                put_px(fb, lx + hw - 1, ly + row, 0x4DAEE0);
+            }
+        }
+        // Subtle icy corner spark glint near upper-right edge of logo
+        if (self.world.tick / 14) % 4 == 0 {
+            let gx = lx + 64;
+            let gy = ly - 10;
+            fill_rect(fb, gx - 4, gy, 9, 1, 0xFFFFFF);
+            fill_rect(fb, gx, gy - 4, 1, 9, 0xFFFFFF);
+            put_px(fb, gx, gy, 0x9DEFFF);
+        }
+        draw_gothic_header(fb, lx + 2, 34 + logo_bob, "THE", 0x0A1024, 2, 6);
+        draw_gothic_header(fb, lx, 32 + logo_bob, "THE", 0x9DEFFF, 2, 6);
+        draw_gothic_header(fb, lx + 3, 61 + logo_bob, "CUBE", 0x09142B, 4, 6);
+        draw_gothic_header(fb, lx, 59 + logo_bob, "CUBE", 0x3BA8E8, 4, 6);
+        draw_gothic_header(fb, lx, 57 + logo_bob, "CUBE", 0x9DEFFF, 4, 6);
+        draw_gothic_header(fb, lx, 55 + logo_bob, "CUBE", 0xFFFFFF, 4, 6);
+        // Subtle crisp frost underline bevel across the base of the title crest
+        draw_filigree_divider(fb, lx, 98, 88, 0x7CF3FF);
+        draw_text_centered(fb, lx, 108, "The Ashen Belfry", 0xE8C89B, 1);
 
         let labels: &[&str] = if self.meta.has_save {
             &["Continue", "New Game", "Settings", "Controls", "Exit"]

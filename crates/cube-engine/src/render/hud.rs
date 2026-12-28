@@ -174,22 +174,46 @@ impl CubeGame {
 
     pub(super) fn render_gameplay_hud(&self, fb: &mut [u32]) {
         let live_pct = self.live_completion_pct();
-                        let mut hx = 14;
+        let mut hx = 14;
         for i in 0..self.world.progress.stats.max_hp.min(10) {
             let filled = i < self.world.player.hp;
-            fill_circle(fb, hx, 12, 5, INK);
-            fill_circle(fb, hx, 12, 4, if filled { 0x3BA8E8 } else { 0x1D1E2E });
-            if filled {
-                fill_circle(fb, hx - 1, 11, 2, 0x9DEFFF);
-                put_px(fb, hx - 1, 10, 0xFFFFFF);
+            // Faceted ice-crystal HP shard (sharp diamond with dark ink rim & bright specular glint)
+            for row in -5i32..=5 {
+                let hw = (5 - row.abs()).max(0);
+                fill_rect(fb, hx - hw, 12 + row, hw * 2 + 1, 1, INK);
             }
-            hx += 11;
+            for row in -4i32..=4 {
+                let hw = (4 - row.abs()).max(0);
+                let base_c = if filled {
+                    if row < 0 { 0x62D2FF } else { 0x2B82C9 }
+                } else {
+                    0x171826
+                };
+                fill_rect(fb, hx - hw, 12 + row, hw * 2 + 1, 1, base_c);
+                if filled && row >= -3 && row <= -1 && hw >= 1 {
+                    fill_rect(fb, hx - hw + 1, 12 + row, (hw).max(1), 1, 0xB8F4FF);
+                }
+            }
+            if filled {
+                put_px(fb, hx - 1, 10, 0xFFFFFF);
+                put_px(fb, hx, 10, 0xE6FCFF);
+            } else {
+                put_px(fb, hx, 12, 0x2C2F47);
+            }
+            hx += 12;
         }
         for _ in 0..self.world.player.soul_hp.min(6) {
-            fill_circle(fb, hx, 12, 5, INK);
-            fill_circle(fb, hx, 12, 4, 0xFFD23F);
+            // Gilded diamond Soul Armor shard
+            for row in -5i32..=5 {
+                let hw = (5 - row.abs()).max(0);
+                fill_rect(fb, hx - hw, 12 + row, hw * 2 + 1, 1, INK);
+            }
+            for row in -4i32..=4 {
+                let hw = (4 - row.abs()).max(0);
+                fill_rect(fb, hx - hw, 12 + row, hw * 2 + 1, 1, if row < 0 { 0xFFE678 } else { 0xD99626 });
+            }
             put_px(fb, hx - 1, 10, 0xFFFFFF);
-            hx += 11;
+            hx += 12;
         }
 
         if self.show_timer_enabled() {
