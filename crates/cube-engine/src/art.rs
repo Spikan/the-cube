@@ -298,6 +298,22 @@ pub fn draw_biome_backdrop(
                     put_px(fb, mx, my, if m % 3 == 0 { 0xB8ECFF } else { 0x8F7868 });
                 }
             } else {
+                // Midground gothic vaulted stone colonnade & fluted ribs framing every Belfry chamber
+                // (drawn *behind* the hero stained-glass windows & banners so nothing slices across glass!)
+                let col_off = -(cam_x * 0.28).round() as i32 + sx_off;
+                for i in -1..=4i32 {
+                    let cx = i * 152 + 8 + (col_off.rem_euclid(152));
+                    fill_rect_alpha(fb, cx - 7, 18 + sy_off, 14, SCREEN_H as i32, 0x140E21, 165);
+                    fill_rect_alpha(fb, cx - 5, 18 + sy_off, 2, SCREEN_H as i32, 0x342B4F, 120);
+                    fill_rect_alpha(fb, cx + 5, 18 + sy_off, 2, SCREEN_H as i32, 0x0C0814, 155);
+                    // Carved gothic capital & corbel arch springer near top
+                    fill_rect_alpha(fb, cx - 10, 32 + sy_off, 20, 4, 0x221A36, 185);
+                    fill_rect_alpha(fb, cx - 10, 32 + sy_off, 20, 1, 0x4B3F6E, 140);
+                    fill_rect_alpha(fb, cx - 13, 24 + sy_off, 26, 4, 0x1A1329, 175);
+                }
+                // Upper ribbed vaulting cornice tying the colonnade together
+                fill_rect_alpha(fb, 0, 20 + sy_off, SCREEN_W as i32, 6, 0x120D1F, 180);
+                fill_rect_alpha(fb, 0, 26 + sy_off, SCREEN_W as i32, 1, 0x392E54, 120);
                 // Alternate 3 unmistakable gothic silhouettes across Belfry rooms
                 let variant = match room_id {
                     3 | 10 => 1, // Rose-window Sanctuary (`cryo_sanctuary`) & Prism Cloister
@@ -427,21 +443,6 @@ pub fn draw_biome_backdrop(
                         draw_banner(fb, 446 + par_far, 36 + sy_off, 64, 0x3D234D, 0x9C88B2, tick, room_id as u32 + 6);
                     }
                 }
-                // Midground gothic vaulted stone colonnade & fluted ribs framing every Belfry chamber
-                let col_off = -(cam_x * 0.28).round() as i32 + sx_off;
-                for i in -1..=4i32 {
-                    let cx = i * 152 + 8 + (col_off.rem_euclid(152));
-                    fill_rect_alpha(fb, cx - 7, 18 + sy_off, 14, SCREEN_H as i32, 0x140E21, 175);
-                    fill_rect_alpha(fb, cx - 5, 18 + sy_off, 2, SCREEN_H as i32, 0x342B4F, 125);
-                    fill_rect_alpha(fb, cx + 5, 18 + sy_off, 2, SCREEN_H as i32, 0x0C0814, 165);
-                    // Carved gothic capital & corbel arch springer near top
-                    fill_rect_alpha(fb, cx - 10, 32 + sy_off, 20, 4, 0x221A36, 195);
-                    fill_rect_alpha(fb, cx - 10, 32 + sy_off, 20, 1, 0x4B3F6E, 145);
-                    fill_rect_alpha(fb, cx - 13, 24 + sy_off, 26, 4, 0x1A1329, 185);
-                }
-                // Upper ribbed vaulting cornice tying the colonnade together
-                fill_rect_alpha(fb, 0, 20 + sy_off, SCREEN_W as i32, 6, 0x120D1F, 185);
-                fill_rect_alpha(fb, 0, 26 + sy_off, SCREEN_W as i32, 1, 0x392E54, 125);
             }
         }
         2 => {
@@ -1019,9 +1020,13 @@ pub fn draw_room_tiles(
                             let w = (r * 6) / 9 + 1;
                             let ox = (7 - w) / 2;
                             let sy = y + 3 + r;
-                            // Dark ink outline around each blade
-                            put_px(fb, bx + ox - 1, sy, 0x120A18);
-                            put_px(fb, bx + ox + w, sy, 0x120A18);
+                            // Dark ink outline clamped strictly inside [x, x + TILE - 1]
+                            if bx + ox - 1 >= x {
+                                put_px(fb, bx + ox - 1, sy, 0x120A18);
+                            }
+                            if bx + ox + w < x + TILE {
+                                put_px(fb, bx + ox + w, sy, 0x120A18);
+                            }
                             let mid_c = if r < 2 { 0xFF5A5A } else if r < 5 { 0xB8C2D6 } else { 0x7A8499 };
                             let hi_c = if r < 2 { 0xFFF2B8 } else { 0xEAF2FF };
                             let sh_c = if r < 2 { 0xC42B3E } else { 0x454A5E };
@@ -1159,13 +1164,14 @@ pub fn draw_room_tiles(
                         let row_col = if row < 8 { face } else { base };
                         for cx in start_x..=end_x {
                             let d = if up_right { cx - start_x } else { end_x - cx };
+                            let mx = if up_right { cx } else { TILE - 1 - cx };
                             let col = if d == 0 {
                                 rim_hi
                             } else if d == 1 {
                                 rim_mid
                             } else if d == 2 {
                                 b.stone_edge
-                            } else if row == 8 || (row > 8 && cx == 7) || (row < 8 && cx == 11) {
+                            } else if row == 8 || (row > 8 && mx == 7) || (row < 8 && mx == 11) {
                                 mortar
                             } else if d == 3 {
                                 tint(b.stone_hi, -22)
@@ -1193,31 +1199,26 @@ pub fn draw_room_tiles(
     }
 }
 
-/// Parallax foreground architectural depth layer: subtle scrolling silhouetted stone ribs,
-/// hanging chains, and drifting twilight mist motes (`1.28×` camera scroll).
-pub fn draw_foreground_silhouettes(fb: &mut [u32], b: Biome, cam_x: f32, tick: u32) {
+/// Parallax foreground atmospheric depth layer: subtle drifting hanging chain silhouettes,
+/// soft bottom-edge depth mist (hidden on boss arenas so HP bar stays crisp), and twilight motes.
+pub fn draw_foreground_silhouettes(fb: &mut [u32], b: Biome, kind: RoomKind, cam_x: f32, tick: u32) {
     let fg_par = -((cam_x * 1.28).round() as i32);
-    // Subtle dark silhouette gothic columns sweeping gently past the extreme foreground (low alpha, thin)
+    // Subtle dark corner framing only at extreme left/right viewport edges (never over center playfield or minimap!)
     if matches!(b.id, 1..=3) {
-        let span = 420i32;
-        let off = fg_par.rem_euclid(span);
-        for i in 0..=1i32 {
-            let cx = off + i * span - 24;
-            if (-20..SCREEN_W as i32 + 20).contains(&cx) {
-                fill_rect_alpha(fb, cx - 8, 0, 16, SCREEN_H as i32, b.pillar_color, 54);
-                fill_rect_alpha(fb, cx - 6, 0, 1, SCREEN_H as i32, tint(b.stone_hi, -18), 26);
-                // Top foreground corbel notch
-                fill_rect_alpha(fb, cx - 12, 0, 24, 14, b.pillar_color, 72);
+        fill_rect_alpha(fb, 0, 0, 8, SCREEN_H as i32, b.pillar_color, 44);
+        fill_rect_alpha(fb, SCREEN_W as i32 - 8, 0, 8, SCREEN_H as i32, b.pillar_color, 44);
+        // Subtle short hanging chain silhouettes near upper ceiling only (away from top-right minimap)
+        let ch_x = (fg_par + 140).rem_euclid(340) + 16;
+        if ch_x < SCREEN_W as i32 - 96 {
+            for link in (0..32).step_by(6) {
+                fill_rect_alpha(fb, ch_x, link, 2, 4, b.pillar_color, 52);
             }
         }
-        // Occasional soft foreground hanging chain silhouette
-        let ch_x = (fg_par + 190).rem_euclid(480);
-        for link in (0..44).step_by(6) {
-            fill_rect_alpha(fb, ch_x, link, 2, 4, b.pillar_color, 64);
-        }
     }
-    // Gentle atmospheric bottom-edge depth mist band
-    fill_rect_alpha(fb, 0, SCREEN_H as i32 - 14, SCREEN_W as i32, 14, b.pillar_color, 34);
+    // Gentle atmospheric bottom-edge depth mist band (suppressed in Boss rooms for crisp HP bar & floor)
+    if kind != RoomKind::Boss {
+        fill_rect_alpha(fb, 0, SCREEN_H as i32 - 14, SCREEN_W as i32, 14, b.pillar_color, 34);
+    }
     for i in 0..6u32 {
         let bx = ((i * 97 + 23) as i32 + fg_par / 2).rem_euclid(SCREEN_W as i32 + 30) - 15;
         let by = SCREEN_H as i32 - 14 - (((tick + i * 41) % (SCREEN_H as u32 - 28)) as i32);

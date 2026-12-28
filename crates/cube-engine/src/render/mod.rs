@@ -153,11 +153,11 @@ impl CubeGame {
                 fill_rect(fb, ox, y - 6, 20, 74, INK);
                 fill_rect(fb, ox, y - 4, 18, 70, frame_c);
                 fill_rect(fb, ox + 16, y - 4, 2, 70, frame_hi);
-                // Top lintel & bottom plinth overhang
-                fill_rect(fb, ox, y - 6, 21, 5, INK);
-                fill_rect(fb, ox, y - 5, 20, 3, frame_hi);
-                fill_rect(fb, ox, y + 63, 21, 5, INK);
-                fill_rect(fb, ox, y + 64, 20, 3, frame_hi);
+                // Top lintel & bottom plinth flush with carved pilaster
+                fill_rect(fb, ox, y - 6, 20, 5, INK);
+                fill_rect(fb, ox, y - 5, 19, 3, frame_hi);
+                fill_rect(fb, ox, y + 63, 20, 5, INK);
+                fill_rect(fb, ox, y + 64, 19, 3, frame_hi);
                 // Carved horizontal voussoir mortar lines along pilaster
                 for vy in (y + 4..y + 60).step_by(12) {
                     fill_rect(fb, ox + 11, vy, 7, 1, INK);
@@ -188,6 +188,7 @@ impl CubeGame {
                     put_px(fb, ox + 13, y + 31, 0xFF9E9E);
                 } else {
                     fill_rect(fb, ox + 4, y + 1, 9, 62, accent_c);
+                    fill_rect(fb, ox + 11, y + 1, 2, 62, glow_c);
                 }
                 if matches!(dest_kind, RoomKind::Boss | RoomKind::Treasure) {
                     draw_door_emblem(fb, ox + 22, y - 10, dest_kind, glow_c);
@@ -199,10 +200,10 @@ impl CubeGame {
                 fill_rect(fb, x, y - 6, 20, 74, INK);
                 fill_rect(fb, x + 2, y - 4, 18, 70, frame_c);
                 fill_rect(fb, x + 2, y - 4, 2, 70, frame_hi);
-                fill_rect(fb, x - 1, y - 6, 21, 5, INK);
-                fill_rect(fb, x, y - 5, 20, 3, frame_hi);
-                fill_rect(fb, x - 1, y + 63, 21, 5, INK);
-                fill_rect(fb, x, y + 64, 20, 3, frame_hi);
+                fill_rect(fb, x, y - 6, 20, 5, INK);
+                fill_rect(fb, x + 1, y - 5, 19, 3, frame_hi);
+                fill_rect(fb, x, y + 63, 20, 5, INK);
+                fill_rect(fb, x + 1, y + 64, 19, 3, frame_hi);
                 for vy in (y + 4..y + 60).step_by(12) {
                     fill_rect(fb, x + 2, vy, 7, 1, INK);
                 }
@@ -230,6 +231,7 @@ impl CubeGame {
                     put_px(fb, x + 5, y + 31, 0xFF9E9E);
                 } else {
                     fill_rect(fb, x + 7, y + 1, 9, 62, accent_c);
+                    fill_rect(fb, x + 7, y + 1, 2, 62, glow_c);
                 }
                 if matches!(dest_kind, RoomKind::Boss | RoomKind::Treasure) {
                     draw_door_emblem(fb, x - 2, y - 10, dest_kind, glow_c);
@@ -1623,7 +1625,7 @@ impl CubeGame {
             draw_text_centered(fb, d.x as i32 + ox, d.y as i32 + oy, &d.text, d.color, 1);
         }
 
-        draw_foreground_silhouettes(fb, b_info, self.world.cam_x, self.world.tick);
+        draw_foreground_silhouettes(fb, b_info, room.kind, self.world.cam_x, self.world.tick);
         let vig_col = if self.world.player.hp == 1 && self.world.mode == Mode::Playing {
             let p = ((self.world.tick as f32 * 0.11).sin() * 0.5 + 0.5) * 42.0;
             let r = (0x05 + p.round() as u32).min(0xFF);
