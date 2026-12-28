@@ -149,6 +149,23 @@ pub fn draw_biome_backdrop(
             fill_circle(fb, mx, 72 + sy_off, 23, 0xEAF8FF);
             fill_circle(fb, mx - 6, 67 + sy_off, 5, 0xC4DFED);
             fill_circle(fb, mx + 8, 79 + sy_off, 4, 0xC4DFED);
+            // Distant cathedral belfry silhouettes behind the moonlit ridge for immediate abbey framing
+            for &(sx_b, sh_b, sw_b) in &[(118, 86, 26), (354, 62, 22)] {
+                let sx = sx_b + par_far;
+                fill_rect_alpha(fb, sx - sw_b / 2, 168 - sh_b + sy_off, sw_b, sh_b + 30, 0x16223B, 215);
+                fill_triangle(
+                    fb,
+                    sx - sw_b / 2 - 2,
+                    168 - sh_b + sy_off,
+                    sx + sw_b / 2 + 2,
+                    168 - sh_b + sy_off,
+                    sx,
+                    168 - sh_b - 28 + sy_off,
+                    0x16223B,
+                );
+                // Tiny moonlit lancet slit on the distant abbey tower
+                draw_lancet(fb, sx, 168 - sh_b + 14 + sy_off, 3, 18, 0x7CE3FF, 95);
+            }
             // Layered twilight snowy mountain silhouettes (far haze + deep foreground ridge)
             for x in 0..SCREEN_W as i32 {
                 let xf = (x - par_far) as f32;
@@ -158,10 +175,18 @@ pub fn draw_biome_backdrop(
                 fill_rect(fb, x, h_near + sy_off, 1, SCREEN_H as i32 - h_near, 0x0F1526);
                 put_px(fb, x, h_near + sy_off, 0x3D567A);
             }
+            // Soft drifting alpine twilight mist band separating far mountains from ruined piers
+            for m in 0..5i32 {
+                let mx = ((m * 116 + (tick as i32 / 5)) % (SCREEN_W as i32 + 120)) - 60;
+                fill_ellipse_alpha(fb, mx, 194 + sy_off, 72, 13, 0x52759E, 36);
+            }
             for &bx in &[96, 256, 412] {
                 let x = bx + par;
                 fill_rect_alpha(fb, x - 14, 118 + sy_off, 28, 122, 0x12182B, 225);
                 fill_rect_alpha(fb, x - 16, 116 + sy_off, 32, 3, 0x4E6A8F, 190);
+                // Carved gothic niche recess & snow cap along ruined stone pier
+                draw_lancet(fb, x, 132 + sy_off, 6, 28, 0x0B101F, 195);
+                fill_rect_alpha(fb, x - 16, 115 + sy_off, 32, 2, 0xD8F2FF, 165);
             }
             for s in 0..32u32 {
                 let sx = ((s * 67 + 13 + (tick / 2)) % (SCREEN_W as u32)) as i32;
@@ -402,6 +427,21 @@ pub fn draw_biome_backdrop(
                         draw_banner(fb, 446 + par_far, 36 + sy_off, 64, 0x3D234D, 0x9C88B2, tick, room_id as u32 + 6);
                     }
                 }
+                // Midground gothic vaulted stone colonnade & fluted ribs framing every Belfry chamber
+                let col_off = -(cam_x * 0.28).round() as i32 + sx_off;
+                for i in -1..=4i32 {
+                    let cx = i * 152 + 8 + (col_off.rem_euclid(152));
+                    fill_rect_alpha(fb, cx - 7, 18 + sy_off, 14, SCREEN_H as i32, 0x140E21, 175);
+                    fill_rect_alpha(fb, cx - 5, 18 + sy_off, 2, SCREEN_H as i32, 0x342B4F, 125);
+                    fill_rect_alpha(fb, cx + 5, 18 + sy_off, 2, SCREEN_H as i32, 0x0C0814, 165);
+                    // Carved gothic capital & corbel arch springer near top
+                    fill_rect_alpha(fb, cx - 10, 32 + sy_off, 20, 4, 0x221A36, 195);
+                    fill_rect_alpha(fb, cx - 10, 32 + sy_off, 20, 1, 0x4B3F6E, 145);
+                    fill_rect_alpha(fb, cx - 13, 24 + sy_off, 26, 4, 0x1A1329, 185);
+                }
+                // Upper ribbed vaulting cornice tying the colonnade together
+                fill_rect_alpha(fb, 0, 20 + sy_off, SCREEN_W as i32, 6, 0x120D1F, 185);
+                fill_rect_alpha(fb, 0, 26 + sy_off, SCREEN_W as i32, 1, 0x392E54, 125);
             }
         }
         2 => {
@@ -409,8 +449,13 @@ pub fn draw_biome_backdrop(
             let cage_style = room_id % 2 == 1;
             for &ax in &[72, 192, 312, 432] {
                 let x = ax + par;
+                // Distant receding aqueduct arch layer for extra cavern depth
+                fill_rect_alpha(fb, x + 46, 56 + sy_off, 14, 168, 0x111722, 115);
                 fill_rect_alpha(fb, x - 22, 44 + sy_off, 12, 180, 0x131924, 195);
                 fill_rect_alpha(fb, x + 10, 44 + sy_off, 12, 180, 0x131924, 195);
+                // Rim highlights along wet inner stone piers
+                fill_rect_alpha(fb, x - 11, 44 + sy_off, 1, 180, 0x2F4157, 130);
+                fill_rect_alpha(fb, x + 10, 44 + sy_off, 1, 180, 0x2F4157, 130);
                 draw_lancet(fb, x, 46 + sy_off, 18, 120, 0x0E131C, 160);
                 if cage_style {
                     let cx = x + 28;
@@ -628,6 +673,17 @@ pub fn draw_biome_backdrop(
                 let cx = kx + cx_off;
                 for link in (0..226).step_by(8) {
                     fill_rect(fb, cx - 1, link + sy_off, 3, 5, if (link / 8) % 2 == 0 { 0x4E3336 } else { 0x241317 });
+                }
+            }
+            // Colossal flanking riveted blast-furnace pillars framing the Kiln grate
+            for &px_off in &[-132, 132] {
+                let px = kx + px_off;
+                fill_rect_alpha(fb, px - 12, 0, 24, SCREEN_H as i32, 0x170A0E, 200);
+                fill_rect_alpha(fb, px - 12, 0, 2, SCREEN_H as i32, 0x4A2124, 135);
+                fill_rect_alpha(fb, px + 10, 0, 2, SCREEN_H as i32, 0x0C0508, 185);
+                for by in (24..SCREEN_H as i32).step_by(40) {
+                    fill_rect_alpha(fb, px - 14, by + sy_off, 28, 5, 0x2B1418, 210);
+                    fill_rect_alpha(fb, px - 14, by + sy_off, 28, 1, 0x5C2C2E, 145);
                 }
             }
         }
@@ -1137,9 +1193,31 @@ pub fn draw_room_tiles(
     }
 }
 
-/// Subtle drifting foreground twilight mist motes.
+/// Parallax foreground architectural depth layer: subtle scrolling silhouetted stone ribs,
+/// hanging chains, and drifting twilight mist motes (`1.28×` camera scroll).
 pub fn draw_foreground_silhouettes(fb: &mut [u32], b: Biome, cam_x: f32, tick: u32) {
-    let fg_par = -((cam_x * 1.25).round() as i32);
+    let fg_par = -((cam_x * 1.28).round() as i32);
+    // Subtle dark silhouette gothic columns sweeping gently past the extreme foreground (low alpha, thin)
+    if matches!(b.id, 1..=3) {
+        let span = 420i32;
+        let off = fg_par.rem_euclid(span);
+        for i in 0..=1i32 {
+            let cx = off + i * span - 24;
+            if (-20..SCREEN_W as i32 + 20).contains(&cx) {
+                fill_rect_alpha(fb, cx - 8, 0, 16, SCREEN_H as i32, b.pillar_color, 54);
+                fill_rect_alpha(fb, cx - 6, 0, 1, SCREEN_H as i32, tint(b.stone_hi, -18), 26);
+                // Top foreground corbel notch
+                fill_rect_alpha(fb, cx - 12, 0, 24, 14, b.pillar_color, 72);
+            }
+        }
+        // Occasional soft foreground hanging chain silhouette
+        let ch_x = (fg_par + 190).rem_euclid(480);
+        for link in (0..44).step_by(6) {
+            fill_rect_alpha(fb, ch_x, link, 2, 4, b.pillar_color, 64);
+        }
+    }
+    // Gentle atmospheric bottom-edge depth mist band
+    fill_rect_alpha(fb, 0, SCREEN_H as i32 - 14, SCREEN_W as i32, 14, b.pillar_color, 34);
     for i in 0..6u32 {
         let bx = ((i * 97 + 23) as i32 + fg_par / 2).rem_euclid(SCREEN_W as i32 + 30) - 15;
         let by = SCREEN_H as i32 - 14 - (((tick + i * 41) % (SCREEN_H as u32 - 28)) as i32);
