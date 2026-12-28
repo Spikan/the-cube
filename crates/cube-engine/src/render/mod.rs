@@ -403,6 +403,7 @@ impl CubeGame {
             fb,
             room,
             b_info,
+            &self.sprites,
             self.world.cam_x,
             self.world.cam_y,
             sx_off,

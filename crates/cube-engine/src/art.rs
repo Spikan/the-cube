@@ -7,6 +7,7 @@ use crate::gfx::{
     draw_godray, draw_ring, fill_circle, fill_circle_alpha, fill_ellipse_alpha, fill_triangle,
     radial_glow,
 };
+use crate::png_sheet::{SpriteBank, SpriteKey};
 use crate::rooms::{Biome, RoomKind, RoomTile, TILE};
 use crate::world::WorldRoom;
 
@@ -685,6 +686,7 @@ pub fn draw_room_tiles(
     fb: &mut [u32],
     room: &WorldRoom,
     b: Biome,
+    sprites: &SpriteBank,
     cam_x: f32,
     cam_y: f32,
     sx_off: i32,
@@ -692,6 +694,11 @@ pub fn draw_room_tiles(
     down_open: bool,
     tick: u32,
 ) {
+    let biome_sheet: Option<SpriteKey> = match b.id {
+        1 if sprites.has(SpriteKey::TilesBelfry) => Some(SpriteKey::TilesBelfry),
+        _ => None,
+    };
+    let has_special = sprites.has(SpriteKey::TilesSpecial);
     let rw = room.w as i32;
     let rh = room.h as i32;
     let cam_xi = cam_x.round() as i32;
@@ -717,11 +724,66 @@ pub fn draw_room_tiles(
             match t {
                 RoomTile::Solid => {
                     let h = tile_hash(tx, ty, b.id as u32 + 13);
-                    let jitter = ((h % 9) as i32) - 4;
                     let top_air = at(tx, ty - 1) == RoomTile::Air;
                     let bot_air = at(tx, ty + 1) == RoomTile::Air;
                     let left_air = at(tx - 1, ty) == RoomTile::Air;
                     let right_air = at(tx + 1, ty) == RoomTile::Air;
+
+                    if let Some(sheet_key) = biome_sheet {
+                        let (sc, sr) = if left_air && right_air {
+                            if top_air { (3, 0) } else { (3, 1) }
+                        } else if top_air && left_air {
+                            (0, 0)
+                        } else if top_air && right_air {
+                            (2, 0)
+                        } else if top_air {
+                            (1, 0)
+                        } else if bot_air && left_air {
+                            (0, 2)
+                        } else if bot_air && right_air {
+                            (2, 2)
+                        } else if bot_air {
+                            (1, 2)
+                        } else if left_air {
+                            (0, 1)
+                        } else if right_air {
+                            (2, 1)
+                        } else if h % 5 == 0 {
+                            (3, 2)
+                        } else {
+                            (1, 1)
+                        };
+                        sprites.blit_grid_top_left(sheet_key, fb, x, y, sc, sr, false);
+                        // Crisp dark ink bottom bevel on 1-tile-tall horizontal bridges
+                        if top_air && bot_air {
+                            fill_rect(fb, x, y + TILE - 1, TILE, 1, 0x120A18);
+                        }
+                        // Keep subtle animated dressings: swaying ceiling chains & tiny abbey candles!
+                        if bot_air && ty < rh - 3 && h % 13 == 0 && matches!(b.id, 1..=3) {
+                            let clen = 10 + ((h >> 4) % 10) as i32;
+                            let sway = ((tick as f32 * 0.03 + tx as f32).sin() * 1.0).round() as i32;
+                            for link in (0..clen).step_by(4) {
+                                fill_rect(
+                                    fb,
+                                    x + 7 + (if link > 4 { sway } else { 0 }),
+                                    y + TILE + link,
+                                    2,
+                                    2,
+                                    if (link / 4) % 2 == 0 { 0x4E536B } else { 0x242636 },
+                                );
+                            }
+                        }
+                        if top_air && b.id == 1 && h % 17 == 0 && !left_air && !right_air {
+                            fill_rect(fb, x + 7, y - 4, 2, 4, 0xD8CCB8);
+                            let fl = if (tick / 6 + h) % 2 == 0 { 0xFFD23F } else { 0xFF9F43 };
+                            put_px(fb, x + 7, y - 5, fl);
+                            put_px(fb, x + 8, y - 6, 0xFFF8D6);
+                            radial_glow(fb, x + 8, y - 5, 9, 0xFF9F43, 38);
+                        }
+                        continue;
+                    }
+
+                    let jitter = ((h % 9) as i32) - 4;
                     let is_exposed = top_air || bot_air || left_air || right_air;
 
                     // Seamless running-bond abbey stonework: exposed tiles stay crisp, interior tiles
@@ -867,6 +929,17 @@ pub fn draw_room_tiles(
                     } else {
                         let left_plat = at(tx - 1, ty) == RoomTile::Platform;
                         let right_plat = at(tx + 1, ty) == RoomTile::Platform;
+                        if let Some(sheet_key) = biome_sheet {
+                            let pc = if !left_plat && right_plat {
+                                0
+                            } else if left_plat && !right_plat {
+                                2
+                            } else {
+                                1
+                            };
+                            sprites.blit_grid_top_left(sheet_key, fb, x, y, pc, 3, false);
+                            continue;
+                        }
                         let left_solid = at(tx - 1, ty) == RoomTile::Solid;
                         let right_solid = at(tx + 1, ty) == RoomTile::Solid;
                         fill_rect(fb, x, y, TILE, 7, b.stone_edge);
@@ -919,6 +992,10 @@ pub fn draw_room_tiles(
                     }
                 }
                 RoomTile::Spike => {
+                    if has_special {
+                        sprites.blit_grid_top_left(SpriteKey::TilesSpecial, fb, x, y, 2, 0, false);
+                        continue;
+                    }
                     fill_rect(fb, x, y + 14, TILE, 2, 0x1A111A);
                     for i in 0..2i32 {
                         let bx = x + i * 8;
@@ -936,6 +1013,10 @@ pub fn draw_room_tiles(
                     let cy = y + TILE / 2;
                     let pulse = ((tick / 12) % 2) as i32;
                     radial_glow(fb, cx, cy, 13 + pulse, 0x7CF3FF, 42);
+                    if has_special {
+                        sprites.blit_grid_top_left(SpriteKey::TilesSpecial, fb, x, y, 1, 0, !slash);
+                        continue;
+                    }
                     // Crystalline 45-degree beveled wedge
                     if slash {
                         fill_triangle(fb, x, y + TILE - 1, x + TILE - 1, y + TILE - 1, x + TILE - 1, y, 0x162C42);
@@ -961,6 +1042,26 @@ pub fn draw_room_tiles(
                     let right = t == RoomTile::KickerRight;
                     let hi = if (tick / 10) % 2 == 0 { 0xFFF2A6 } else { 0xFFB042 };
                     radial_glow(fb, x + TILE / 2, y + TILE / 2, 13, 0xFFB042, 30);
+                    if has_special {
+                        sprites.blit_grid_top_left(SpriteKey::TilesSpecial, fb, x, y, 0, 0, !right);
+                        let ay = y + 2 - ((tick / 12) % 2) as i32;
+                        if right {
+                            let ax = x + 3;
+                            put_px(fb, ax, ay, hi);
+                            put_px(fb, ax + 1, ay, hi);
+                            put_px(fb, ax + 2, ay, hi);
+                            put_px(fb, ax + 2, ay + 1, hi);
+                            put_px(fb, ax + 2, ay + 2, hi);
+                        } else {
+                            let ax = x + 10;
+                            put_px(fb, ax, ay, hi);
+                            put_px(fb, ax + 1, ay, hi);
+                            put_px(fb, ax + 2, ay, hi);
+                            put_px(fb, ax, ay + 1, hi);
+                            put_px(fb, ax, ay + 2, hi);
+                        }
+                        continue;
+                    }
                     // Full 16x16 timber trestle ramp + warm brass-capped ski lip (flush with stone blocks!)
                     if right {
                         fill_triangle(fb, x, y + TILE - 1, x + TILE - 1, y + TILE - 1, x + TILE - 1, y, 0x3D2618);
@@ -1007,6 +1108,10 @@ pub fn draw_room_tiles(
                 RoomTile::SlopeUpRight | RoomTile::SlopeUpLeft => {
                     // Matte frosted slate/stone blended cleanly with adjacent Solid floor caps.
                     let up_right = t == RoomTile::SlopeUpRight;
+                    if let Some(sheet_key) = biome_sheet {
+                        sprites.blit_grid_top_left(sheet_key, fb, x, y, 3, 3, !up_right);
+                        continue;
+                    }
                     let rim_hi = tint(b.stone_hi, 34);
                     let rim_mid = b.stone_hi;
                     if up_right {

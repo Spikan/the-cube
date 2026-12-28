@@ -627,6 +627,8 @@ pub extern "C" fn sprite_upload_commit(slot: u8, w: u32, h: u32, cols: u32, rows
         17 => SpriteKey::GateLever,
         18 => SpriteKey::Pedestal,
         19 => SpriteKey::WallTorch,
+        20 => SpriteKey::TilesBelfry,
+        21 => SpriteKey::TilesSpecial,
         _ => return 0,
     };
     STATE.with(|s| {
