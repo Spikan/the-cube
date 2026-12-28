@@ -1376,6 +1376,14 @@ impl CubeGame {
     }
 
     pub(super) fn spawn_dust(&mut self, x: f32, y: f32, dir: f32, count: usize) {
+        let biome = self.world.rooms.get(self.world.cur_room).map(|r| r.biome).unwrap_or(1);
+        let (c_hi, c_lo) = match biome {
+            1 | 5 => (0xE8FAFF, 0x9ADFFF), // Frost Threshold / High Spire: crisp snow & ice
+            2 => (0xE6DDE8, 0x9B90A8),     // Ashen Belfry: drifting pale abbey ash
+            3 => (0xB8CCDB, 0x5E7285),     // Sunken Undercroft: damp slate mist
+            4 => (0xFF9F5A, 0x78565C),     // First Kiln: soot with glowing ember flecks
+            _ => (0xD8F8FF, 0x62B8D4),
+        };
         for i in 0..count {
             let spread = if dir == 0.0 {
                 if i % 2 == 0 {
@@ -1391,7 +1399,7 @@ impl CubeGame {
                 y: y - 1.5,
                 vx: spread * (0.55 + i as f32 * 0.25),
                 vy: -0.6 - (i as f32 % 3.0) * 0.25,
-                color: if i % 2 == 0 { 0xD8F8FF } else { 0x62B8D4 },
+                color: if i % 2 == 0 { c_hi } else { c_lo },
                 life: 10 + i as u16 * 2,
                 size: 3,
             });

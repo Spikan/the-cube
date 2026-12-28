@@ -323,11 +323,14 @@ impl CubeGame {
         self.world.player.squash = -0.32;
         let p_dir = if nvx >= 0.0 { 1.0 } else { -1.0 };
         self.apply_bounce_spin(p_dir, nvx, nvy);
-        self.world.fx.hitstop = 2;
-        self.world.fx.shake = 4;
-        self.world.fx.shockwaves.push((p_cx, p_cy, 15, 0x9DEFFF));
-        self.spawn_burst(p_cx, p_cy, 0xE8FCFF, 12);
         let chain = self.advance_chain();
+        self.world.fx.hitstop = if chain >= 4 { 3 } else { 2 };
+        self.world.fx.shake = (4 + (chain / 3)).min(6);
+        self.world.fx.shockwaves.push((p_cx, p_cy, if chain >= 4 { 20 } else { 15 }, 0x9DEFFF));
+        if chain >= 4 {
+            self.world.fx.shockwaves.push((p_cx, p_cy, 12, 0xFFFFFF));
+        }
+        self.spawn_burst(p_cx, p_cy, 0xE8FCFF, if chain >= 4 { 16 } else { 12 });
         if chain >= 2 {
             self.world.fx.dmg_pops.push(DamagePop {
                 x: p_cx,
@@ -554,6 +557,12 @@ impl CubeGame {
         self.apply_bounce_spin(dir, self.world.player.vx, self.world.player.vy);
         self.world.fx.hitstop = 2;
         self.world.fx.shake = 3;
+        self.world.fx.shockwaves.push((
+            self.world.player.px - dir * HALF_W,
+            self.world.player.py - 12.0,
+            10,
+            0x9DEFFF,
+        ));
         self.audio.trigger(Sfx::Bank);
         self.spawn_burst(
             self.world.player.px - dir * HALF_W,

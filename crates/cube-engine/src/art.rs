@@ -286,11 +286,15 @@ pub fn draw_biome_backdrop(
                     fill_circle(fb, bx, lip_y + 7, 4, 0x2B202E);
                     put_px(fb, bx - 1, lip_y + 6, 0x6E5B66);
                 }
-                // Frozen quenching pool glint along lower foundry floor
+                // Frozen quenching pool glint & drifting steam wisps along lower foundry floor
                 fill_rect_alpha(fb, 0, 214 + sy_off, SCREEN_W as i32, 24, 0x1E334D, 115);
                 for r in 0..5i32 {
                     let rx = ((r * 104 + par) % (SCREEN_W as i32 + 60)) - 20;
                     fill_rect_alpha(fb, rx, 220 + (r % 3) * 5 + sy_off, 42, 2, 0x7CCEF5, 72);
+                    // Rising cold steam wisp off quenched iron
+                    let sx = rx + 20 + ((tick as f32 * 0.03 + r as f32 * 1.4).sin() * 6.0).round() as i32;
+                    let sy = 212 + sy_off - (((tick / 3 + r as u32 * 17) % 28) as i32);
+                    fill_ellipse_alpha(fb, sx, sy, 8, 3, 0xA8D8F0, 30);
                 }
                 for m in 0..16u32 {
                     let mx = ((m * 79 + 17 + (tick / 5)) % SCREEN_W as u32) as i32;
