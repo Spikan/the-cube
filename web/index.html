@@ -183,6 +183,44 @@
     #btn-prism.toggled { background: rgba(45, 195, 95, 0.45); border-color: #b8ffca; box-shadow: 0 0 12px rgba(87, 227, 122, 0.55); }
     #btn-gadget { display: none; width: 50px; height: 50px; right: 2px; bottom: 122px; border-color: #ff9b42; color: #ffe4c4; font-size: 9px; }
     #btn-gadget.unlocked { display: flex; }
+    #debug-bar {
+      display: none;
+      position: fixed;
+      left: 50%;
+      top: max(6px, env(safe-area-inset-top));
+      transform: translateX(-50%);
+      z-index: 40;
+      gap: 6px;
+      align-items: center;
+      background: rgba(14, 10, 24, 0.86);
+      border: 1px solid rgba(199, 146, 255, 0.55);
+      border-radius: 999px;
+      padding: 4px 8px;
+      font: 700 10px/1 monospace;
+      color: #f0e4ff;
+      user-select: none;
+      touch-action: manipulation;
+    }
+    #debug-bar.enabled { display: flex; }
+    #debug-bar button {
+      border: 1px solid rgba(124, 243, 255, 0.55);
+      background: rgba(30, 22, 48, 0.9);
+      color: #e6fcff;
+      border-radius: 999px;
+      padding: 5px 8px;
+      font: 700 10px/1 monospace;
+      touch-action: manipulation;
+    }
+    #debug-bar button.on {
+      border-color: #ff9b42;
+      background: rgba(140, 68, 22, 0.85);
+      color: #fff2dc;
+    }
+    #debug-bar button.spike-on {
+      border-color: #57e37a;
+      background: rgba(32, 118, 60, 0.85);
+      color: #dcffe6;
+    }
     #rotate-hint {
       position: fixed;
       left: 50%;
@@ -238,6 +276,12 @@
   </div>
 
   <div id="rotate-hint">Rotate phone for landscape play</div>
+  <div id="debug-bar" aria-label="Debug Controls">
+    <button id="dbg-prev" type="button">&lt; RM</button>
+    <button id="dbg-next" type="button">RM &gt;</button>
+    <button id="dbg-spike" type="button">SPIKE</button>
+    <button id="dbg-bomb" type="button">BOMB</button>
+  </div>
 
   <div id="touch">
     <div id="stick-zone"></div>
@@ -1194,7 +1238,7 @@
       if (document.visibilityState === 'visible') requestWakeLock();
     });
 
-      const WASM_URL = './cube_web.wasm?v=20261229d';
+      const WASM_URL = './cube_web.wasm?v=20261229e';
       let res = await fetch(WASM_URL);
       let instance;
       if (WebAssembly.instantiateStreaming) {
@@ -1319,6 +1363,8 @@
           [17, './sprites/lever_2f.png', 2, 1],
           [18, './sprites/pedestal.png', 1, 1],
           [19, './sprites/torch_4f.png', 4, 1],
+          [20, './sprites/uncle_semtex_4f.png', 4, 1],
+          [21, './sprites/purple_justin_4f.png', 4, 1],
         ];
         const sCan = document.createElement('canvas');
         const sCtx = sCan.getContext('2d', { willReadFrequently: true });
@@ -1352,6 +1398,33 @@
       document.getElementById('btn-new').addEventListener('click', () => {
         if (confirm('Restart current run from scratch?')) wasmRestart();
       });
+
+      // Opt-in mobile debug bar: visit `?debug=1` to toggle Uncle Semtex, Frost Spikes & rooms!
+      const debugBar = document.getElementById('debug-bar');
+      if (new URLSearchParams(location.search).get('debug') === '1' && debugBar) {
+        debugBar.classList.add('enabled');
+        const stop = (e) => e.stopPropagation();
+        const wireDbg = (id, fn) => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          el.addEventListener('pointerdown', stop);
+          el.addEventListener('click', (e) => {
+            e.stopPropagation();
+            ensureAudio.unlock();
+            fn(el);
+          });
+        };
+        wireDbg('dbg-prev', () => ex.debug_cycle_room && ex.debug_cycle_room(-1));
+        wireDbg('dbg-next', () => ex.debug_cycle_room && ex.debug_cycle_room(1));
+        wireDbg('dbg-spike', (el) => {
+          if (!ex.debug_toggle_spikes) return;
+          el.classList.toggle('spike-on', ex.debug_toggle_spikes() !== 0);
+        });
+        wireDbg('dbg-bomb', (el) => {
+          if (!ex.debug_toggle_semtex) return;
+          el.classList.toggle('on', ex.debug_toggle_semtex() !== 0);
+        });
+      }
 
       const startGate = document.getElementById('btn-start-gate');
       let started = false;

@@ -643,6 +643,8 @@ pub extern "C" fn sprite_upload_commit(slot: u8, w: u32, h: u32, cols: u32, rows
         17 => SpriteKey::GateLever,
         18 => SpriteKey::Pedestal,
         19 => SpriteKey::WallTorch,
+        20 => SpriteKey::UncleSemtex,
+        21 => SpriteKey::PurpleJustin,
         _ => return 0,
     };
     STATE.with(|s| {
@@ -660,6 +662,79 @@ pub extern "C" fn sprite_upload_commit(slot: u8, w: u32, h: u32, cols: u32, rows
             }
         }
         0
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn debug_toggle_semtex() -> u8 {
+    use cube_engine::types::GadgetKind;
+    STATE.with(|s| {
+        if let Some(ref mut st) = *s.borrow_mut() {
+            let on = st.game.world.player.gadget != GadgetKind::UncleSemtex;
+            st.game.world.player.gadget = if on {
+                GadgetKind::UncleSemtex
+            } else {
+                GadgetKind::None
+            };
+            st.game.world.player.semtex = None;
+            st.game.world.fx.banner = Some((
+                if on { "DEBUG: UNCLE SEMTEX ON" } else { "DEBUG: UNCLE SEMTEX OFF" }.to_string(),
+                if on { "Tap BOMB / F to throw" } else { "Gadget cleared" }.to_string(),
+                if on { 0xFF9B42 } else { 0x9DEFFF },
+                90,
+            ));
+            return if on { 1 } else { 0 };
+        }
+        0
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn debug_toggle_spikes() -> u8 {
+    STATE.with(|s| {
+        if let Some(ref mut st) = *s.borrow_mut() {
+            let on = !st.game.world.progress.spikes_unlocked;
+            st.game.world.progress.spikes_unlocked = on;
+            st.game.world.fx.banner = Some((
+                if on { "DEBUG: FROST SPIKES ON" } else { "DEBUG: FROST SPIKES OFF" }.to_string(),
+                "Mobile debug toggle".to_string(),
+                if on { 0x57E37A } else { 0x9DEFFF },
+                80,
+            ));
+            return if on { 1 } else { 0 };
+        }
+        0
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn debug_cycle_room(delta: i32) -> i32 {
+    STATE.with(|s| {
+        if let Some(ref mut st) = *s.borrow_mut() {
+            let len = st.game.world.rooms.len() as i32;
+            if len == 0 {
+                return -1;
+            }
+            let cur = st.game.world.cur_room as i32;
+            let next = (cur + delta).rem_euclid(len) as usize;
+            let (sx, sy) = st.game.world.rooms[next]
+                .pit_respawn
+                .or_else(|| {
+                    st.game.world.rooms[next]
+                        .doors
+                        .first()
+                        .map(|d| st.game.world.rooms[next].entry_spawn(d.side, d.pos))
+                })
+                .unwrap_or((
+                    st.game.world.rooms[next].w as f32 * 8.0,
+                    st.game.world.rooms[next].h as f32 * 8.0,
+                ));
+            st.game.enter_room(next, sx, sy, None);
+            st.game.world.fx.fade_alpha = 0;
+            st.game.world.fx.fade_dir = 0;
+            return next as i32;
+        }
+        -1
     })
 }
 
