@@ -3642,6 +3642,31 @@
               "fieldInstances": [],
               "__worldX": 560,
               "__worldY": 392
+            },
+            {
+              "__identifier": "Merchant",
+              "__grid": [
+                6,
+                22
+              ],
+              "__pivot": [
+                0.5,
+                1
+              ],
+              "__tags": [],
+              "__tile": null,
+              "__smartColor": "#FFFFFF",
+              "iid": "00000000-0000-4000-8000-000000010999",
+              "width": 16,
+              "height": 32,
+              "defUid": 17,
+              "px": [
+                96,
+                352
+              ],
+              "fieldInstances": [],
+              "__worldX": 128,
+              "__worldY": 656
             }
           ]
         },
@@ -9027,56 +9052,6 @@
               ],
               "__worldX": 200,
               "__worldY": 656
-            },
-            {
-              "__identifier": "Pedestal",
-              "__grid": [
-                51,
-                12
-              ],
-              "__pivot": [
-                0.5,
-                1
-              ],
-              "__tags": [],
-              "__tile": null,
-              "__smartColor": "#FFFFFF",
-              "iid": "00000000-0000-4000-8000-000000000438",
-              "width": 20,
-              "height": 28,
-              "defUid": 19,
-              "px": [
-                816,
-                192
-              ],
-              "fieldInstances": [
-                {
-                  "__identifier": "kind",
-                  "__type": "String",
-                  "__value": "BellClapper",
-                  "__tile": null,
-                  "defUid": 33,
-                  "realEditorValues": []
-                },
-                {
-                  "__identifier": "price",
-                  "__type": "Int",
-                  "__value": 0,
-                  "__tile": null,
-                  "defUid": 34,
-                  "realEditorValues": []
-                },
-                {
-                  "__identifier": "shop_bit",
-                  "__type": "Int",
-                  "__value": -1,
-                  "__tile": null,
-                  "defUid": 35,
-                  "realEditorValues": []
-                }
-              ],
-              "__worldX": 2144,
-              "__worldY": 496
             },
             {
               "__identifier": "Enemy",
@@ -22273,7 +22248,7 @@
               "fieldInstances": [
                 {
                   "__identifier": "kind",
-                  "__value": "GlacierCore",
+                  "__value": "BellClapper",
                   "__type": "String",
                   "defUid": 33
                 },

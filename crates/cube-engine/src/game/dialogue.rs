@@ -114,6 +114,7 @@ impl DialogueBank {
                                     let speaker = match spk {
                                         "ashton" => Speaker::Ashton,
                                         "tablet" => Speaker::Tablet,
+                                        "merchant" => Speaker::Merchant,
                                         _ => Speaker::Cube,
                                     };
                                     lines.push((speaker, txt.to_string()));
@@ -144,6 +145,7 @@ impl DialogueBank {
                                     let speaker = match spk {
                                         "ashton" => Speaker::Ashton,
                                         "tablet" => Speaker::Tablet,
+                                        "merchant" => Speaker::Merchant,
                                         _ => Speaker::Cube,
                                     };
                                     lines.push((speaker, txt.to_string()));
@@ -171,12 +173,47 @@ impl DialogueBank {
 
 /// Bit in `seen_flags: u64` marking that the player has seen Ashton's `R00` intro + radio handoff.
 pub const SEEN_R00_INTRO: u64 = 1u64 << 16;
+/// Bit in `seen_flags: u64` marking that the player has met the Merchant Pilgrim in `R01`.
+pub const SEEN_MERCHANT_INTRO: u64 = 1u64 << 17;
 
 impl CubeGame {
     /// Proto Man–style drop-in: when the player reaches the `R00` exit door for the first time,
     /// Ashton drops down from the open sky in front of the doorway, physically pushes The Cube
     /// back slightly, delivers his *Prank'd* warning & radio handoff, and vanishes when done.
     /// Returns `true` while the drop/push cutscene is actively animating (pauses normal input).
+    /// Trigger the one-time early Merchant Pilgrim cameo in `R01` (`silent_narthex`) when
+    /// The Cube walks up to his lantern-cart — introduces "Yellow Circles" & teases Clockwork Keep!
+    pub(super) fn check_r01_merchant_cameo(&mut self) {
+        if self.world.dialogue.is_some()
+            || (self.world.progress.seen_flags & SEEN_MERCHANT_INTRO) != 0
+            || !self.world.player.on_ground
+        {
+            return;
+        }
+        let cur = self.world.cur_room;
+        if self.world.rooms[cur].key != "silent_narthex" {
+            return;
+        }
+        if let Some((mx, my)) = self.world.rooms[cur].merchant {
+            if (self.world.player.px - mx).abs() < 34.0 && (self.world.player.py - my).abs() < 34.0 {
+                self.world.progress.seen_flags |= SEEN_MERCHANT_INTRO;
+                self.world.player.vx = 0.0;
+                if let Some(lines) = self.dialogue_bank.scripted_events.get("r01_merchant_intro").cloned() {
+                    let borrowed: Vec<(Speaker, &str)> =
+                        lines.iter().map(|(s, t)| (*s, t.as_str())).collect();
+                    self.start_scripted_dialogue(borrowed);
+                } else {
+                    self.start_scripted_dialogue(vec![
+                        (Speaker::Merchant, "Easy there, frosty traveler! Just packing my lantern-cart."),
+                        (Speaker::Cube, "Um, The Cube found these shiny yellow circles, uh yeah."),
+                        (Speaker::Merchant, "Bring every yellow circle you find to Clockwork Keep—I'll trade you something special!"),
+                    ]);
+                }
+                self.audio.trigger(Sfx::UiConfirm);
+            }
+        }
+    }
+
     pub(super) fn step_r00_intro_cutscene(&mut self) -> bool {
         if self.world.dialogue.is_some()
             || self.world.mode != crate::types::Mode::Playing
@@ -499,6 +536,17 @@ impl CubeGame {
                         (Speaker::Ashton, "Leave."),
                     ]);
                 }
+                self.audio.trigger(Sfx::UiConfirm);
+                return;
+            }
+        }
+        if let Some((mx, my)) = self.world.rooms[cur].merchant {
+            if (self.world.player.px - mx).abs() < 30.0 && (self.world.player.py - my).abs() < 34.0 {
+                self.world.progress.seen_flags |= SEEN_MERCHANT_INTRO;
+                self.start_scripted_dialogue(vec![
+                    (Speaker::Merchant, "Keep gathering those shiny yellow circles, friend! My stall will be open for you in Clockwork Keep."),
+                    (Speaker::Cube, "Ooh, The Cube is totally gonna win the giant plushie, uh yeah."),
+                ]);
                 self.audio.trigger(Sfx::UiConfirm);
                 return;
             }
