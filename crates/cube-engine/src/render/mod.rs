@@ -474,6 +474,56 @@ impl CubeGame {
             self.world.tick,
         );
 
+        // Diegetic Prism alignment sightlines: draw subtle pulsing dashed cyan beams between
+        // paired 45° Prisms sharing an unobstructed row or column so players immediately read bank highways!
+        {
+            let mut prisms: Vec<(usize, usize)> = Vec::new();
+            for ty in 0..room.h {
+                let row = ty * room.w;
+                for tx in 0..room.w {
+                    if matches!(
+                        room.tiles[row + tx],
+                        crate::rooms::RoomTile::PrismSlash | crate::rooms::RoomTile::PrismBackslash
+                    ) {
+                        prisms.push((tx, ty));
+                    }
+                }
+            }
+            let phase = (self.world.tick as i32 / 3) % 12;
+            for i in 0..prisms.len() {
+                let (x1, y1) = prisms[i];
+                for &(x2, y2) in &prisms[i + 1..] {
+                    if y1 == y2 && x2 > x1 + 1 {
+                        let clear = (x1 + 1..x2)
+                            .all(|tx| room.tiles[y1 * room.w + tx] != crate::rooms::RoomTile::Solid);
+                        if clear {
+                            let py = y1 as i32 * TILE + 8 + oy;
+                            let px0 = x1 as i32 * TILE + 16 + ox;
+                            let px1 = x2 as i32 * TILE + ox;
+                            for sx in (px0..px1).step_by(2) {
+                                if (sx + phase).rem_euclid(12) < 5 {
+                                    fill_rect_alpha(fb, sx, py, 2, 1, 0x7CF3FF, 92);
+                                }
+                            }
+                        }
+                    } else if x1 == x2 && y2 > y1 + 1 {
+                        let clear = (y1 + 1..y2)
+                            .all(|ty| room.tiles[ty * room.w + x1] != crate::rooms::RoomTile::Solid);
+                        if clear {
+                            let px = x1 as i32 * TILE + 8 + ox;
+                            let py0 = y1 as i32 * TILE + 16 + oy;
+                            let py1 = y2 as i32 * TILE + oy;
+                            for sy in (py0..py1).step_by(2) {
+                                if (sy + phase).rem_euclid(12) < 5 {
+                                    fill_rect_alpha(fb, px, sy, 1, 2, 0x7CF3FF, 92);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         for door in &room.doors {
             let dest = &self.world.rooms[door.target_room];
             let dest_kind = dest.kind;

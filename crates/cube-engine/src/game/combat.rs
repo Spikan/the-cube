@@ -23,10 +23,13 @@ impl CubeGame {
     }
 
 
-    /// Intentional, momentum-preserving bell bounce shared by live physics and aim preview:
-    /// always gives a reliable upward arc and preserves horizontal travel direction
-    /// instead of knocking the player backward off a grazing side hit.
-    pub(super) fn compute_bell_bounce(vx: f32, vy: f32, facing_right: bool) -> (f32, f32) {
+    /// Predictable, momentum-preserving bell bounce shared by live physics and aim preview:
+    /// - True straight drop (`|vx| < 0.35`): crisp vertical spring `(0.0, -7.8)`.
+    /// - Any moving hit: one clean, cliff-free forward-and-up vault `(dir * 3.8..7.8, -6.9)`.
+    pub(super) fn compute_bell_bounce(vx: f32, _vy: f32, facing_right: bool) -> (f32, f32) {
+        if vx.abs() < 0.35 {
+            return (0.0, -7.8);
+        }
         let dir = if vx.abs() > 0.35 {
             vx.signum()
         } else if facing_right {
@@ -34,18 +37,7 @@ impl CubeGame {
         } else {
             -1.0
         };
-        if vx.abs() > 4.0 && vy.abs() < 2.8 {
-            // Fast horizontal chain through a bell: carry high momentum (including Prism speed!) with a crisp lift!
-            let t = ((vy.abs() - 1.0) / 1.8).clamp(0.0, 1.0);
-            let out_vy = -4.8 - t * 2.1;
-            (dir * vx.abs().clamp(5.0, 7.8), out_vy)
-        } else if vy > 0.5 && vx.abs() < 1.2 {
-            // Straight drop pogo onto a bell: high vertical spring with light control.
-            (vx * 0.4, -7.8)
-        } else {
-            // Standard upward-and-onward bell vault!
-            (dir * vx.abs().clamp(3.8, 5.8), -6.9)
-        }
+        (dir * vx.abs().clamp(3.8, 7.8), -6.9)
     }
 
     /// Half-width and height of an enemy collision body, shared by live combat and aim preview.
@@ -104,11 +96,16 @@ impl CubeGame {
             }
         }
         if let Some((bx, by)) = hit {
+            let was_vertical = self.world.player.vx.abs() < 0.35;
             let (nvx, nvy) = Self::compute_bell_bounce(
                 self.world.player.vx,
                 self.world.player.vy,
                 self.world.player.facing_right,
             );
+            if was_vertical {
+                // Softly center vertical pogos over the bell so repeated hops never drift unpredictably.
+                self.world.player.px = self.world.player.px * 0.55 + bx * 0.45;
+            }
             self.world.player.vx = nvx;
             self.world.player.vy = nvy;
             self.world.player.on_ground = false;
