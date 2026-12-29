@@ -4,7 +4,7 @@ use std::collections::{HashSet, VecDeque};
 #[test]
 fn act1_world_has_10_rooms_zero_overlaps_exact_32px_links_and_third_person_dialogue() {
     let rooms = build_world();
-    assert_eq!(rooms.len(), 14, "Act 1 must have 14 focused rooms!");
+    assert_eq!(rooms.len(), 15, "Act 1 must have 15 focused rooms!");
 
     for r in &rooms {
         for line in &r.tablets {
@@ -77,7 +77,7 @@ fn act1_world_has_10_rooms_zero_overlaps_exact_32px_links_and_third_person_dialo
             }
         }
     }
-    assert_eq!(seen.len(), 14, "All 14 Act 1 rooms must be connected!");
+    assert_eq!(seen.len(), 15, "All 15 Act 1 rooms must be connected!");
 }
 
 #[test]
@@ -596,7 +596,7 @@ fn ldtk_export_round_trips_all_10_rooms_and_png_sprite_overrides_blit() {
 
     let mut g = CubeGame::new(48_000, 0);
     let n = g.load_ldtk_json(&json).expect("LDtk export must parse cleanly!");
-    assert_eq!(n, 14);
+    assert_eq!(n, 15);
     assert_eq!(g.world.rooms[1].bumpers.len(), rooms[1].bumpers.len());
     assert_eq!(g.world.rooms[3].ashton, rooms[3].ashton);
     assert_eq!(g.world.rooms[7].spawns.len(), rooms[7].spawns.len());
