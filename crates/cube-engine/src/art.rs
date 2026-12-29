@@ -1099,67 +1099,46 @@ pub fn draw_room_tiles(
                     }
                 }
                 RoomTile::KickerRight | RoomTile::KickerLeft => {
+                    // Integrated chiseled stone ramp blended seamlessly with adjacent Solid blocks,
+                    // inlaid with a sleek brass launch strip so it reads clearly without looking detached!
                     let right = t == RoomTile::KickerRight;
                     let hi = if (tick / 10) % 2 == 0 { 0xFFF2A6 } else { 0xFFB042 };
-                    radial_glow(fb, x + TILE / 2, y + TILE / 2, 13, 0xFFB042, 34);
-                    // Timber trestle ramp + X-brace struts + rivets + warm brass-capped ski lip
-                    if right {
-                        fill_triangle(fb, x, y + TILE - 1, x + TILE - 1, y + TILE - 1, x + TILE - 1, y, 0x1E110A);
-                        fill_triangle(fb, x + 2, y + TILE - 2, x + TILE - 2, y + TILE - 2, x + TILE - 2, y + 2, 0x59341D);
-                        // Recessed dark truss pocket inside ramp
-                        fill_triangle(fb, x + 5, y + TILE - 3, x + TILE - 4, y + TILE - 3, x + TILE - 4, y + 6, 0x2B180E);
-                        // Timber support post & cross-strut
-                        fill_rect(fb, x + TILE - 3, y + 2, 2, TILE - 2, 0x4A2B18);
-                        fill_rect(fb, x + TILE - 1, y, 1, TILE, 0x120A18);
-                        fill_rect(fb, x + 8, y + 9, 2, TILE - 9, 0x6E4225);
-                        fill_rect(fb, x, y + TILE - 2, TILE, 1, 0x7A4B2A);
-                        fill_rect(fb, x, y + TILE - 1, TILE, 1, 0x120A18);
-                        put_px(fb, x + 13, y + 14, 0xB89B74);
-                        put_px(fb, x + 8, y + 14, 0xB89B74);
-                        for k in 0..TILE {
-                            let ry = y + TILE - 1 - k;
-                            put_px(fb, x + k, ry, hi);
-                            if ry + 1 < y + TILE {
-                                put_px(fb, x + k, ry + 1, 0xE6A82E);
-                            }
-                            if ry + 2 < y + TILE {
-                                put_px(fb, x + k, ry + 2, 0x8F561A);
-                            }
+                    let mortar = tint(b.stone_edge, -10);
+                    let base = tint(b.stone_dark, -4);
+                    let face = tint(b.stone_mid, -4);
+                    let h = tile_hash(tx, ty, b.id as u32 + 53);
+                    radial_glow(fb, x + TILE / 2, y + TILE / 2, 11, 0xFFB042, 22);
+                    for row in 0..TILE {
+                        let start_x = if right { TILE - 1 - row } else { 0 };
+                        let end_x = if right { TILE - 1 } else { row };
+                        let row_col = if row < 8 { face } else { base };
+                        for cx in start_x..=end_x {
+                            let d = if right { cx - start_x } else { end_x - cx };
+                            let col = if d == 0 {
+                                hi
+                            } else if d == 1 {
+                                0xE6A82E
+                            } else if d == 2 {
+                                0x8F561A
+                            } else if row == 7 || ((cx as u32 + h) % 8 == 0 && row > 7) {
+                                mortar
+                            } else {
+                                let grain = (((tx * 13 + cx) * 31 ^ (ty * 7 + row) * 17) & 3) as i32;
+                                tint(row_col, grain * 2 - 3)
+                            };
+                            put_px(fb, x + cx, y + row, col);
                         }
-                        // Animated upward-right boost arrow chevron floating just above the ramp
-                        let ax = x + 3;
-                        let ay = y + 2 - ((tick / 12) % 2) as i32;
-                        put_px(fb, ax, ay, hi);
-                        put_px(fb, ax + 1, ay, hi);
-                        put_px(fb, ax + 2, ay, hi);
+                    }
+                    // Subtle brass chevron gliding above the lip
+                    let ax = if right { x + 3 } else { x + 10 };
+                    let ay = y + 2 - ((tick / 12) % 2) as i32;
+                    put_px(fb, ax, ay, hi);
+                    put_px(fb, ax + 1, ay, hi);
+                    put_px(fb, ax + 2, ay, hi);
+                    if right {
                         put_px(fb, ax + 2, ay + 1, hi);
                         put_px(fb, ax + 2, ay + 2, hi);
                     } else {
-                        fill_triangle(fb, x, y, x, y + TILE - 1, x + TILE - 1, y + TILE - 1, 0x1E110A);
-                        fill_triangle(fb, x + 1, y + 2, x + 1, y + TILE - 2, x + TILE - 3, y + TILE - 2, 0x59341D);
-                        fill_triangle(fb, x + 3, y + 6, x + 3, y + TILE - 3, x + TILE - 6, y + TILE - 3, 0x2B180E);
-                        fill_rect(fb, x + 1, y + 2, 2, TILE - 2, 0x4A2B18);
-                        fill_rect(fb, x, y, 1, TILE, 0x120A18);
-                        fill_rect(fb, x + 6, y + 9, 2, TILE - 9, 0x6E4225);
-                        fill_rect(fb, x, y + TILE - 2, TILE, 1, 0x7A4B2A);
-                        fill_rect(fb, x, y + TILE - 1, TILE, 1, 0x120A18);
-                        put_px(fb, x + 2, y + 14, 0xB89B74);
-                        put_px(fb, x + 7, y + 14, 0xB89B74);
-                        for k in 0..TILE {
-                            let ry = y + k;
-                            put_px(fb, x + k, ry, hi);
-                            if ry + 1 < y + TILE {
-                                put_px(fb, x + k, ry + 1, 0xE6A82E);
-                            }
-                            if ry + 2 < y + TILE {
-                                put_px(fb, x + k, ry + 2, 0x8F561A);
-                            }
-                        }
-                        let ax = x + 10;
-                        let ay = y + 2 - ((tick / 12) % 2) as i32;
-                        put_px(fb, ax, ay, hi);
-                        put_px(fb, ax + 1, ay, hi);
-                        put_px(fb, ax + 2, ay, hi);
                         put_px(fb, ax, ay + 1, hi);
                         put_px(fb, ax, ay + 2, hi);
                     }
