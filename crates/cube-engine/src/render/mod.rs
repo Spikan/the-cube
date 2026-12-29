@@ -741,12 +741,11 @@ impl CubeGame {
         }
         if let Some((mx, my)) = room.merchant {
             let merch_frame = (self.world.tick as usize / 14) % self.sprites.frame_count(SpriteKey::Merchant).max(1);
-            let bob = ((self.world.tick / 30) % 2) as i32;
             if !self.sprites.blit_frame_bottom_center(
                 SpriteKey::Merchant,
                 fb,
                 mx as i32 + ox,
-                my as i32 + oy + bob,
+                my as i32 + oy,
                 merch_frame,
                 false,
                 false,
