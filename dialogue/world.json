@@ -85,17 +85,19 @@
     {
       "room_key": "bell_foundry",
       "flag_bit": 5,
-      "inscription": "Here the abbey cast its cooling bells, until the foundry froze over and the molds cracked.",
+      "inscription": "By decree of Archbishop BDB, the cooling bells were cast here to lull the Kilns. When the Incident struck, the foundry froze and the molds cracked.",
       "cube_lines": [
-        "Enemy picture of a cracked bell inbound. Um, The Cube is still gonna ring the good ones, uh yeah."
+        "Whoa, Archbishop BDB? What does BDB stand for, yeah? Um, Big Donut Baker? Yeah?",
+        "Either way, The Cube is still gonna ring the good bells, uh yeah."
       ]
     },
     {
       "room_key": "kiln_bridge_overlook",
       "flag_bit": 6,
-      "inscription": "The bridge to the First Kiln was broken when the gears began to turn. Only the Spire Keystone still opens the high crossing.",
+      "inscription": "The bridge to Clockwork Keep fell when the Kilns woke. Master Bobakanoosh sealed the cooling flues, and even old friend Grickus grows restless in the heat.",
       "cube_lines": [
-        "Whoa, big glowing factory across the gap. Ashton really splurged on the season finale set, uh yeah."
+        "Ooh, Master Bobakanoosh sounds like a cool DJ name, uh yeah.",
+        "And an old friend named Grickus? Ashton really splurged on the season finale cast, yeah?"
       ]
     }
   ],

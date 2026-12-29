@@ -71,5 +71,11 @@ flowchart TD
 ### Controls & Progression Pillars
 - **3 Permanent Movement Verbs:** **Jump** (`A`/`Cross`/`Z`/`Space`), **Dash / 360° Bullet-Time Aim-Launch** (`X`/`Square`/`L-Click`), **Frost Spikes** (`Y`/`Triangle`/`C`).
 - **1 Dedicated Swappable Gadget Slot** (`RB`/`R1`/`Right-Click`/`E`, with 360° slow-mo Aim-Throw synergy): **Uncle Semtex** ↔ **Tom-E the Magical Tome**.
-- **Fast Travel:** **Frost Flumes** — pressurized ice-waterslides jury-rigged by **Master Bobakanoosh** out of the abbey's cooling flues.
+- **Fast Travel:** **Frost Flumes** — pressurized ice-waterslides jury-rigged by **Master Bobakanoosh** out of the abbey's cooling flues. Strictly **1 station per major zone** (*Stag Station* rule):
+  1. **Zone 1 (`The Ashen Belfry`):** `R03` (`Cryo Sanctuary`) — sealed brass hatch visible in Act I, opened once Bobakanoosh wakes it from Zone 2.
+  2. **Zone 2 (`Clockwork Keep`):** Bobakanoosh's Workshop / **Quinn's Lantern Bazaar** return hub.
+  3. **Zone 3 (`Glacial Aqueducts`):** Central Sluice Chamber between **Tom-E** and **The Cursed Prophet**.
+  4. **Zone 4 (`The Third Kiln`):** Ashen Throne Antechamber before **The Just King** & **Alcadeaz**.
+- **East Gateways into Zone 2:** `R12` (`The Bell Foundry`, upper brass gate off `R04`) and `R13` (`The Kiln Bridge`, lower furnace gate off `R05`) serve as the twin eastern thresholds into **Clockwork Keep**.
+- **Purple Justin Rule:** Every **Purple Justin** sighting across every zone is **100% optional** and sits in an absurd nook guarded by a **precisely tuned, genuinely difficult platforming gauntlet** (requiring deliberate active inputs — tight Aim-Launches, Bell chains, Prism banks, or Frost Spikes — never passive hold-Right).
 - **Lean, Curated Relics:** Zero `+1` stat filler; strictly 4 intentional Act I pickups (`Refraction Lens`, `Resonant Clapper`, `Rime Heart`, `Spire Keystone`), saving `Quicksilver Glaze` (`2×` Air-Launch), `Mirror Shades` (Slide-Parry), and **Quinn's Lantern Bazaar** for Zone 2.
