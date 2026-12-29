@@ -771,6 +771,7 @@ impl CubeGame {
             && (self.world.progress.seen_flags & (1 << 14)) == 0
             && self.world.player.px > 96.0
             && self.world.dialogue.is_none()
+            && self.world.fx.biome_card.is_none()
         {
             if dev.is_gamepad() {
                 hud::draw_glyph_row_centered(
