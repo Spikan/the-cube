@@ -327,7 +327,7 @@ impl CubeGame {
         }
         self.world.player.on_ground = false;
         self.world.player.jump_launched = false;
-        self.world.player.slide_timer = SLIDE_FRAMES;
+        self.world.player.slide_timer = SLIDE_FRAMES.max(60);
         self.world.player.slide_cd = 0;
         self.world.player.is_heavy_launch = true;
         self.world.player.last_launch_banked = true;
@@ -526,7 +526,7 @@ impl CubeGame {
         if slide_timer > 0 {
             slide_timer -= 1;
         }
-        // Horizontal cardinal Prism laser rail: zero gravity while zipping cleanly between 45° mirrors!
+        // Horizontal cardinal Prism laser rail: zero gravity until hitting the next Prism/wall/jump (up to 60f)!
         if slide_timer > 0 && vy.abs() < 0.05 && vx.abs() > 7.5 {
             return (vx, 0.0, slide_timer);
         }
@@ -692,7 +692,7 @@ impl CubeGame {
                 vx = nvx;
                 vy = nvy;
                 on_ground = false;
-                sim_slide_timer = SLIDE_FRAMES;
+                sim_slide_timer = SLIDE_FRAMES.max(60);
                 sim_prism_cd = 6;
                 prism_bounces += 1;
                 bounced = true;

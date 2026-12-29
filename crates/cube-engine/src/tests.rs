@@ -3661,3 +3661,152 @@ fn chime_courtyard_slope_kicker_bell_and_prism_sky_highway_physics() {
         g.world.player.px, g.world.player.py, g.world.player.vx, g.world.player.vy
     );
 }
+
+#[test]
+#[ignore]
+fn playtest_r14_report() {
+    let mut g = CubeGame::new(48_000, 0);
+    g.restart(0, true);
+    g.world.fx.fade_dir = 0;
+    g.world.fx.fade_alpha = 0;
+    g.world.menu.pending_r00_intro = false;
+    g.world.mode = Mode::Playing;
+    let r14 = g.room_by_key("chime_courtyard").unwrap();
+
+    let save_ppm = |g: &CubeGame, path: &str| {
+        let mut out = format!("P6\n{} {}\n255\n", SCREEN_W, SCREEN_H).into_bytes();
+        for &c in &g.fb {
+            out.push(((c >> 16) & 0xFF) as u8);
+            out.push(((c >> 8) & 0xFF) as u8);
+            out.push((c & 0xFF) as u8);
+        }
+        let _ = std::fs::write(path, out);
+    };
+
+    // A. Real entry from R01 Up door (528, 400)
+    g.enter_room(r14, 528.0, 400.0, None);
+    g.world.fx.fade_alpha = 0;
+    g.world.fx.fade_dir = 0;
+    for _ in 0..30 {
+        let _ = g.step_frame(InputState::default(), false, false);
+    }
+    println!(
+        "[ENTRY] landed room={} pos=({:.1}, {:.1}) on_ground={}",
+        g.world.rooms[g.world.cur_room].key,
+        g.world.player.px,
+        g.world.player.py,
+        g.world.player.on_ground
+    );
+    g.render();
+    save_ppm(&g, "target/r14_lower.ppm");
+
+    // B. Left slope -> KickerRight (hold Down+Right)
+    g.enter_room(r14, 52.0, 340.0, None);
+    let mut b_max_chain = 0u8;
+    let mut b_max_x = 0.0f32;
+    let mut b_min_y = 999.0f32;
+    let u0 = g.world.rooms[r14].urns.iter().filter(|u| !u.broken).count();
+    for _ in 0..180 {
+        let _ = g.step_frame(InputState { buttons: btn::RIGHT | btn::DOWN }, false, false);
+        b_max_chain = b_max_chain.max(g.world.player.bell_pitch_step);
+        b_max_x = b_max_x.max(g.world.player.px);
+        b_min_y = b_min_y.min(g.world.player.py);
+    }
+    let b_urns = u0 - g.world.rooms[r14].urns.iter().filter(|u| !u.broken).count();
+    println!("[LEFT SLOPE+KICKER] max_chain={b_max_chain} max_x={b_max_x:.1} min_y={b_min_y:.1} urns_broken={b_urns} final=({:.1},{:.1})", g.world.player.px, g.world.player.py);
+
+    // C. Full CW 4-corner Prism Orbit starting at (88, 140) vy=-9
+    g.enter_room(r14, 88.0, 140.0, None);
+    g.world.player.vx = 0.0;
+    g.world.player.vy = -9.0;
+    g.world.player.on_ground = false;
+    g.world.player.skating = true;
+    g.world.player.slide_timer = 26;
+    g.world.player.prism_cd = 0;
+    let mut c_prisms = Vec::new();
+    let mut last_dir = (0i8, 0i8);
+    for f in 0..240 {
+        let _ = g.step_frame(InputState::default(), false, false);
+        let d = (
+            if g.world.player.vx > 6.5 { 1 } else if g.world.player.vx < -6.5 { -1 } else { 0 },
+            if g.world.player.vy > 6.5 { 1 } else if g.world.player.vy < -6.5 { -1 } else { 0 },
+        );
+        if d != (0, 0) && d != last_dir {
+            c_prisms.push((f, d, g.world.player.px.round() as i32, g.world.player.py.round() as i32));
+            last_dir = d;
+        }
+        if f == 20 {
+            g.render();
+            save_ppm(&g, "target/r14_upper.ppm");
+        }
+    }
+    println!("[CW PRISM ORBIT] legs={} final=({:.1},{:.1}) chain={}", c_prisms.len(), g.world.player.px, g.world.player.py, g.world.player.bell_pitch_step);
+    for leg in &c_prisms {
+        println!("   f={:3} dir={:?} at ({},{})", leg.0, leg.1, leg.2, leg.3);
+    }
+
+    // D. CCW 4-corner Prism Orbit starting at (536, 140) vy=-9
+    g.enter_room(r14, 536.0, 140.0, None);
+    g.world.player.vx = 0.0;
+    g.world.player.vy = -9.0;
+    g.world.player.on_ground = false;
+    g.world.player.skating = true;
+    g.world.player.slide_timer = 26;
+    g.world.player.prism_cd = 0;
+    let mut d_prisms = Vec::new();
+    let mut last_d = (0i8, 0i8);
+    for f in 0..240 {
+        let _ = g.step_frame(InputState::default(), false, false);
+        let d = (
+            if g.world.player.vx > 6.5 { 1 } else if g.world.player.vx < -6.5 { -1 } else { 0 },
+            if g.world.player.vy > 6.5 { 1 } else if g.world.player.vy < -6.5 { -1 } else { 0 },
+        );
+        if d != (0, 0) && d != last_d {
+            d_prisms.push((f, d, g.world.player.px.round() as i32, g.world.player.py.round() as i32));
+            last_d = d;
+        }
+    }
+    println!("[CCW PRISM ORBIT] legs={} final=({:.1},{:.1}) chain={}", d_prisms.len(), g.world.player.px, g.world.player.py, g.world.player.bell_pitch_step);
+    for leg in &d_prisms {
+        println!("   f={:3} dir={:?} at ({},{})", leg.0, leg.1, leg.2, leg.3);
+    }
+
+    // E. What happens running LEFT from entry (528, 400) into the Right KickerLeft?
+    g.enter_room(r14, 528.0, 400.0, None);
+    let u1 = g.world.rooms[r14].urns.iter().filter(|u| !u.broken).count();
+    let mut e_max_chain = 0u8;
+    let mut e_min_y = 999.0f32;
+    for _ in 0..180 {
+        let _ = g.step_frame(InputState { buttons: btn::LEFT }, false, false);
+        e_max_chain = e_max_chain.max(g.world.player.bell_pitch_step);
+        e_min_y = e_min_y.min(g.world.player.py);
+    }
+    let e_urns = u1 - g.world.rooms[r14].urns.iter().filter(|u| !u.broken).count();
+    println!("[ENTRY RUN LEFT] max_chain={e_max_chain} min_y={e_min_y:.1} urns_broken={e_urns} final=({:.1},{:.1})", g.world.player.px, g.world.player.py);
+
+    // F. Jump UP from center floor directly under PrismSlash (19,8)
+    g.enter_room(r14, 312.0, 220.0, None);
+    g.world.player.vx = 0.0;
+    g.world.player.vy = -9.0;
+    g.world.player.on_ground = false;
+    g.world.player.skating = true;
+    g.world.player.slide_timer = 26;
+    g.world.player.prism_cd = 0;
+    let mut f_legs = Vec::new();
+    let mut last_f = (0i8, 0i8);
+    for f in 0..120 {
+        let _ = g.step_frame(InputState::default(), false, false);
+        let d = (
+            if g.world.player.vx > 6.5 { 1 } else if g.world.player.vx < -6.5 { -1 } else { 0 },
+            if g.world.player.vy > 6.5 { 1 } else if g.world.player.vy < -6.5 { -1 } else { 0 },
+        );
+        if d != (0, 0) && d != last_f {
+            f_legs.push((f, d, g.world.player.px.round() as i32, g.world.player.py.round() as i32));
+            last_f = d;
+        }
+    }
+    println!("[CENTER PRISM (19,8)] legs={} final=({:.1},{:.1}) chain={}", f_legs.len(), g.world.player.px, g.world.player.py, g.world.player.bell_pitch_step);
+    for leg in &f_legs {
+        println!("   f={:3} dir={:?} at ({},{})", leg.0, leg.1, leg.2, leg.3);
+    }
+}

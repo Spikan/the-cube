@@ -27257,8 +27257,8 @@
             {
               "__identifier": "Bell",
               "__grid": [
-                12,
-                18
+                13,
+                21
               ],
               "__pivot": [
                 0.5,
@@ -27272,18 +27272,18 @@
               "height": 16,
               "defUid": 11,
               "px": [
-                196,
-                298
+                212,
+                336
               ],
               "fieldInstances": [],
-              "__worldX": 228,
-              "__worldY": 122
+              "__worldX": 244,
+              "__worldY": 160
             },
             {
               "__identifier": "Bell",
               "__grid": [
-                26,
-                18
+                25,
+                21
               ],
               "__pivot": [
                 0.5,
@@ -27297,12 +27297,12 @@
               "height": 16,
               "defUid": 11,
               "px": [
-                428,
-                298
+                412,
+                336
               ],
               "fieldInstances": [],
-              "__worldX": 460,
-              "__worldY": 122
+              "__worldX": 444,
+              "__worldY": 160
             },
             {
               "__identifier": "Bell",
@@ -28453,6 +28453,31 @@
               "fieldInstances": [],
               "__worldX": 528,
               "__worldY": 192
+            },
+            {
+              "__identifier": "Bell",
+              "__grid": [
+                19,
+                8
+              ],
+              "__pivot": [
+                0.5,
+                1
+              ],
+              "__tags": [],
+              "__tile": null,
+              "__smartColor": "#FFFFFF",
+              "iid": "00000000-0000-4000-8000-000000140099",
+              "width": 16,
+              "height": 16,
+              "defUid": 11,
+              "px": [
+                312,
+                136
+              ],
+              "fieldInstances": [],
+              "__worldX": 344,
+              "__worldY": -40
             }
           ]
         },
@@ -28811,7 +28836,7 @@
             0,
             0,
             0,
-            4,
+            0,
             0,
             0,
             0,
