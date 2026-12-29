@@ -496,6 +496,22 @@ pub extern "C" fn is_spikes_unlocked() -> u8 {
 }
 
 #[no_mangle]
+pub extern "C" fn is_gadget_unlocked() -> u8 {
+    STATE.with(|s| {
+        s.borrow()
+            .as_ref()
+            .map(|st| {
+                if st.game.world.player.gadget != cube_engine::types::GadgetKind::None {
+                    1
+                } else {
+                    0
+                }
+            })
+            .unwrap_or(0)
+    })
+}
+
+#[no_mangle]
 pub extern "C" fn is_music_enabled() -> u8 {
     STATE.with(|s| {
         s.borrow()

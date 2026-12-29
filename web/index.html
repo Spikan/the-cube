@@ -181,7 +181,8 @@
     #btn-prism { display: none; width: 56px; height: 56px; right: 61px; bottom: 102px; border-color: #57e37a; color: #b8ffca; font-size: 11px; }
     #btn-prism.unlocked { display: flex; }
     #btn-prism.toggled { background: rgba(45, 195, 95, 0.45); border-color: #b8ffca; box-shadow: 0 0 12px rgba(87, 227, 122, 0.55); }
-    #btn-gadget { width: 50px; height: 50px; right: 2px; bottom: 122px; border-color: #ff9b42; color: #ffe4c4; font-size: 9px; }
+    #btn-gadget { display: none; width: 50px; height: 50px; right: 2px; bottom: 122px; border-color: #ff9b42; color: #ffe4c4; font-size: 9px; }
+    #btn-gadget.unlocked { display: flex; }
     #rotate-hint {
       position: fixed;
       left: 50%;
@@ -939,6 +940,7 @@
       el.addEventListener('lostpointercapture', release);
     }
     bindTouchBtn('btn-jump', (v) => { if (v) touchMask |= BTN.A; else touchMask &= ~BTN.A; });
+    const btnGadget = document.getElementById('btn-gadget');
     bindTouchBtn('btn-gadget', (v) => { touchGadget = v; });
     // SPIKE button is hidden until Frost Spikes are unlocked, and works as a thumb-friendly toggle!
     const btnPrism = document.getElementById('btn-prism');
@@ -1078,6 +1080,7 @@
       btnSlide.style.transform = '';
       document.getElementById('btn-jump').classList.remove('active');
       document.getElementById('btn-prism').classList.remove('active', 'toggled');
+      document.getElementById('btn-gadget').classList.remove('active');
       if (typeof keys !== 'undefined') keys.clear();
       if (typeof mouseSlideHeld !== 'undefined') mouseSlideHeld = false;
       if (typeof mousePrismHeld !== 'undefined') mousePrismHeld = false;
@@ -1191,7 +1194,7 @@
       if (document.visibilityState === 'visible') requestWakeLock();
     });
 
-      const WASM_URL = './cube_web.wasm?v=20261229c';
+      const WASM_URL = './cube_web.wasm?v=20261229d';
       let res = await fetch(WASM_URL);
       let instance;
       if (WebAssembly.instantiateStreaming) {
@@ -1435,8 +1438,15 @@
             btnPrism.classList.toggle('unlocked', spOn);
             if (!spOn && touchPrism) {
               touchPrism = false;
-      touchGadget = false;
               btnPrism.classList.remove('toggled');
+            }
+          }
+          if (ex.is_gadget_unlocked) {
+            const gOn = ex.is_gadget_unlocked() !== 0;
+            btnGadget.classList.toggle('unlocked', gOn);
+            if (!gOn && touchGadget) {
+              touchGadget = false;
+              btnGadget.classList.remove('active');
             }
           }
           if (ex.set_gpu_fx_enabled) wasmSetGpuFxEnabled = (v) => ex.set_gpu_fx_enabled(v);
