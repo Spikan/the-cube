@@ -175,6 +175,24 @@ pub fn draw_biome_backdrop(
                 fill_rect(fb, x, h_near + sy_off, 1, SCREEN_H as i32 - h_near, 0x0F1526);
                 put_px(fb, x, h_near + sy_off, 0x3D567A);
             }
+            // Distant snow-dusted alpine pine silhouettes along the winter ridge (`R15` & `R00`)
+            for i in 0..9i32 {
+                let px_t = ((i * 64 + par_far / 2 + 12) % (SCREEN_W as i32 + 64)) - 24;
+                let h_pine = 28 + ((i * 19) % 22);
+                let base_y = 208 + sy_off;
+                for tier in 0..3i32 {
+                    let tw = 12 - tier * 3;
+                    let ty = base_y - h_pine / 2 - tier * 8;
+                    for row in 0..10i32 {
+                        let hw = (row * tw) / 10;
+                        fill_rect_alpha(fb, px_t - hw, ty + row, hw * 2 + 1, 1, 0x101A2E, 175);
+                        if row == 1 || row == 2 {
+                            fill_rect_alpha(fb, px_t - hw, ty + row, (hw + 1).min(4), 1, 0x89B8D8, 95);
+                        }
+                    }
+                }
+                fill_rect_alpha(fb, px_t - 1, base_y - h_pine / 2 + 9, 3, h_pine / 2 + 6, 0x0C1322, 185);
+            }
             // Soft drifting alpine twilight mist band separating far mountains from ruined piers
             for m in 0..5i32 {
                 let mx = ((m * 116 + (tick as i32 / 5)) % (SCREEN_W as i32 + 120)) - 60;
