@@ -168,6 +168,9 @@ fn read_keyboard(keys: &HashSet<KeyCode>, binds: &KeyBindings) -> (u16, bool, bo
     }
     let slide = down(KeyCode::KeyK);
     let spikes = down(binds.spikes) || down(KeyCode::KeyQ) || down(KeyCode::KeyE) || down(KeyCode::KeyL);
+    if down(KeyCode::KeyF) {
+        m |= btn::GADGET;
+    }
     (m, slide, spikes)
 }
 
@@ -256,6 +259,7 @@ fn load_external_assets(game: &mut CubeGame, root: &std::path::Path) -> (usize, 
         ("lever", SpriteKey::GateLever),
         ("pedestal", SpriteKey::Pedestal),
         ("torch", SpriteKey::WallTorch),
+        ("uncle_semtex", SpriteKey::UncleSemtex),
     ];
     let mut sprites_loaded = 0usize;
     for &(stem, key) in sprite_files {
@@ -589,6 +593,8 @@ impl ApplicationHandler for CubeApp {
                                 self.game.debug_cycle_room(if shift { -1 } else { 1 });
                             } else if code == KeyCode::F8 {
                                 self.game.debug_toggle_spikes();
+                            } else if code == KeyCode::F9 {
+                                self.game.debug_toggle_semtex();
                             } else if code == KeyCode::F10 {
                                 self.game.debug_toggle_overlay();
                             }

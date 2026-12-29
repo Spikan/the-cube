@@ -208,6 +208,35 @@ impl InputDevice {
     }
 }
 
+/// Equipped swappable Gadget slot (`RB` / `R1` / `Right-Click` / `F`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum GadgetKind {
+    #[default]
+    None,
+    UncleSemtex,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SemtexPhase {
+    Flying,
+    StuckWall,
+    StuckEnemy(usize),
+    Returning,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct SemtexState {
+    pub phase: SemtexPhase,
+    pub x: f32,
+    pub y: f32,
+    pub vx: f32,
+    pub vy: f32,
+    pub fuse: u16,
+    pub prism_cd: u8,
+    pub stick_off_x: f32,
+    pub stick_off_y: f32,
+}
+
 /// Which single cardinal face of The Cube deploys triangular Frost Spikes!
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SpikeFace {
@@ -451,6 +480,10 @@ pub struct PlayerState {
     pub last_launch_banked: bool,
     /// Real-time bullet-graze notches carved out of The Cube's outer ice shell while refreezing.
     pub melt_carves: Vec<MeltCarve>,
+    /// Dedicated swappable Gadget slot (`Uncle Semtex`, `Tom-E`, etc.).
+    pub gadget: GadgetKind,
+    pub gadget_cd: u8,
+    pub semtex: Option<SemtexState>,
 }
 
 /// Persistent world progression flags, inventory & run stats.
@@ -506,6 +539,7 @@ pub struct InputTracker {
     pub prev_a: bool,
     pub prev_b: bool,
     pub prev_c: bool,
+    pub prev_gadget: bool,
     pub prev_up: bool,
     pub prev_down: bool,
     pub prev_left: bool,

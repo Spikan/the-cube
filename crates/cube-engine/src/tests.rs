@@ -3844,3 +3844,50 @@ fn glacier_run_chill_downhill_shreds_into_frost_causeway() {
         g.world.cur_room, g.world.player.px, g.world.player.py
     );
 }
+
+#[test]
+fn uncle_semtex_sticks_detonates_boosts_safely_and_returns() {
+    use crate::types::{GadgetKind, SemtexPhase};
+    let mut g = CubeGame::new(48_000, 0);
+    g.restart(0, true);
+    let r00 = g.room_by_key("frost_causeway").unwrap();
+    g.enter_room(r00, 200.0, 240.0, None);
+    g.world.player.gadget = GadgetKind::UncleSemtex;
+    g.world.player.facing_right = true;
+    g.world.player.aim_dx = 1.0;
+    g.world.player.aim_dy = 0.0;
+    let start_hp = g.world.player.hp;
+
+    // Throw Uncle Semtex!
+    let _ = g.step_frame(InputState { buttons: btn::GADGET }, false, false);
+    assert!(g.world.player.semtex.is_some(), "Pressing GADGET must throw Uncle Semtex!");
+
+    // Wait for stick & fuse detonation while Cube stands right next to the sticky grenade
+    let mut saw_stuck = false;
+    let mut saw_returning = false;
+    let mut saw_hop = false;
+    for _ in 0..160 {
+        let _ = g.step_frame(InputState::default(), false, false);
+        if let Some(st) = g.world.player.semtex {
+            if matches!(st.phase, SemtexPhase::StuckWall) {
+                saw_stuck = true;
+                // Walk player right beside it right before detonation to verify Option C safe impulse!
+                if st.fuse == 2 {
+                    g.world.player.px = st.x;
+                    g.world.player.py = st.y + 8.0;
+                }
+            }
+            if matches!(st.phase, SemtexPhase::Returning) {
+                saw_returning = true;
+                if g.world.player.vy < -2.0 {
+                    saw_hop = true;
+                }
+            }
+        }
+    }
+    assert!(saw_stuck, "Uncle Semtex must stick to solid ground/wall!");
+    assert!(saw_returning, "Uncle Semtex must detonate and enter Returning phase!");
+    assert!(saw_hop, "Option C blast near Cube must give a joyful mini-hop impulse!");
+    assert_eq!(g.world.player.hp, start_hp, "Uncle Semtex must deal ZERO self-damage!");
+    assert!(g.world.player.semtex.is_none(), "Uncle Semtex must return cleanly to The Cube!");
+}

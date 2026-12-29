@@ -341,6 +341,9 @@ impl CubeGame {
                 prism_cd: 0,
                 last_launch_banked: false,
                 melt_carves: Vec::new(),
+                gadget: crate::types::GadgetKind::None,
+                gadget_cd: 0,
+                semtex: None,
             },
             progress: ProgressState {
                 shrine_room: 0,
@@ -391,6 +394,7 @@ impl CubeGame {
                 prev_a: false,
                 prev_b: false,
                 prev_c: false,
+                prev_gadget: false,
                 prev_up: false,
                 prev_down: false,
                 prev_left: false,

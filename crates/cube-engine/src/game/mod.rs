@@ -265,6 +265,8 @@ impl CubeGame {
         self.world.player.ang_vel = 0.0;
         self.world.player.last_launch_banked = false;
         self.world.player.melt_carves.clear();
+        self.world.player.semtex = None;
+        self.world.player.gadget_cd = 0;
         self.world.player.air_launches_left = self.max_air_launches();
         {
             let r = &self.world.rooms[room_idx];
@@ -803,6 +805,9 @@ impl CubeGame {
         let jump_edge = jump_now && !self.world.input.prev_a;
         let slide_edge = slide_now && !self.world.input.prev_b;
         let spikes_edge = spikes_held && !self.world.input.prev_c;
+        let gadget_now = (input.buttons & btn::GADGET) != 0;
+        let gadget_edge = gadget_now && !self.world.input.prev_gadget;
+        self.world.input.prev_gadget = gadget_now;
         let up_edge = up_now && !self.world.input.prev_up;
         let down_edge = down_now && !self.world.input.prev_down;
         let left_edge = left_now && !self.world.input.prev_left;
@@ -1244,6 +1249,9 @@ impl CubeGame {
             }
             self.update_kiln_vents();
             self.update_projectiles();
+            self.update_semtex(gadget_edge);
+        } else if gadget_edge {
+            self.update_semtex(true);
         }
         if let Some(boss) = self.world.enemies.iter().find(|e| e.alive && e.kind == EnemyKind::KilnWarden) {
             let hp = boss.hp.max(0) as f32;
@@ -1358,6 +1366,8 @@ impl CubeGame {
         self.world.player.ang_vel = 0.0;
         self.world.player.last_launch_banked = false;
         self.world.player.melt_carves.clear();
+        self.world.player.semtex = None;
+        self.world.player.gadget_cd = 0;
         self.world.player.on_ground = true;
         self.world.player.air_launches_left = self.max_air_launches();
         self.world.player.hurt_timer = 60;
@@ -1475,6 +1485,29 @@ impl CubeGame {
             format!("Unlocked: {state}"),
             0x7CF3FF,
             80,
+        ));
+    }
+
+    #[cfg(debug_assertions)]
+    pub fn debug_toggle_semtex(&mut self) {
+        use crate::types::GadgetKind;
+        self.world.player.gadget = if self.world.player.gadget == GadgetKind::UncleSemtex {
+            GadgetKind::None
+        } else {
+            GadgetKind::UncleSemtex
+        };
+        self.world.player.semtex = None;
+        self.world.player.gadget_cd = 0;
+        let state = if self.world.player.gadget == GadgetKind::UncleSemtex {
+            "EQUIPPED (F to throw!)"
+        } else {
+            "UNEQUIPPED"
+        };
+        self.world.fx.banner = Some((
+            "DEBUG: Uncle Semtex".into(),
+            state.into(),
+            0xFF9B42,
+            110,
         ));
     }
 

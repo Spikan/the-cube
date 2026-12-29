@@ -1168,4 +1168,267 @@ impl CubeGame {
         }
     }
 
+    /// Uncle Semtex (swappable Gadget #1):
+    /// Throw along active aim vector (or facing lob) -> banks off 45° Prisms -> sticks to walls,
+    /// Bells, or enemies -> blinks & beeps -> detonates for 3 AoE dmg + rings Bells + **Option C
+    /// safe zero-damage mini-hop/momentum boost** -> zips smoothly back to The Cube!
+    pub(super) fn update_semtex(&mut self, gadget_edge: bool) {
+        use crate::types::{GadgetKind, SemtexPhase, SemtexState};
+
+        if self.world.player.gadget_cd > 0 {
+            self.world.player.gadget_cd -= 1;
+        }
+
+        // Launch Uncle Semtex when pressed and ready
+        if gadget_edge
+            && self.world.player.gadget == GadgetKind::UncleSemtex
+            && self.world.player.semtex.is_none()
+            && self.world.player.gadget_cd == 0
+        {
+            let (dx, dy) = if self.world.player.aiming
+                || self.world.player.aim_dx.hypot(self.world.player.aim_dy) > 0.2
+            {
+                let len = self.world.player.aim_dx.hypot(self.world.player.aim_dy).max(0.001);
+                (self.world.player.aim_dx / len, self.world.player.aim_dy / len)
+            } else if self.world.player.facing_right {
+                (0.92, -0.39)
+            } else {
+                (-0.92, -0.39)
+            };
+            let spd = 7.2;
+            let ox = self.world.player.px + dx * 10.0;
+            let oy = (self.world.player.py - 12.0) + dy * 10.0;
+            self.world.player.semtex = Some(SemtexState {
+                phase: SemtexPhase::Flying,
+                x: ox,
+                y: oy,
+                vx: dx * spd,
+                vy: dy * spd,
+                fuse: 70,
+                prism_cd: 0,
+                stick_off_x: 0.0,
+                stick_off_y: 0.0,
+            });
+            self.audio.trigger(Sfx::Dash);
+            self.spawn_burst(ox, oy, 0xFF8A44, 5);
+            return;
+        }
+
+        let Some(mut st) = self.world.player.semtex else {
+            return;
+        };
+
+        let mut detonate = false;
+        let mut bell_ring: Option<usize> = None;
+
+        match st.phase {
+            SemtexPhase::Flying => {
+                if st.prism_cd > 0 {
+                    st.prism_cd -= 1;
+                }
+                st.vy = (st.vy + 0.18).min(8.5);
+                let nx = st.x + st.vx;
+                let ny = st.y + st.vy;
+
+                // 45° Prism reflection (shares pure physics helpers!)
+                if st.prism_cd == 0 {
+                    if let Some((_ptx, _pty, tile)) = self.find_prism_hit(nx, ny, st.vx, st.vy) {
+                        let slash = tile == crate::rooms::RoomTile::PrismSlash;
+                        let (rvx, rvy) = Self::reflect_prism(slash, st.vx, st.vy);
+                        st.vx = rvx;
+                        st.vy = rvy;
+                        st.prism_cd = 6;
+                        self.audio.trigger(Sfx::Prism);
+                        self.spawn_burst(nx, ny, 0x7CF3FF, 6);
+                    }
+                }
+
+                st.x += st.vx;
+                st.y += st.vy;
+
+                // Stick to alive enemies (rides them!)
+                let mut stuck_enemy = None;
+                for (i, e) in self.world.enemies.iter().enumerate() {
+                    if !e.alive {
+                        continue;
+                    }
+                    let ec_y = e.y - 12.0;
+                    if (st.x - e.x).abs() < 15.0 && (st.y - ec_y).abs() < 16.0 {
+                        stuck_enemy = Some((i, st.x - e.x, st.y - ec_y));
+                        break;
+                    }
+                }
+
+                if let Some((ei, ox, oy)) = stuck_enemy {
+                    st.phase = SemtexPhase::StuckEnemy(ei);
+                    st.vx = 0.0;
+                    st.vy = 0.0;
+                    st.stick_off_x = ox;
+                    st.stick_off_y = oy;
+                    self.audio.trigger(Sfx::UiMove);
+                    self.spawn_burst(st.x, st.y, 0xFF5A52, 4);
+                } else {
+                    // Stick to Tarnished Bell (rings it on contact!)
+                    let room_bumpers = &self.world.rooms[self.world.cur_room].bumpers;
+                    for (bi, bm) in room_bumpers.iter().enumerate() {
+                        if (st.x - bm.x).hypot(st.y - bm.y) < bm.r + 6.0 {
+                            st.phase = SemtexPhase::StuckWall;
+                            st.vx = 0.0;
+                            st.vy = 0.0;
+                            bell_ring = Some(bi);
+                            break;
+                        }
+                    }
+
+                    // Stick to solid tile wall / floor / ceiling
+                    if matches!(st.phase, SemtexPhase::Flying) {
+                        let tx = (st.x / 16.0).floor() as i32;
+                        let ty = (st.y / 16.0).floor() as i32;
+                        let r = &self.world.rooms[self.world.cur_room];
+                        let out_of_bounds =
+                            st.x < 8.0 || st.y < 8.0 || st.x > r.w as f32 * 16.0 - 8.0 || st.y > r.h as f32 * 16.0 - 8.0;
+                        let is_solid = if tx >= 0 && ty >= 0 && (tx as usize) < r.w && (ty as usize) < r.h {
+                            matches!(
+                                r.tiles[ty as usize * r.w + tx as usize],
+                                crate::rooms::RoomTile::Solid | crate::rooms::RoomTile::Platform
+                            )
+                        } else {
+                            true
+                        };
+                        if out_of_bounds || is_solid {
+                            st.phase = SemtexPhase::StuckWall;
+                            st.vx = 0.0;
+                            st.vy = 0.0;
+                            self.audio.trigger(Sfx::UiMove);
+                            self.spawn_burst(st.x, st.y, 0xFF8A44, 4);
+                        }
+                    }
+                }
+            }
+            SemtexPhase::StuckWall => {
+                if st.fuse > 0 {
+                    st.fuse -= 1;
+                    if matches!(st.fuse, 56 | 38 | 22 | 10) {
+                        self.audio.trigger(Sfx::UiMove);
+                    }
+                }
+                if st.fuse == 0 {
+                    detonate = true;
+                }
+            }
+            SemtexPhase::StuckEnemy(ei) => {
+                if let Some(e) = self.world.enemies.get(ei) {
+                    if e.alive {
+                        st.x = e.x + st.stick_off_x;
+                        st.y = (e.y - 12.0) + st.stick_off_y;
+                    } else {
+                        st.phase = SemtexPhase::StuckWall;
+                    }
+                } else {
+                    st.phase = SemtexPhase::StuckWall;
+                }
+                if st.fuse > 0 {
+                    st.fuse -= 1;
+                    if matches!(st.fuse, 56 | 38 | 22 | 10) {
+                        self.audio.trigger(Sfx::UiMove);
+                    }
+                }
+                if st.fuse == 0 {
+                    detonate = true;
+                }
+            }
+            SemtexPhase::Returning => {
+                let tx = self.world.player.px;
+                let ty = self.world.player.py - 12.0;
+                let dx = tx - st.x;
+                let dy = ty - st.y;
+                let dist = dx.hypot(dy);
+                if dist <= 12.0 {
+                    self.world.player.semtex = None;
+                    self.world.player.gadget_cd = 28;
+                    self.audio.trigger(Sfx::Pickup);
+                    return;
+                }
+                let pull = 9.5f32.min(dist);
+                st.x += dx / dist * pull;
+                st.y += dy / dist * pull;
+            }
+        }
+
+        if let Some(bi) = bell_ring {
+            if let Some(bm) = self.world.rooms[self.world.cur_room].bumpers.get_mut(bi) {
+                bm.hit_flash = 10;
+                bm.sway_timer = 72;
+            }
+            self.audio.trigger(Sfx::Bounce);
+            self.spawn_burst(st.x, st.y, 0xFFD866, 8);
+        }
+
+        if detonate {
+            let bx = st.x;
+            let by = st.y;
+
+            // AoE enemy damage (3 dmg within 56px)
+            let mut hits = Vec::new();
+            for (ei, e) in self.world.enemies.iter().enumerate() {
+                if !e.alive {
+                    continue;
+                }
+                let d = (e.x - bx).hypot((e.y - 12.0) - by);
+                if d <= 56.0 {
+                    hits.push((ei, e.x, e.y));
+                }
+            }
+            for (ei, ex, ey) in hits {
+                self.damage_enemy(ei, 3, ex, ey);
+            }
+
+            // Ring nearby Tarnished Bells!
+            for bm in &mut self.world.rooms[self.world.cur_room].bumpers {
+                if (bm.x - bx).hypot(bm.y - by) <= 52.0 {
+                    bm.hit_flash = 10;
+                    bm.sway_timer = 72;
+                }
+            }
+
+            // Option C: Safe zero-damage mini-hop / momentum boost if The Cube is close!
+            let pcx = self.world.player.px;
+            let pcy = self.world.player.py - 12.0;
+            let pdx = pcx - bx;
+            let pdy = pcy - by;
+            let pdist = pdx.hypot(pdy);
+            if pdist <= 58.0 {
+                let falloff = (1.0 - pdist / 64.0).max(0.35);
+                let nx = if pdist > 1.0 { pdx / pdist } else { 0.0 };
+                let ny = if pdist > 1.0 { pdy / pdist } else { -1.0 };
+                // Gentle vertical hop (~0.78x regular jump) — never breaks room gates!
+                if ny < 0.25 || !self.world.player.on_ground {
+                    let lift = -5.4 * falloff.max(0.72);
+                    if self.world.player.vy > lift {
+                        self.world.player.vy = lift;
+                    }
+                    self.world.player.on_ground = false;
+                }
+                // Snappy horizontal momentum nudge capped cleanly
+                let push = (self.world.player.vx + nx * 3.6 * falloff).clamp(-6.8, 6.8);
+                self.world.player.vx = push;
+                self.world.player.air_launches_left = self.world.player.air_launches_left.max(1);
+                self.world.player.squash = 0.78;
+            }
+
+            // Juicy explosion FX
+            self.world.fx.shake = self.world.fx.shake.max(10);
+            self.world.fx.shockwaves.push((bx, by, 0, 0xFF9B42));
+            self.audio.trigger(Sfx::Shatter);
+            self.spawn_burst(bx, by, 0xFF7B3B, 18);
+            self.spawn_burst(bx, by, 0xFFE17A, 12);
+
+            st.phase = SemtexPhase::Returning;
+            st.vx = 0.0;
+            st.vy = 0.0;
+        }
+
+        self.world.player.semtex = Some(st);
+    }
+
 }

@@ -1383,6 +1383,56 @@ impl CubeGame {
             put_px(fb, x - 1, y - 1, 0xFFFFFF);
         }
 
+        // Uncle Semtex (swappable Gadget #1)
+        if let Some(st) = self.world.player.semtex {
+            let sx = st.x as i32 + ox;
+            let sy = st.y as i32 + oy;
+            let stuck = matches!(
+                st.phase,
+                crate::types::SemtexPhase::StuckWall | crate::types::SemtexPhase::StuckEnemy(_)
+            );
+            let blink_on = if stuck {
+                let period = if st.fuse < 18 {
+                    4
+                } else if st.fuse < 38 {
+                    8
+                } else {
+                    14
+                };
+                (self.world.tick / period) % 2 == 0
+            } else {
+                (self.world.tick / 10) % 2 == 0
+            };
+
+            // Expanding fuse danger ring during final 24 frames!
+            if stuck && st.fuse <= 24 {
+                let prog = 1.0 - (st.fuse as f32 / 24.0);
+                let rr = (10.0 + prog * 46.0) as i32;
+                draw_ring(fb, sx, sy, rr, 1, 0xFF5A42, 180);
+            }
+            if blink_on {
+                radial_glow(fb, sx, sy - 6, 10, 0xFF3E3E, 90);
+            }
+            let frame_idx = if blink_on { 3 } else { ((self.world.tick / 8) % 3) as usize };
+            if !self.sprites.blit_frame_bottom_center(
+                crate::png_sheet::SpriteKey::UncleSemtex,
+                fb,
+                sx,
+                sy + 8,
+                frame_idx,
+                st.vx < -0.1,
+                false,
+            ) {
+                // Crisp procedural sticky-grenade fallback
+                fill_circle(fb, sx, sy, 6, INK);
+                fill_circle(fb, sx, sy, 5, 0x3C424E);
+                fill_rect(fb, sx - 2, sy - 7, 4, 3, 0x5C626E);
+                put_px(fb, sx, sy - 7, if blink_on { 0xFF3B30 } else { 0x7A1C1C });
+                put_px(fb, sx - 2, sy, 0xE8EEF2);
+                put_px(fb, sx + 2, sy, 0xE8EEF2);
+            }
+        }
+
         if self.world.player.aiming && self.world.mode == Mode::Playing {
             let show_dim = self.world.player.aim_ticks >= 3;
             if show_dim {

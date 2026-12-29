@@ -12,6 +12,7 @@ pub mod btn {
     pub const CANCEL: u16 = 1 << 8;
     pub const ESCAPE: u16 = 1 << 9;
     pub const SLICK: u16 = 1 << 10;
+    pub const GADGET: u16 = 1 << 11;
 }
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
