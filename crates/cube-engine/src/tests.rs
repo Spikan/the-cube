@@ -3957,6 +3957,35 @@ fn r16_justins_nook_passive_fails_aim_launch_hits_bell_and_reward_is_once() {
 }
 
 #[test]
+fn r01_r14_chime_courtyard_entry_and_exit_have_no_bounce_trap() {
+    let mut g = CubeGame::new(48_000, 0);
+    g.restart(0, true);
+    g.world.fx.fade_alpha = 0;
+    g.world.fx.fade_dir = 0;
+    g.world.dialogue = None;
+    g.world.progress.seen_flags = u64::MAX;
+    let r01 = g.room_by_key("silent_narthex").unwrap();
+
+    // 1. Exiting R14 -> R01 spawns at (528, 64). Falling straight down with zero input
+    //    must hit ZERO bells and settle cleanly on the y=15 catch platform inside R01!
+    g.enter_room(r01, 528.0, 64.0, None);
+    g.world.fx.fade_alpha = 0;
+    g.world.fx.fade_dir = 0;
+    g.world.fx.room_grace = 0;
+    let mut max_bell = 0u8;
+    for _ in 0..90 {
+        let _ = g.step_frame(InputState::default(), false, false);
+        assert_eq!(
+            g.world.rooms[g.world.cur_room].key, "silent_narthex",
+            "Exiting R14 into R01 must NOT bounce the player back up into R14!"
+        );
+        max_bell = max_bell.max(g.world.player.bell_pitch_step);
+    }
+    assert_eq!(max_bell, 0, "R01 drop lane under R14 hatch must touch ZERO bells!");
+    assert!(g.world.player.on_ground, "Player exiting R14 must land solidly on R01's catch ledge!");
+}
+
+#[test]
 #[ignore]
 fn render_r16_justins_nook_preview() {
     let out_dir = std::env::var("OUT_DIR_PREVIEW")
