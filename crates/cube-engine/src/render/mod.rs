@@ -1654,6 +1654,21 @@ impl CubeGame {
             } else {
                 0
             };
+            // Diegetic skate-speed telegraph: bright cyan/white speed streaks & frost wake
+            // whenever `skating` or `Dash` is active — makes launch-ready momentum unmistakable!
+            if self.world.player.skating || self.world.player.slide_timer > 0 {
+                let dir = if self.world.player.vx >= 0.0 { -1 } else { 1 };
+                let phase = (self.world.tick % 6) as i32;
+                let glow_r = if self.world.player.slide_timer > 0 { 16 } else { 12 };
+                radial_glow(fb, cube_sx, cube_sy - 4, glow_r, 0x7CF3FF, 44);
+                for (row_off, base_len, col) in [(2, 12, 0xE6FCFF), (6, 9, 0x7CF3FF), (11, 7, 0x9DEFFF)] {
+                    let sx0 = cube_sx + dir * (9 + (phase / 2));
+                    let sx1 = sx0 + dir * base_len;
+                    let (a, b) = (sx0.min(sx1), sx0.max(sx1));
+                    let sy = cube_sy - row_off;
+                    fill_rect(fb, a, sy, (b - a).max(1), 1, col);
+                }
+            }
             if !self.sprites.blit_grid_bottom_center_transformed(
                 SpriteKey::Cube,
                 fb,

@@ -548,11 +548,25 @@ impl CubeGame {
         }
         if let Some((mx, my)) = self.world.rooms[cur].merchant {
             if (self.world.player.px - mx).abs() < 30.0 && (self.world.player.py - my).abs() < 34.0 {
-                self.world.progress.seen_flags |= SEEN_MERCHANT_INTRO;
-                self.start_scripted_dialogue(vec![
-                    (Speaker::Merchant, "Keep gathering those shiny yellow circles, friend! My stall will be open for you in Clockwork Keep."),
-                    (Speaker::Cube, "Ooh, The Cube is totally gonna win the giant plushie, uh yeah."),
-                ]);
+                if (self.world.progress.seen_flags & SEEN_MERCHANT_INTRO) == 0 {
+                    self.world.progress.seen_flags |= SEEN_MERCHANT_INTRO;
+                    if let Some(lines) = self.dialogue_bank.scripted_events.get("r01_merchant_intro").cloned() {
+                        let borrowed: Vec<(Speaker, &str)> =
+                            lines.iter().map(|(s, t)| (*s, t.as_str())).collect();
+                        self.start_scripted_dialogue(borrowed);
+                    } else {
+                        self.start_scripted_dialogue(vec![
+                            (Speaker::Merchant, "Easy there, frosty traveler! Name's Quinn—just packing my satchel."),
+                            (Speaker::Cube, "Um, The Cube found these shiny yellow circles, uh yeah."),
+                            (Speaker::Merchant, "Bring every yellow circle you find to Clockwork Keep—I'll trade you something great!"),
+                        ]);
+                    }
+                } else {
+                    self.start_scripted_dialogue(vec![
+                        (Speaker::Merchant, "Keep gathering those shiny yellow circles, friend! My stall will be open for you in Clockwork Keep."),
+                        (Speaker::Cube, "Ooh, The Cube is totally gonna win the giant plushie, uh yeah."),
+                    ]);
+                }
                 self.audio.trigger(Sfx::UiConfirm);
                 return;
             }
