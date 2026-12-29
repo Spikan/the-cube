@@ -3612,34 +3612,26 @@ fn chime_courtyard_slope_kicker_bell_and_prism_sky_highway_physics() {
     g.world.mode = Mode::Playing;
     let r14 = g.room_by_key("chime_courtyard").expect("chime_courtyard must exist");
     assert_eq!(g.world.rooms[r14].spawns.len(), 0, "Playground must have zero enemies");
+    assert!(g.world.rooms[r14].bumpers.len() >= 10, "Pinball hall should have dense bell bumper cluster");
+    assert!(g.world.rooms[r14].urns.len() >= 15, "Pinball hall should have lots of smashable ash urns");
 
-    // 1) Slope -> KickerRight -> Tarnished Bell chain with zero damage!
-    g.enter_room(r14, 52.0, 198.0, None);
+    // 1) Drop into the 5-Bell Pinball Bumper Cluster with light momentum -> multi-bell chain with zero damage!
+    g.enter_room(r14, 240.0, 220.0, None);
+    g.world.player.vx = 2.4;
     let hp0 = g.world.player.hp;
-    let mut hit_bell = false;
     let mut max_chain = 0u8;
-    for _ in 0..140 {
-        let _ = g.step_frame(
-            InputState {
-                buttons: btn::RIGHT | btn::DOWN,
-                ..Default::default()
-            },
-            false,
-            false,
-        );
-        if g.world.player.bells_in_chain > 0 {
-            hit_bell = true;
-        }
+    for _ in 0..160 {
+        let _ = g.step_frame(InputState::default(), false, false);
         max_chain = max_chain.max(g.world.player.bell_pitch_step);
     }
     assert_eq!(g.world.player.hp, hp0, "Playground must deal zero damage");
     assert!(
-        hit_bell && max_chain >= 1,
-        "Left slope -> KickerRight must automatically chain into a Tarnished Bell (hit_bell={hit_bell}, max_chain={max_chain})"
+        max_chain >= 2,
+        "Dropping into the R14 pinball bumper cluster must trigger multi-bell chains (max_chain={max_chain})"
     );
 
-    // 2) Bi-directional Prism Sky-Highway: launch UP into PrismSlash (9,3) -> banks RIGHT into PrismBackslash (23,3) -> shoots DOWN!
-    g.enter_room(r14, 152.0, 140.0, None);
+    // 2) Upper 4-Corner Closed Prism Orbit: UP into PrismSlash (5,3) -> RIGHT across ceiling -> DOWN at PrismBackslash (33,3)!
+    g.enter_room(r14, 88.0, 140.0, None);
     g.world.player.vx = 0.0;
     g.world.player.vy = -9.0;
     g.world.player.on_ground = false;
@@ -3647,25 +3639,25 @@ fn chime_courtyard_slope_kicker_bell_and_prism_sky_highway_physics() {
     g.world.player.slide_timer = 16;
     g.world.player.prism_cd = 0;
     let mut went_right_fast = false;
-    let mut shot_down_right = false;
-    for _ in 0..60 {
+    let mut hit_top_right = false;
+    for _ in 0..90 {
         let _ = g.step_frame(InputState::default(), false, false);
         if g.world.player.vx > 7.5 {
             went_right_fast = true;
         }
-        if went_right_fast && g.world.player.px >= 360.0 && g.world.player.vy > 6.5 {
-            shot_down_right = true;
+        if went_right_fast && g.world.player.px >= 500.0 && g.world.player.vy > 6.5 {
+            hit_top_right = true;
             break;
         }
     }
     assert!(
         went_right_fast,
-        "Left PrismSlash (9,3) must launch The Cube RIGHT along the sky highway (final px={}, py={}, vx={}, vy={})",
+        "Top-left PrismSlash (5,3) must launch RIGHT across the pinball hall (px={}, py={}, vx={}, vy={})",
         g.world.player.px, g.world.player.py, g.world.player.vx, g.world.player.vy
     );
     assert!(
-        shot_down_right,
-        "Right PrismBackslash (23,3) must catch the horizontal shot and launch STRAIGHT DOWN (final px={}, py={}, vx={}, vy={})",
+        hit_top_right,
+        "Top-right PrismBackslash (33,3) must catch the shot and shoot DOWN into the right shaft (px={}, py={}, vx={}, vy={})",
         g.world.player.px, g.world.player.py, g.world.player.vx, g.world.player.vy
     );
 }

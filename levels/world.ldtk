@@ -3601,7 +3601,7 @@
                 {
                   "__identifier": "spawn_y",
                   "__type": "Int",
-                  "__value": 224,
+                  "__value": 400,
                   "__tile": null,
                   "defUid": 51,
                   "realEditorValues": []
@@ -27031,10 +27031,10 @@
       "iid": "00000000-0000-4000-8000-000000000014",
       "uid": 114,
       "worldX": 32,
-      "worldY": 0,
+      "worldY": -176,
       "worldDepth": 0,
       "pxWid": 624,
-      "pxHei": 272,
+      "pxHei": 448,
       "__bgColor": "#1A152B",
       "bgColor": null,
       "useAutoIdentifier": false,
@@ -27077,7 +27077,7 @@
           "__identifier": "Entities",
           "__type": "Entities",
           "__cWid": 39,
-          "__cHei": 17,
+          "__cHei": 28,
           "__gridSize": 16,
           "__opacity": 1,
           "__pxTotalOffsetX": 0,
@@ -27101,7 +27101,7 @@
               "__identifier": "Door",
               "__grid": [
                 31,
-                16
+                27
               ],
               "__pivot": [
                 0.5,
@@ -27116,7 +27116,7 @@
               "defUid": 21,
               "px": [
                 504,
-                256
+                432
               ],
               "fieldInstances": [
                 {
@@ -27182,8 +27182,8 @@
             {
               "__identifier": "Bell",
               "__grid": [
-                13,
-                10
+                16,
+                20
               ],
               "__pivot": [
                 0.5,
@@ -27197,18 +27197,18 @@
               "height": 16,
               "defUid": 11,
               "px": [
-                216,
-                174
+                256,
+                326
               ],
               "fieldInstances": [],
-              "__worldX": 248,
-              "__worldY": 174
+              "__worldX": 288,
+              "__worldY": 150
             },
             {
               "__identifier": "Bell",
               "__grid": [
-                16,
-                8
+                19,
+                17
               ],
               "__pivot": [
                 0.5,
@@ -27222,18 +27222,18 @@
               "height": 16,
               "defUid": 11,
               "px": [
-                264,
-                134
+                312,
+                286
               ],
               "fieldInstances": [],
-              "__worldX": 296,
-              "__worldY": 134
+              "__worldX": 344,
+              "__worldY": 110
             },
             {
               "__identifier": "Bell",
               "__grid": [
-                19,
-                10
+                23,
+                20
               ],
               "__pivot": [
                 0.5,
@@ -27247,18 +27247,93 @@
               "height": 16,
               "defUid": 11,
               "px": [
+                368,
+                326
+              ],
+              "fieldInstances": [],
+              "__worldX": 400,
+              "__worldY": 150
+            },
+            {
+              "__identifier": "Bell",
+              "__grid": [
+                12,
+                18
+              ],
+              "__pivot": [
+                0.5,
+                1
+              ],
+              "__tags": [],
+              "__tile": null,
+              "__smartColor": "#FFFFFF",
+              "iid": "00000000-0000-4000-8000-0000000222ed",
+              "width": 16,
+              "height": 16,
+              "defUid": 11,
+              "px": [
+                196,
+                298
+              ],
+              "fieldInstances": [],
+              "__worldX": 228,
+              "__worldY": 122
+            },
+            {
+              "__identifier": "Bell",
+              "__grid": [
+                26,
+                18
+              ],
+              "__pivot": [
+                0.5,
+                1
+              ],
+              "__tags": [],
+              "__tile": null,
+              "__smartColor": "#FFFFFF",
+              "iid": "00000000-0000-4000-8000-0000000222ee",
+              "width": 16,
+              "height": 16,
+              "defUid": 11,
+              "px": [
+                428,
+                298
+              ],
+              "fieldInstances": [],
+              "__worldX": 460,
+              "__worldY": 122
+            },
+            {
+              "__identifier": "Bell",
+              "__grid": [
+                19,
+                12
+              ],
+              "__pivot": [
+                0.5,
+                1
+              ],
+              "__tags": [],
+              "__tile": null,
+              "__smartColor": "#FFFFFF",
+              "iid": "00000000-0000-4000-8000-0000000222ef",
+              "width": 16,
+              "height": 16,
+              "defUid": 11,
+              "px": [
                 312,
-                174
+                200
               ],
               "fieldInstances": [],
               "__worldX": 344,
-              "__worldY": 174
+              "__worldY": 24
             },
             {
-              "__identifier": "Torch",
+              "__identifier": "Bell",
               "__grid": [
-                7,
-                12
+                12,
+                10
               ],
               "__pivot": [
                 0.5,
@@ -27267,23 +27342,23 @@
               "__tags": [],
               "__tile": null,
               "__smartColor": "#FFFFFF",
-              "iid": "00000000-0000-4000-8000-0000000222f4",
+              "iid": "00000000-0000-4000-8000-0000000222f0",
               "width": 16,
               "height": 16,
-              "defUid": 18,
+              "defUid": 11,
               "px": [
-                112,
-                192
+                192,
+                168
               ],
               "fieldInstances": [],
-              "__worldX": 144,
-              "__worldY": 192
+              "__worldX": 224,
+              "__worldY": -8
             },
             {
-              "__identifier": "Torch",
+              "__identifier": "Bell",
               "__grid": [
-                16,
-                11
+                27,
+                10
               ],
               "__pivot": [
                 0.5,
@@ -27292,23 +27367,98 @@
               "__tags": [],
               "__tile": null,
               "__smartColor": "#FFFFFF",
-              "iid": "00000000-0000-4000-8000-0000000222f5",
+              "iid": "00000000-0000-4000-8000-0000000222f1",
               "width": 16,
               "height": 16,
-              "defUid": 18,
+              "defUid": 11,
               "px": [
-                264,
-                184
+                432,
+                168
               ],
               "fieldInstances": [],
-              "__worldX": 296,
-              "__worldY": 184
+              "__worldX": 464,
+              "__worldY": -8
             },
             {
-              "__identifier": "Torch",
+              "__identifier": "Bell",
+              "__grid": [
+                5,
+                16
+              ],
+              "__pivot": [
+                0.5,
+                1
+              ],
+              "__tags": [],
+              "__tile": null,
+              "__smartColor": "#FFFFFF",
+              "iid": "00000000-0000-4000-8000-0000000222f2",
+              "width": 16,
+              "height": 16,
+              "defUid": 11,
+              "px": [
+                88,
+                270
+              ],
+              "fieldInstances": [],
+              "__worldX": 120,
+              "__worldY": 94
+            },
+            {
+              "__identifier": "Bell",
+              "__grid": [
+                33,
+                16
+              ],
+              "__pivot": [
+                0.5,
+                1
+              ],
+              "__tags": [],
+              "__tile": null,
+              "__smartColor": "#FFFFFF",
+              "iid": "00000000-0000-4000-8000-0000000222f3",
+              "width": 16,
+              "height": 16,
+              "defUid": 11,
+              "px": [
+                536,
+                270
+              ],
+              "fieldInstances": [],
+              "__worldX": 568,
+              "__worldY": 94
+            },
+            {
+              "__identifier": "Urn",
+              "__grid": [
+                29,
+                26
+              ],
+              "__pivot": [
+                0.5,
+                1
+              ],
+              "__tags": [],
+              "__tile": null,
+              "__smartColor": "#FFFFFF",
+              "iid": "00000000-0000-4000-8000-000000022308",
+              "width": 16,
+              "height": 16,
+              "defUid": 12,
+              "px": [
+                478,
+                416
+              ],
+              "fieldInstances": [],
+              "__worldX": 510,
+              "__worldY": 240
+            },
+            {
+              "__identifier": "Urn",
               "__grid": [
                 31,
-                12
+                26
               ],
               "__pivot": [
                 0.5,
@@ -27317,22 +27467,422 @@
               "__tags": [],
               "__tile": null,
               "__smartColor": "#FFFFFF",
-              "iid": "00000000-0000-4000-8000-0000000222f6",
+              "iid": "00000000-0000-4000-8000-000000022309",
               "width": 16,
               "height": 16,
-              "defUid": 18,
+              "defUid": 12,
               "px": [
                 496,
-                192
+                416
               ],
               "fieldInstances": [],
               "__worldX": 528,
-              "__worldY": 192
+              "__worldY": 240
+            },
+            {
+              "__identifier": "Urn",
+              "__grid": [
+                11,
+                16
+              ],
+              "__pivot": [
+                0.5,
+                1
+              ],
+              "__tags": [],
+              "__tile": null,
+              "__smartColor": "#FFFFFF",
+              "iid": "00000000-0000-4000-8000-00000002230a",
+              "width": 16,
+              "height": 16,
+              "defUid": 12,
+              "px": [
+                176,
+                256
+              ],
+              "fieldInstances": [],
+              "__worldX": 208,
+              "__worldY": 80
+            },
+            {
+              "__identifier": "Urn",
+              "__grid": [
+                12,
+                16
+              ],
+              "__pivot": [
+                0.5,
+                1
+              ],
+              "__tags": [],
+              "__tile": null,
+              "__smartColor": "#FFFFFF",
+              "iid": "00000000-0000-4000-8000-00000002230b",
+              "width": 16,
+              "height": 16,
+              "defUid": 12,
+              "px": [
+                192,
+                256
+              ],
+              "fieldInstances": [],
+              "__worldX": 224,
+              "__worldY": 80
+            },
+            {
+              "__identifier": "Urn",
+              "__grid": [
+                13,
+                16
+              ],
+              "__pivot": [
+                0.5,
+                1
+              ],
+              "__tags": [],
+              "__tile": null,
+              "__smartColor": "#FFFFFF",
+              "iid": "00000000-0000-4000-8000-00000002230c",
+              "width": 16,
+              "height": 16,
+              "defUid": 12,
+              "px": [
+                208,
+                256
+              ],
+              "fieldInstances": [],
+              "__worldX": 240,
+              "__worldY": 80
+            },
+            {
+              "__identifier": "Urn",
+              "__grid": [
+                14,
+                16
+              ],
+              "__pivot": [
+                0.5,
+                1
+              ],
+              "__tags": [],
+              "__tile": null,
+              "__smartColor": "#FFFFFF",
+              "iid": "00000000-0000-4000-8000-00000002230d",
+              "width": 16,
+              "height": 16,
+              "defUid": 12,
+              "px": [
+                224,
+                256
+              ],
+              "fieldInstances": [],
+              "__worldX": 256,
+              "__worldY": 80
+            },
+            {
+              "__identifier": "Urn",
+              "__grid": [
+                25,
+                16
+              ],
+              "__pivot": [
+                0.5,
+                1
+              ],
+              "__tags": [],
+              "__tile": null,
+              "__smartColor": "#FFFFFF",
+              "iid": "00000000-0000-4000-8000-00000002230e",
+              "width": 16,
+              "height": 16,
+              "defUid": 12,
+              "px": [
+                400,
+                256
+              ],
+              "fieldInstances": [],
+              "__worldX": 432,
+              "__worldY": 80
+            },
+            {
+              "__identifier": "Urn",
+              "__grid": [
+                26,
+                16
+              ],
+              "__pivot": [
+                0.5,
+                1
+              ],
+              "__tags": [],
+              "__tile": null,
+              "__smartColor": "#FFFFFF",
+              "iid": "00000000-0000-4000-8000-00000002230f",
+              "width": 16,
+              "height": 16,
+              "defUid": 12,
+              "px": [
+                416,
+                256
+              ],
+              "fieldInstances": [],
+              "__worldX": 448,
+              "__worldY": 80
+            },
+            {
+              "__identifier": "Urn",
+              "__grid": [
+                27,
+                16
+              ],
+              "__pivot": [
+                0.5,
+                1
+              ],
+              "__tags": [],
+              "__tile": null,
+              "__smartColor": "#FFFFFF",
+              "iid": "00000000-0000-4000-8000-000000022310",
+              "width": 16,
+              "height": 16,
+              "defUid": 12,
+              "px": [
+                432,
+                256
+              ],
+              "fieldInstances": [],
+              "__worldX": 464,
+              "__worldY": 80
+            },
+            {
+              "__identifier": "Urn",
+              "__grid": [
+                28,
+                16
+              ],
+              "__pivot": [
+                0.5,
+                1
+              ],
+              "__tags": [],
+              "__tile": null,
+              "__smartColor": "#FFFFFF",
+              "iid": "00000000-0000-4000-8000-000000022311",
+              "width": 16,
+              "height": 16,
+              "defUid": 12,
+              "px": [
+                448,
+                256
+              ],
+              "fieldInstances": [],
+              "__worldX": 480,
+              "__worldY": 80
+            },
+            {
+              "__identifier": "Urn",
+              "__grid": [
+                17,
+                27
+              ],
+              "__pivot": [
+                0.5,
+                1
+              ],
+              "__tags": [],
+              "__tile": null,
+              "__smartColor": "#FFFFFF",
+              "iid": "00000000-0000-4000-8000-000000022312",
+              "width": 16,
+              "height": 16,
+              "defUid": 12,
+              "px": [
+                284,
+                432
+              ],
+              "fieldInstances": [],
+              "__worldX": 316,
+              "__worldY": 256
+            },
+            {
+              "__identifier": "Urn",
+              "__grid": [
+                19,
+                27
+              ],
+              "__pivot": [
+                0.5,
+                1
+              ],
+              "__tags": [],
+              "__tile": null,
+              "__smartColor": "#FFFFFF",
+              "iid": "00000000-0000-4000-8000-000000022313",
+              "width": 16,
+              "height": 16,
+              "defUid": 12,
+              "px": [
+                312,
+                432
+              ],
+              "fieldInstances": [],
+              "__worldX": 344,
+              "__worldY": 256
+            },
+            {
+              "__identifier": "Urn",
+              "__grid": [
+                21,
+                27
+              ],
+              "__pivot": [
+                0.5,
+                1
+              ],
+              "__tags": [],
+              "__tile": null,
+              "__smartColor": "#FFFFFF",
+              "iid": "00000000-0000-4000-8000-000000022314",
+              "width": 16,
+              "height": 16,
+              "defUid": 12,
+              "px": [
+                340,
+                432
+              ],
+              "fieldInstances": [],
+              "__worldX": 372,
+              "__worldY": 256
+            },
+            {
+              "__identifier": "Urn",
+              "__grid": [
+                16,
+                6
+              ],
+              "__pivot": [
+                0.5,
+                1
+              ],
+              "__tags": [],
+              "__tile": null,
+              "__smartColor": "#FFFFFF",
+              "iid": "00000000-0000-4000-8000-000000022315",
+              "width": 16,
+              "height": 16,
+              "defUid": 12,
+              "px": [
+                264,
+                96
+              ],
+              "fieldInstances": [],
+              "__worldX": 296,
+              "__worldY": -80
+            },
+            {
+              "__identifier": "Urn",
+              "__grid": [
+                18,
+                6
+              ],
+              "__pivot": [
+                0.5,
+                1
+              ],
+              "__tags": [],
+              "__tile": null,
+              "__smartColor": "#FFFFFF",
+              "iid": "00000000-0000-4000-8000-000000022316",
+              "width": 16,
+              "height": 16,
+              "defUid": 12,
+              "px": [
+                288,
+                96
+              ],
+              "fieldInstances": [],
+              "__worldX": 320,
+              "__worldY": -80
+            },
+            {
+              "__identifier": "Urn",
+              "__grid": [
+                19,
+                6
+              ],
+              "__pivot": [
+                0.5,
+                1
+              ],
+              "__tags": [],
+              "__tile": null,
+              "__smartColor": "#FFFFFF",
+              "iid": "00000000-0000-4000-8000-000000022317",
+              "width": 16,
+              "height": 16,
+              "defUid": 12,
+              "px": [
+                312,
+                96
+              ],
+              "fieldInstances": [],
+              "__worldX": 344,
+              "__worldY": -80
+            },
+            {
+              "__identifier": "Urn",
+              "__grid": [
+                21,
+                6
+              ],
+              "__pivot": [
+                0.5,
+                1
+              ],
+              "__tags": [],
+              "__tile": null,
+              "__smartColor": "#FFFFFF",
+              "iid": "00000000-0000-4000-8000-000000022318",
+              "width": 16,
+              "height": 16,
+              "defUid": 12,
+              "px": [
+                336,
+                96
+              ],
+              "fieldInstances": [],
+              "__worldX": 368,
+              "__worldY": -80
+            },
+            {
+              "__identifier": "Urn",
+              "__grid": [
+                22,
+                6
+              ],
+              "__pivot": [
+                0.5,
+                1
+              ],
+              "__tags": [],
+              "__tile": null,
+              "__smartColor": "#FFFFFF",
+              "iid": "00000000-0000-4000-8000-000000022319",
+              "width": 16,
+              "height": 16,
+              "defUid": 12,
+              "px": [
+                360,
+                96
+              ],
+              "fieldInstances": [],
+              "__worldX": 392,
+              "__worldY": -80
             },
             {
               "__identifier": "Coin",
               "__grid": [
-                12,
+                10,
                 3
               ],
               "__pivot": [
@@ -27342,17 +27892,17 @@
               "__tags": [],
               "__tile": null,
               "__smartColor": "#FFFFFF",
-              "iid": "00000000-0000-4000-8000-0000000222fe",
+              "iid": "00000000-0000-4000-8000-000000022330",
               "width": 16,
               "height": 16,
               "defUid": 22,
               "px": [
-                196,
+                168,
                 56
               ],
               "fieldInstances": [],
-              "__worldX": 228,
-              "__worldY": 56
+              "__worldX": 200,
+              "__worldY": -120
             },
             {
               "__identifier": "Coin",
@@ -27367,42 +27917,17 @@
               "__tags": [],
               "__tile": null,
               "__smartColor": "#FFFFFF",
-              "iid": "00000000-0000-4000-8000-0000000222ff",
+              "iid": "00000000-0000-4000-8000-000000022331",
               "width": 16,
               "height": 16,
               "defUid": 22,
               "px": [
-                230,
+                232,
                 56
               ],
               "fieldInstances": [],
-              "__worldX": 262,
-              "__worldY": 56
-            },
-            {
-              "__identifier": "Coin",
-              "__grid": [
-                16,
-                3
-              ],
-              "__pivot": [
-                0.5,
-                1
-              ],
-              "__tags": [],
-              "__tile": null,
-              "__smartColor": "#FFFFFF",
-              "iid": "00000000-0000-4000-8000-000000022300",
-              "width": 16,
-              "height": 16,
-              "defUid": 22,
-              "px": [
-                264,
-                56
-              ],
-              "fieldInstances": [],
-              "__worldX": 296,
-              "__worldY": 56
+              "__worldX": 264,
+              "__worldY": -120
             },
             {
               "__identifier": "Coin",
@@ -27417,22 +27942,22 @@
               "__tags": [],
               "__tile": null,
               "__smartColor": "#FFFFFF",
-              "iid": "00000000-0000-4000-8000-000000022301",
+              "iid": "00000000-0000-4000-8000-000000022332",
               "width": 16,
               "height": 16,
               "defUid": 22,
               "px": [
-                298,
+                296,
                 56
               ],
               "fieldInstances": [],
-              "__worldX": 330,
-              "__worldY": 56
+              "__worldX": 328,
+              "__worldY": -120
             },
             {
               "__identifier": "Coin",
               "__grid": [
-                20,
+                22,
                 3
               ],
               "__pivot": [
@@ -27442,23 +27967,23 @@
               "__tags": [],
               "__tile": null,
               "__smartColor": "#FFFFFF",
-              "iid": "00000000-0000-4000-8000-000000022302",
+              "iid": "00000000-0000-4000-8000-000000022333",
               "width": 16,
               "height": 16,
               "defUid": 22,
               "px": [
-                332,
+                360,
                 56
               ],
               "fieldInstances": [],
-              "__worldX": 364,
-              "__worldY": 56
+              "__worldX": 392,
+              "__worldY": -120
             },
             {
               "__identifier": "Coin",
               "__grid": [
-                8,
-                14
+                26,
+                3
               ],
               "__pivot": [
                 0.5,
@@ -27467,23 +27992,23 @@
               "__tags": [],
               "__tile": null,
               "__smartColor": "#FFFFFF",
-              "iid": "00000000-0000-4000-8000-000000022308",
+              "iid": "00000000-0000-4000-8000-000000022334",
               "width": 16,
               "height": 16,
               "defUid": 22,
               "px": [
-                132,
-                224
+                424,
+                56
               ],
               "fieldInstances": [],
-              "__worldX": 164,
-              "__worldY": 224
+              "__worldX": 456,
+              "__worldY": -120
             },
             {
               "__identifier": "Coin",
               "__grid": [
-                12,
-                12
+                30,
+                3
               ],
               "__pivot": [
                 0.5,
@@ -27492,22 +28017,72 @@
               "__tags": [],
               "__tile": null,
               "__smartColor": "#FFFFFF",
-              "iid": "00000000-0000-4000-8000-000000022309",
+              "iid": "00000000-0000-4000-8000-000000022335",
               "width": 16,
               "height": 16,
               "defUid": 22,
               "px": [
-                192,
-                198
+                488,
+                56
               ],
               "fieldInstances": [],
-              "__worldX": 224,
-              "__worldY": 198
+              "__worldX": 520,
+              "__worldY": -120
             },
             {
               "__identifier": "Coin",
               "__grid": [
-                15,
+                5,
+                6
+              ],
+              "__pivot": [
+                0.5,
+                1
+              ],
+              "__tags": [],
+              "__tile": null,
+              "__smartColor": "#FFFFFF",
+              "iid": "00000000-0000-4000-8000-000000022336",
+              "width": 16,
+              "height": 16,
+              "defUid": 22,
+              "px": [
+                88,
+                104
+              ],
+              "fieldInstances": [],
+              "__worldX": 120,
+              "__worldY": -72
+            },
+            {
+              "__identifier": "Coin",
+              "__grid": [
+                33,
+                6
+              ],
+              "__pivot": [
+                0.5,
+                1
+              ],
+              "__tags": [],
+              "__tile": null,
+              "__smartColor": "#FFFFFF",
+              "iid": "00000000-0000-4000-8000-000000022337",
+              "width": 16,
+              "height": 16,
+              "defUid": 22,
+              "px": [
+                536,
+                104
+              ],
+              "fieldInstances": [],
+              "__worldX": 568,
+              "__worldY": -72
+            },
+            {
+              "__identifier": "Coin",
+              "__grid": [
+                5,
                 9
               ],
               "__pivot": [
@@ -27517,22 +28092,22 @@
               "__tags": [],
               "__tile": null,
               "__smartColor": "#FFFFFF",
-              "iid": "00000000-0000-4000-8000-00000002230a",
+              "iid": "00000000-0000-4000-8000-000000022338",
               "width": 16,
               "height": 16,
               "defUid": 22,
               "px": [
-                240,
-                146
+                88,
+                152
               ],
               "fieldInstances": [],
-              "__worldX": 272,
-              "__worldY": 146
+              "__worldX": 120,
+              "__worldY": -24
             },
             {
               "__identifier": "Coin",
               "__grid": [
-                18,
+                33,
                 9
               ],
               "__pivot": [
@@ -27542,23 +28117,23 @@
               "__tags": [],
               "__tile": null,
               "__smartColor": "#FFFFFF",
-              "iid": "00000000-0000-4000-8000-00000002230b",
+              "iid": "00000000-0000-4000-8000-000000022339",
               "width": 16,
               "height": 16,
               "defUid": 22,
               "px": [
-                288,
-                146
+                536,
+                152
               ],
               "fieldInstances": [],
-              "__worldX": 320,
-              "__worldY": 146
+              "__worldX": 568,
+              "__worldY": -24
             },
             {
               "__identifier": "Coin",
               "__grid": [
-                21,
-                12
+                14,
+                21
               ],
               "__pivot": [
                 0.5,
@@ -27567,23 +28142,48 @@
               "__tags": [],
               "__tile": null,
               "__smartColor": "#FFFFFF",
-              "iid": "00000000-0000-4000-8000-00000002230c",
+              "iid": "00000000-0000-4000-8000-00000002233a",
               "width": 16,
               "height": 16,
               "defUid": 22,
               "px": [
-                336,
-                198
+                226,
+                342
               ],
               "fieldInstances": [],
-              "__worldX": 368,
-              "__worldY": 198
+              "__worldX": 258,
+              "__worldY": 166
+            },
+            {
+              "__identifier": "Coin",
+              "__grid": [
+                19,
+                21
+              ],
+              "__pivot": [
+                0.5,
+                1
+              ],
+              "__tags": [],
+              "__tile": null,
+              "__smartColor": "#FFFFFF",
+              "iid": "00000000-0000-4000-8000-00000002233b",
+              "width": 16,
+              "height": 16,
+              "defUid": 22,
+              "px": [
+                312,
+                346
+              ],
+              "fieldInstances": [],
+              "__worldX": 344,
+              "__worldY": 170
             },
             {
               "__identifier": "Coin",
               "__grid": [
                 24,
-                14
+                21
               ],
               "__pivot": [
                 0.5,
@@ -27592,17 +28192,267 @@
               "__tags": [],
               "__tile": null,
               "__smartColor": "#FFFFFF",
-              "iid": "00000000-0000-4000-8000-00000002230d",
+              "iid": "00000000-0000-4000-8000-00000002233c",
               "width": 16,
               "height": 16,
               "defUid": 22,
               "px": [
-                396,
-                224
+                398,
+                342
               ],
               "fieldInstances": [],
-              "__worldX": 428,
-              "__worldY": 224
+              "__worldX": 430,
+              "__worldY": 166
+            },
+            {
+              "__identifier": "Coin",
+              "__grid": [
+                16,
+                17
+              ],
+              "__pivot": [
+                0.5,
+                1
+              ],
+              "__tags": [],
+              "__tile": null,
+              "__smartColor": "#FFFFFF",
+              "iid": "00000000-0000-4000-8000-00000002233d",
+              "width": 16,
+              "height": 16,
+              "defUid": 22,
+              "px": [
+                264,
+                274
+              ],
+              "fieldInstances": [],
+              "__worldX": 296,
+              "__worldY": 98
+            },
+            {
+              "__identifier": "Coin",
+              "__grid": [
+                22,
+                17
+              ],
+              "__pivot": [
+                0.5,
+                1
+              ],
+              "__tags": [],
+              "__tile": null,
+              "__smartColor": "#FFFFFF",
+              "iid": "00000000-0000-4000-8000-00000002233e",
+              "width": 16,
+              "height": 16,
+              "defUid": 22,
+              "px": [
+                360,
+                274
+              ],
+              "fieldInstances": [],
+              "__worldX": 392,
+              "__worldY": 98
+            },
+            {
+              "__identifier": "Torch",
+              "__grid": [
+                8,
+                8
+              ],
+              "__pivot": [
+                0.5,
+                1
+              ],
+              "__tags": [],
+              "__tile": null,
+              "__smartColor": "#FFFFFF",
+              "iid": "00000000-0000-4000-8000-00000002234e",
+              "width": 16,
+              "height": 16,
+              "defUid": 18,
+              "px": [
+                128,
+                128
+              ],
+              "fieldInstances": [],
+              "__worldX": 160,
+              "__worldY": -48
+            },
+            {
+              "__identifier": "Torch",
+              "__grid": [
+                19,
+                8
+              ],
+              "__pivot": [
+                0.5,
+                1
+              ],
+              "__tags": [],
+              "__tile": null,
+              "__smartColor": "#FFFFFF",
+              "iid": "00000000-0000-4000-8000-00000002234f",
+              "width": 16,
+              "height": 16,
+              "defUid": 18,
+              "px": [
+                312,
+                128
+              ],
+              "fieldInstances": [],
+              "__worldX": 344,
+              "__worldY": -48
+            },
+            {
+              "__identifier": "Torch",
+              "__grid": [
+                31,
+                8
+              ],
+              "__pivot": [
+                0.5,
+                1
+              ],
+              "__tags": [],
+              "__tile": null,
+              "__smartColor": "#FFFFFF",
+              "iid": "00000000-0000-4000-8000-000000022350",
+              "width": 16,
+              "height": 16,
+              "defUid": 18,
+              "px": [
+                496,
+                128
+              ],
+              "fieldInstances": [],
+              "__worldX": 528,
+              "__worldY": -48
+            },
+            {
+              "__identifier": "Torch",
+              "__grid": [
+                8,
+                15
+              ],
+              "__pivot": [
+                0.5,
+                1
+              ],
+              "__tags": [],
+              "__tile": null,
+              "__smartColor": "#FFFFFF",
+              "iid": "00000000-0000-4000-8000-000000022351",
+              "width": 16,
+              "height": 16,
+              "defUid": 18,
+              "px": [
+                128,
+                240
+              ],
+              "fieldInstances": [],
+              "__worldX": 160,
+              "__worldY": 64
+            },
+            {
+              "__identifier": "Torch",
+              "__grid": [
+                19,
+                16
+              ],
+              "__pivot": [
+                0.5,
+                1
+              ],
+              "__tags": [],
+              "__tile": null,
+              "__smartColor": "#FFFFFF",
+              "iid": "00000000-0000-4000-8000-000000022352",
+              "width": 16,
+              "height": 16,
+              "defUid": 18,
+              "px": [
+                312,
+                256
+              ],
+              "fieldInstances": [],
+              "__worldX": 344,
+              "__worldY": 80
+            },
+            {
+              "__identifier": "Torch",
+              "__grid": [
+                31,
+                15
+              ],
+              "__pivot": [
+                0.5,
+                1
+              ],
+              "__tags": [],
+              "__tile": null,
+              "__smartColor": "#FFFFFF",
+              "iid": "00000000-0000-4000-8000-000000022353",
+              "width": 16,
+              "height": 16,
+              "defUid": 18,
+              "px": [
+                496,
+                240
+              ],
+              "fieldInstances": [],
+              "__worldX": 528,
+              "__worldY": 64
+            },
+            {
+              "__identifier": "Torch",
+              "__grid": [
+                8,
+                23
+              ],
+              "__pivot": [
+                0.5,
+                1
+              ],
+              "__tags": [],
+              "__tile": null,
+              "__smartColor": "#FFFFFF",
+              "iid": "00000000-0000-4000-8000-000000022354",
+              "width": 16,
+              "height": 16,
+              "defUid": 18,
+              "px": [
+                128,
+                368
+              ],
+              "fieldInstances": [],
+              "__worldX": 160,
+              "__worldY": 192
+            },
+            {
+              "__identifier": "Torch",
+              "__grid": [
+                31,
+                23
+              ],
+              "__pivot": [
+                0.5,
+                1
+              ],
+              "__tags": [],
+              "__tile": null,
+              "__smartColor": "#FFFFFF",
+              "iid": "00000000-0000-4000-8000-000000022355",
+              "width": 16,
+              "height": 16,
+              "defUid": 18,
+              "px": [
+                496,
+                368
+              ],
+              "fieldInstances": [],
+              "__worldX": 528,
+              "__worldY": 192
             }
           ]
         },
@@ -27610,7 +28460,7 @@
           "__identifier": "Tiles",
           "__type": "IntGrid",
           "__cWid": 39,
-          "__cHei": 17,
+          "__cHei": 28,
           "__gridSize": 16,
           "__opacity": 1,
           "__pxTotalOffsetX": 0,
@@ -27752,6 +28602,211 @@
             0,
             0,
             0,
+            4,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            5,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
             0,
             0,
             0,
@@ -27766,6 +28821,134 @@
             0,
             0,
             0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
             0,
             0,
             0,
@@ -27785,8 +28968,6 @@
             0,
             0,
             0,
-            1,
-            1,
             0,
             0,
             0,
@@ -27800,26 +28981,7 @@
             0,
             0,
             0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
+            4,
             0,
             0,
             0,
@@ -27952,6 +29114,11 @@
             0,
             0,
             0,
+            2,
+            2,
+            2,
+            2,
+            2,
             0,
             0,
             0,
@@ -27961,55 +29128,11 @@
             0,
             0,
             0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            1,
-            1,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
+            2,
+            2,
+            2,
+            2,
+            2,
             0,
             0,
             0,
@@ -28021,6 +29144,30 @@
             0,
             1,
             1,
+            2,
+            2,
+            2,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
             0,
             0,
             0,
@@ -28034,14 +29181,107 @@
             2,
             2,
             2,
+            1,
+            1,
             0,
             0,
             0,
             0,
             0,
-            2,
-            2,
-            2,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
             0,
             0,
             0,
@@ -28088,8 +29328,20 @@
             0,
             0,
             0,
-            8,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
             1,
+            1,
+            1,
+            1,
+            9,
             0,
             0,
             0,
@@ -28097,6 +29349,34 @@
             0,
             0,
             0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
             1,
             1,
             1,
@@ -28126,48 +29406,8 @@
             0,
             0,
             0,
-            8,
-            1,
-            1,
             0,
             0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            1,
-            1,
-            1,
-            1,
-            1,
-            9,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            8,
-            1,
-            1,
-            1,
             0,
             0,
             0,
@@ -28183,6 +29423,44 @@
             1,
             9,
             0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
             0,
             0,
             0,
@@ -28198,23 +29476,23 @@
             0,
             0,
             0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
             7,
             0,
             0,
             0,
-            8,
-            1,
-            1,
-            1,
-            1,
             0,
             0,
             0,
             0,
             0,
-            0,
-            0,
-            1,
             1,
             1,
             1,
@@ -28237,13 +29515,14 @@
             0,
             0,
             0,
-            1,
-            1,
-            1,
-            1,
-            1,
-            1,
-            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
             1,
             1,
             2,
