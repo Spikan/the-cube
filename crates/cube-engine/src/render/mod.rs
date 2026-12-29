@@ -740,17 +740,32 @@ impl CubeGame {
             }
         }
         if let Some((mx, my)) = room.merchant {
+            let (msx, msy) = (mx as i32 + ox, my as i32 + oy);
+            // Subtle dark-arcane shadow wisps orbiting Quinn's hooded cloak (obsidian cores with violet/gold glints)
+            radial_glow(fb, msx, msy - 18, 22, 0x3A1E6B, 36);
+            for w in 0..7u32 {
+                let t_w = (self.world.tick + w * 19) % 72;
+                let wy = msy - 4 - (t_w as i32 * 36) / 72;
+                let phase = self.world.tick as f32 * 0.045 + w as f32 * 1.15;
+                let wx = msx + (phase.sin() * (8.0 + (w % 3) as f32 * 2.5)).round() as i32;
+                let r = if t_w < 46 { 2 } else { 1 };
+                fill_circle_alpha(fb, wx, wy, r + 1, 0x4E2B85, 88);
+                fill_circle_alpha(fb, wx, wy, r, 0x080510, 215);
+                if w % 3 == 0 && t_w < 36 {
+                    put_px(fb, wx, wy, 0xFFE27A);
+                }
+            }
             let merch_frame = (self.world.tick as usize / 14) % self.sprites.frame_count(SpriteKey::Merchant).max(1);
             if !self.sprites.blit_frame_bottom_center(
                 SpriteKey::Merchant,
                 fb,
-                mx as i32 + ox,
-                my as i32 + oy,
+                msx,
+                msy,
                 merch_frame,
                 false,
                 false,
             ) {
-                draw_merchant(fb, mx as i32 + ox, my as i32 + oy, self.world.tick);
+                draw_merchant(fb, msx, msy, self.world.tick);
             }
             if (self.world.player.px - mx).abs() < 30.0
                 && (self.world.player.py - my).abs() < 42.0
