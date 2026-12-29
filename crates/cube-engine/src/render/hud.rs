@@ -564,8 +564,10 @@ impl CubeGame {
             }
             Mode::Won => {
                 fill_rect_alpha(fb, 0, 0, SCREEN_W as i32, SCREEN_H as i32, 0x06040D, 212);
-                crate::gfx::draw_bevel_panel(fb, 86, 46, 308, 174, 0x0C0918, 0x05030B, 0x7CF3FF, 0x2A4F7A);
-                draw_gothic_header(fb, 240, 62, "THE ASHEN BELFRY CLEARED", 0x9DEFFF, 1, 4);
+                crate::gfx::draw_bevel_panel(fb, 76, 38, 328, 192, 0x0C0918, 0x05030B, 0x7CF3FF, 0x2A4F7A);
+                draw_gothic_header(fb, 240, 52, "THE ASHEN BELFRY CLEARED", 0x9DEFFF, 1, 4);
+                draw_text_centered(fb, 240, 68, "DEMO COMPLETE · CLOCKWORK KEEP AWAITS", 0xE8C89B, 1);
+                crate::gfx::draw_filigree_divider(fb, 240, 80, 120, 0x7CF3FF);
                 let secs = self.world.run_ticks / 60;
                 draw_text_centered(
                     fb,
@@ -600,10 +602,20 @@ impl CubeGame {
                     0xFFD23F,
                     1,
                 );
+                let (rank, rcol) = if live_pct >= 90 && self.world.progress.deaths == 0 {
+                    ("S", 0xFFF8D6)
+                } else if live_pct >= 75 || self.world.progress.max_chain >= 6 {
+                    ("A", 0xFFD23F)
+                } else if live_pct >= 50 {
+                    ("B", 0x9DEFFF)
+                } else {
+                    ("C", 0x8CFFB0)
+                };
+                draw_text_centered(fb, 240, 150, &format!("Run Rank:  {rank}"), rcol, 1);
                 draw_text_centered(
                     fb,
                     240,
-                    158,
+                    166,
                     "The Cube survived Ashton's kiln, uh yeah.",
                     0x7CF3FF,
                     1,
