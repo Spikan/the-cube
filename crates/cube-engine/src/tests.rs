@@ -3605,3 +3605,67 @@ fn spikes_default_to_toggle_and_hold_setting_persists_plus_boss_intro_sync() {
     assert_eq!(g.world.fx.boss_drop_timer, 0);
     assert!((g.world.progress.seen_flags & (1 << 11)) != 0);
 }
+
+#[test]
+fn chime_courtyard_slope_kicker_bell_and_prism_sky_highway_physics() {
+    let mut g = CubeGame::new(48_000, 0);
+    g.world.mode = Mode::Playing;
+    let r14 = g.room_by_key("chime_courtyard").expect("chime_courtyard must exist");
+    assert_eq!(g.world.rooms[r14].spawns.len(), 0, "Playground must have zero enemies");
+
+    // 1) Slope -> KickerRight -> Tarnished Bell chain with zero damage!
+    g.enter_room(r14, 52.0, 198.0, None);
+    let hp0 = g.world.player.hp;
+    let mut hit_bell = false;
+    let mut max_chain = 0u8;
+    for _ in 0..140 {
+        let _ = g.step_frame(
+            InputState {
+                buttons: btn::RIGHT | btn::DOWN,
+                ..Default::default()
+            },
+            false,
+            false,
+        );
+        if g.world.player.bells_in_chain > 0 {
+            hit_bell = true;
+        }
+        max_chain = max_chain.max(g.world.player.bell_pitch_step);
+    }
+    assert_eq!(g.world.player.hp, hp0, "Playground must deal zero damage");
+    assert!(
+        hit_bell && max_chain >= 1,
+        "Left slope -> KickerRight must automatically chain into a Tarnished Bell (hit_bell={hit_bell}, max_chain={max_chain})"
+    );
+
+    // 2) Bi-directional Prism Sky-Highway: launch UP into PrismSlash (9,3) -> banks RIGHT into PrismBackslash (23,3) -> shoots DOWN!
+    g.enter_room(r14, 152.0, 140.0, None);
+    g.world.player.vx = 0.0;
+    g.world.player.vy = -9.0;
+    g.world.player.on_ground = false;
+    g.world.player.skating = true;
+    g.world.player.slide_timer = 16;
+    g.world.player.prism_cd = 0;
+    let mut went_right_fast = false;
+    let mut shot_down_right = false;
+    for _ in 0..60 {
+        let _ = g.step_frame(InputState::default(), false, false);
+        if g.world.player.vx > 7.5 {
+            went_right_fast = true;
+        }
+        if went_right_fast && g.world.player.px >= 360.0 && g.world.player.vy > 6.5 {
+            shot_down_right = true;
+            break;
+        }
+    }
+    assert!(
+        went_right_fast,
+        "Left PrismSlash (9,3) must launch The Cube RIGHT along the sky highway (final px={}, py={}, vx={}, vy={})",
+        g.world.player.px, g.world.player.py, g.world.player.vx, g.world.player.vy
+    );
+    assert!(
+        shot_down_right,
+        "Right PrismBackslash (23,3) must catch the horizontal shot and launch STRAIGHT DOWN (final px={}, py={}, vx={}, vy={})",
+        g.world.player.px, g.world.player.py, g.world.player.vx, g.world.player.vy
+    );
+}
