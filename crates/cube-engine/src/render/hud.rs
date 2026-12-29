@@ -216,22 +216,48 @@ impl CubeGame {
             hx += 12;
         }
 
+        // Live Abbey Gold ("Yellow Circles") counter right below HP pips!
+        let mut hud_y = 22i32;
+        fill_circle(fb, 13, hud_y + 3, 3, INK);
+        fill_circle(fb, 13, hud_y + 3, 2, 0xFFD23F);
+        put_px(fb, 12, hud_y + 2, 0xFFF7B8);
+        let gold_lbl = format!("{}", self.world.progress.gold);
+        draw_text_shadow(fb, 19, hud_y, &gold_lbl, 0xFFE27A, 1);
+
         if self.show_timer_enabled() {
             let secs = self.world.run_ticks / 60;
+            let tx = 19 + text_width(&gold_lbl, 1) + 10;
             draw_text_shadow(
                 fb,
-                10,
-                22,
+                tx,
+                hud_y,
                 &format!("{:02}:{:02}", secs / 60, secs % 60),
-                0xFFD23F,
+                0x9CA6BD,
                 1,
             );
+        }
+        hud_y += 10;
+        if self.world.player.gadget == crate::types::GadgetKind::UncleSemtex {
+            let ready = self.world.player.semtex.is_none() && self.world.player.gadget_cd == 0;
+            let dot_col = if ready { 0xFF8A44 } else { 0x5C3A32 };
+            fill_circle(fb, 13, hud_y + 3, 3, INK);
+            fill_circle(fb, 13, hud_y + 3, 2, dot_col);
+            if ready {
+                put_px(fb, 13, hud_y + 1, 0xFF3B30);
+            }
+            let bind_lbl = if self.world.input.input_device.is_gamepad() {
+                "RB:Bomb"
+            } else {
+                "F:Bomb"
+            };
+            draw_text_shadow(fb, 19, hud_y, bind_lbl, if ready { 0xFFD0A6 } else { 0x7A6674 }, 1);
+            hud_y += 10;
         }
         if self.show_fps_enabled() {
             draw_text_shadow(
                 fb,
                 10,
-                32,
+                hud_y,
                 &format!("{} FPS", self.fps_display),
                 0x8CFFB0,
                 1,

@@ -262,18 +262,18 @@ pub fn draw_biome_backdrop(
                             ((scale as f32 * 1.16) + (scale as f32 * 0.24) * u).round() as i32
                         };
                         let py = by - scale - 1 + row;
-                        let body_col = if t > 0.86 { 0x5E4742 } else if t > 0.76 { 0x4C3938 } else { 0x3A2B30 };
-                        fill_rect_alpha(fb, bx - hw, py, hw * 2, 1, body_col, 235);
+                        let body_col = if t > 0.86 { 0x3E3240 } else if t > 0.76 { 0x322838 } else { 0x281F30 };
+                        fill_rect_alpha(fb, bx - hw, py, hw * 2, 1, body_col, 145);
                         // Atmospheric specular bronze highlight along left curve
                         if hw > 6 {
                             let hi_w = (hw / 4).clamp(2, 5);
-                            fill_rect_alpha(fb, bx - hw + 2, py, hi_w, 1, 0x856A5C, 125);
+                            fill_rect_alpha(fb, bx - hw + 2, py, hi_w, 1, 0x5B4D5C, 65);
                         }
                         // Dark rim shading on right edge
-                        fill_rect_alpha(fb, bx + hw - 2, py, 2, 1, 0x221720, 185);
+                        fill_rect_alpha(fb, bx + hw - 2, py, 2, 1, 0x1A1322, 125);
                         // Ornamental foundry mold bands
                         if row == bell_h / 3 || row == (bell_h * 3) / 4 {
-                            fill_rect_alpha(fb, bx - hw + 1, py, hw * 2 - 2, 1, 0x6E544A, 155);
+                            fill_rect_alpha(fb, bx - hw + 1, py, hw * 2 - 2, 1, 0x4E3F4A, 78);
                         }
                     }
                     // Jagged casting crack cutting through the bronze skirt
@@ -546,36 +546,36 @@ pub fn draw_biome_backdrop(
                 fill_rect_alpha(fb, fx - 72, 140 + sy_off, 148, 130, 0x33161C, 220);
                 fill_rect_alpha(fb, fx - 64, 114 + sy_off, 132, 2, 0x6B3632, 175);
                 fill_rect_alpha(fb, fx - 72, 140 + sy_off, 148, 2, 0x6B3632, 165);
-                // Glowing lancet furnace vents on the distant First Kiln
+                // Glowing lancet furnace vents on the distant First Kiln (receded into atmospheric haze)
                 for &gx in &[-44, -20, 4, 28, 48] {
-                    draw_lancet(fb, fx + gx + 3, 130 + sy_off, 4, 22, 0xFF8C36, 235);
-                    fill_rect_alpha(fb, fx + gx + 1, 138 + sy_off, 5, 11, 0xFFE08A, 200);
+                    draw_lancet(fb, fx + gx + 3, 130 + sy_off, 4, 22, 0xC86B2C, 165);
+                    fill_rect_alpha(fb, fx + gx + 1, 138 + sy_off, 5, 11, 0xF0C06A, 135);
                 }
                 // Interlocking slowly-turning Clockwork Keep brass gears with real spokes & hubs!
                 let draw_kiln_gear = |fb: &mut [u32], gx: i32, gy: i32, r: i32, teeth: i32, phase: f32, col: u32| {
-                    draw_ring(fb, gx, gy, r, 2, col, 205);
-                    draw_ring(fb, gx, gy, (r - 3).max(4), 1, tint(col, -24), 165);
-                    fill_circle_alpha(fb, gx, gy, (r / 4).max(3), col, 210);
+                    draw_ring(fb, gx, gy, r, 2, col, 120);
+                    draw_ring(fb, gx, gy, (r - 3).max(4), 1, tint(col, -20), 95);
+                    fill_circle_alpha(fb, gx, gy, (r / 4).max(3), col, 125);
                     // 4 rotating spokes
                     for s in 0..4 {
                         let a = phase + s as f32 * std::f32::consts::FRAC_PI_2;
                         for d in 3..r {
                             let sx = gx + (a.cos() * d as f32).round() as i32;
                             let sy = gy + (a.sin() * d as f32).round() as i32;
-                            fill_rect_alpha(fb, sx, sy, 2, 2, col, 185);
+                            fill_rect_alpha(fb, sx, sy, 2, 2, col, 105);
                         }
                     }
                     for t in 0..teeth {
                         let a = phase + t as f32 * std::f32::consts::TAU / teeth as f32;
                         let tx = gx + (a.cos() * (r + 3) as f32).round() as i32;
                         let ty = gy + (a.sin() * (r + 3) as f32).round() as i32;
-                        fill_rect_alpha(fb, tx - 1, ty - 1, 3, 3, col, 205);
+                        fill_rect_alpha(fb, tx - 1, ty - 1, 3, 3, col, 120);
                     }
                 };
                 let gphase = tick as f32 * 0.009;
-                draw_kiln_gear(fb, fx - 68, 126 + sy_off, 20, 12, gphase, 0xA8763E);
-                draw_kiln_gear(fb, fx - 40, 102 + sy_off, 13, 10, -gphase * 1.4, 0xC48E4D);
-                draw_kiln_gear(fb, fx + 62, 116 + sy_off, 16, 10, -gphase * 1.1, 0x946636);
+                draw_kiln_gear(fb, fx - 68, 126 + sy_off, 20, 12, gphase, 0x7A5634);
+                draw_kiln_gear(fb, fx - 40, 102 + sy_off, 13, 10, -gphase * 1.4, 0x8E643C);
+                draw_kiln_gear(fb, fx + 62, 116 + sy_off, 16, 10, -gphase * 1.1, 0x6A4B2E);
                 // Broken stone bridge span with jagged fractured end, arched piers & dangling iron chain
                 let bx = 136 + par_far;
                 let bridge_end = bx + 76;
