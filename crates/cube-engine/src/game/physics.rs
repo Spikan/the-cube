@@ -261,7 +261,9 @@ impl CubeGame {
         (x, y)
     }
 
-    /// Shared 2-point swept 45-degree Ice Prism detector used by BOTH live physics and `simulate_aim_preview`.
+    /// Shared swept 45-degree Ice Prism detector used by BOTH live physics and `simulate_aim_preview`.
+    /// Checks the Cube's swept center AND forgiving hitbox edges (`±9px` X, `±11px` Y) so grazing
+    /// a Prism cleanly snaps you dead-center onto the linked cyan highway!
     pub(super) fn find_prism_hit(
         &self,
         px: f32,
@@ -272,12 +274,21 @@ impl CubeGame {
         let cy = py - 12.0;
         let mx = px - vx * 0.5;
         let my = cy - vy * 0.5;
+        const OFFSETS: [(f32, f32); 5] = [
+            (0.0, 0.0),
+            (-9.0, 0.0),
+            (9.0, 0.0),
+            (0.0, -11.0),
+            (0.0, 11.0),
+        ];
         for (sx_p, sy_p) in [(mx, my), (px, cy)] {
-            let tx = (sx_p / 16.0).floor() as i32;
-            let ty = (sy_p / 16.0).floor() as i32;
-            let t = self.tile_at(tx, ty);
-            if matches!(t, RoomTile::PrismSlash | RoomTile::PrismBackslash) {
-                return Some((tx, ty, t));
+            for (ox, oy) in OFFSETS {
+                let tx = ((sx_p + ox) / 16.0).floor() as i32;
+                let ty = ((sy_p + oy) / 16.0).floor() as i32;
+                let t = self.tile_at(tx, ty);
+                if matches!(t, RoomTile::PrismSlash | RoomTile::PrismBackslash) {
+                    return Some((tx, ty, t));
+                }
             }
         }
         None
