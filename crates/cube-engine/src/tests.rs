@@ -452,8 +452,12 @@ fn new_game_starts_in_frost_causeway_and_moat_fall_teaches_mechanics() {
             break;
         }
     }
-    assert_eq!(g.world.mode, Mode::Playing, "New Game must drop straight into Room 0!");
-    assert_eq!(g.world.rooms[g.world.cur_room].key, "frost_causeway");
+    assert_eq!(g.world.mode, Mode::Playing, "New Game must drop straight into the alpine opening!");
+    assert_eq!(g.world.rooms[g.world.cur_room].key, "glacier_run");
+
+    // Enter frost_causeway to verify moat fall protection & recovery
+    let r00 = g.room_by_key("frost_causeway").unwrap();
+    g.enter_room(r00, 68.0, 144.0, None);
 
     // Falling down the sheer moat deals 1 dmg, grants i-frames, recovers before pit & triggers hint!
     let prev_hp = g.world.player.hp;
