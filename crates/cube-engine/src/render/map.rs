@@ -14,17 +14,24 @@ impl CubeGame {
     pub(super) fn render_pause_map(&self, fb: &mut [u32]) {
         fill_rect_alpha(fb, 0, 0, SCREEN_W as i32, SCREEN_H as i32, 0x07050E, 232);
         crate::gfx::draw_bevel_panel(fb, 18, 12, 444, 246, 0x0A0714, 0x05030B, 0x7CF3FF, 0x2A4F7A);
-        draw_gothic_header(fb, 118, 22, "THE ASHEN BELFRY", 0x9DEFFF, 1, 2);
+        let header_title = if self.world.rooms[self.world.cur_room].key == "glacier_run" {
+            "GLACIER RUN"
+        } else {
+            "THE ASHEN BELFRY"
+        };
+        draw_gothic_header(fb, 118, 22, header_title, 0x9DEFFF, 1, 2);
         let secs = self.world.run_ticks / 60;
         let visited_cnt = self.world.rooms.iter().filter(|r| r.visited).count();
-        draw_text_shadow(
-            fb,
-            246,
-            22,
-            &format!("{}/{} rooms   {}%   {}:{:02}", visited_cnt, self.world.rooms.len(), self.live_completion_pct(), secs / 60, secs % 60),
-            0xFFE26A,
-            1,
+        let stats_lbl = format!(
+            "{}/{} rooms   {}%   {}:{:02}",
+            visited_cnt,
+            self.world.rooms.len(),
+            self.live_completion_pct(),
+            secs / 60,
+            secs % 60
         );
+        let stats_w = crate::font::text_width(&stats_lbl, 1);
+        draw_text_shadow(fb, 450 - stats_w, 22, &stats_lbl, 0xFFE26A, 1);
 
         // Fit the entire LDtk world layout (`world_x`, `world_y`, `w*16`, `h*16`) cleanly into the map viewport!
         let (vp_x, vp_y, vp_w, vp_h) = (26.0f32, 42.0f32, 428.0f32, 154.0f32);

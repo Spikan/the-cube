@@ -302,12 +302,12 @@ impl CubeGame {
         // Top-right corner radar driven by real LDtk world coords (hidden during boss fights to frame top Bell!)
         if !self.room_boss_locked() {
         let cur_r = &self.world.rooms[self.world.cur_room];
-        let mm_x0 = SCREEN_W as i32 - 64;
+        let mm_x0 = SCREEN_W as i32 - 60;
         let mm_y0 = 8;
-        let (mm_w, mm_h) = (56i32, 34i32);
+        let (mm_w, mm_h) = (52i32, 30i32);
         let cur_cx = cur_r.world_x as f32 + (cur_r.w as f32 * TILE as f32) * 0.5;
         let cur_cy = cur_r.world_y as f32 + (cur_r.h as f32 * TILE as f32) * 0.5;
-        let mm_scale = 0.015f32;
+        let mm_scale = 0.024f32;
         let pulse_exit = if (self.world.tick / 16) % 2 == 0 { 0xFFE27A } else { 0xFF8838 };
         crate::gfx::draw_bevel_panel(fb, mm_x0, mm_y0, mm_w, mm_h, 0x090612, 0x05030B, 0x6A6094, 0x2A2342);
         for (ri, r) in self.world.rooms.iter().enumerate() {
@@ -432,12 +432,14 @@ impl CubeGame {
                 225
             };
             let b = floor_biome(biome_id);
-            let cy = 88;
-            fill_rect_alpha(fb, 0, cy - 22, SCREEN_W as i32, 46, 0x06040C, (alpha * 5) / 10);
+            let cy = 36;
+            let bar_w = 244;
+            let bar_x = (SCREEN_W as i32 - bar_w) / 2;
+            fill_rect_alpha(fb, bar_x, cy - 16, bar_w, 34, 0x06040C, (alpha * 5) / 10);
             if alpha > 75 {
-                fill_rect_alpha(fb, 130, cy - 16, 220, 1, b.mote_color, alpha / 2);
-                draw_gothic_header(fb, 240, cy - 10, b.name, 0xF4F8FF, 2, 3);
-                draw_text_centered(fb, 240, cy + 10, b.sub, b.mote_color, 1);
+                fill_rect_alpha(fb, bar_x + 14, cy - 13, bar_w - 28, 1, b.mote_color, alpha / 2);
+                draw_gothic_header(fb, 240, cy - 9, b.name, 0xF4F8FF, 1, 2);
+                draw_text_centered(fb, 240, cy + 5, b.sub, b.mote_color, 1);
             }
         }
         }
