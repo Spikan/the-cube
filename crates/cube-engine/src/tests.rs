@@ -4,7 +4,7 @@ use std::collections::{HashSet, VecDeque};
 #[test]
 fn act1_world_has_10_rooms_zero_overlaps_exact_32px_links_and_third_person_dialogue() {
     let rooms = build_world();
-    assert_eq!(rooms.len(), 16, "Act 1 must have 16 focused rooms!");
+    assert_eq!(rooms.len(), 17, "Act 1 must have 17 focused rooms!");
 
     for r in &rooms {
         for line in &r.tablets {
@@ -77,7 +77,7 @@ fn act1_world_has_10_rooms_zero_overlaps_exact_32px_links_and_third_person_dialo
             }
         }
     }
-    assert_eq!(seen.len(), 16, "All 16 Act 1 rooms must be connected!");
+    assert_eq!(seen.len(), 17, "All 17 Act 1 rooms must be connected!");
 }
 
 #[test]
@@ -600,7 +600,7 @@ fn ldtk_export_round_trips_all_10_rooms_and_png_sprite_overrides_blit() {
 
     let mut g = CubeGame::new(48_000, 0);
     let n = g.load_ldtk_json(&json).expect("LDtk export must parse cleanly!");
-    assert_eq!(n, 16);
+    assert_eq!(n, 17);
     assert_eq!(g.world.rooms[1].bumpers.len(), rooms[1].bumpers.len());
     assert_eq!(g.world.rooms[3].ashton, rooms[3].ashton);
     assert_eq!(g.world.rooms[7].spawns.len(), rooms[7].spawns.len());
@@ -3890,4 +3890,140 @@ fn uncle_semtex_sticks_detonates_boosts_safely_and_returns() {
     assert!(saw_hop, "Option C blast near Cube must give a joyful mini-hop impulse!");
     assert_eq!(g.world.player.hp, start_hp, "Uncle Semtex must deal ZERO self-damage!");
     assert!(g.world.player.semtex.is_none(), "Uncle Semtex must return cleanly to The Cube!");
+}
+
+#[test]
+fn r16_justins_nook_passive_fails_aim_launch_hits_bell_and_reward_is_once() {
+    // 1. Passive hold-RIGHT off KickerRight (8,14) must touch ZERO bells and fall toward the abyss!
+    let mut g = CubeGame::new(48_000, 0);
+    g.restart(0, true);
+    g.world.fx.fade_alpha = 0;
+    g.world.fx.fade_dir = 0;
+    let r16 = g.room_by_key("justins_nook").expect("justins_nook must exist!");
+    g.enter_room(r16, 48.0, 240.0, None);
+    g.world.progress.seen_flags = u64::MAX;
+    g.world.dialogue = None;
+    g.world.fx.room_grace = 0;
+    g.world.player.vx = 3.45;
+    g.world.player.on_ground = true;
+
+    let mut max_bell = 0u8;
+    for _ in 0..160 {
+        let _ = g.step_frame(InputState { buttons: btn::RIGHT }, false, false);
+        max_bell = max_bell.max(g.world.player.bell_pitch_step);
+    }
+    assert_eq!(max_bell, 0, "Passive hold-Right in R16 must NOT touch any Bell!");
+
+    // 2. Active Aim-Launch at Kicker apex hits Bell 1 (288,176)!
+    let mut g2 = CubeGame::new(48_000, 0);
+    g2.restart(0, true);
+    g2.world.fx.fade_alpha = 0;
+    g2.world.fx.fade_dir = 0;
+    g2.enter_room(r16, 48.0, 240.0, None);
+    g2.world.progress.seen_flags = u64::MAX;
+    g2.world.dialogue = None;
+    g2.world.fx.room_grace = 0;
+    g2.world.player.vx = 3.45;
+    g2.world.player.on_ground = true;
+
+    let mut b1_hit = false;
+    g2.set_analog_aim(1.0, -0.22);
+    for f in 0..180 {
+        let slide_held = (34..41).contains(&f);
+        let _ = g2.step_frame(InputState { buttons: btn::RIGHT }, slide_held, false);
+        if g2.world.player.bell_pitch_step >= 1 {
+            b1_hit = true;
+            break;
+        }
+    }
+    assert!(b1_hit, "Active Aim-Launch from R16 Kicker must ring Bell 1! last=({:.1},{:.1})", g2.world.player.px, g2.world.player.py);
+
+    // 3. Talking to Purple Justin grants +150g ONCE and never double-awards!
+    let mut g3 = CubeGame::new(48_000, 0);
+    g3.restart(0, true);
+    g3.world.fx.fade_alpha = 0;
+    g3.world.fx.fade_dir = 0;
+    g3.enter_room(r16, 848.0, 144.0, None);
+    g3.world.dialogue = None;
+    g3.world.fx.room_grace = 0;
+    let gold_before = g3.world.progress.gold;
+    let _ = g3.step_frame(InputState { buttons: btn::UP }, false, false);
+    assert_eq!(g3.world.progress.gold, gold_before + 150, "First talk with Purple Justin must award +150g!");
+    assert!((g3.world.progress.seen_flags & crate::game::dialogue::SEEN_JUSTIN_R16) != 0);
+    g3.world.dialogue = None;
+    let _ = g3.step_frame(InputState::default(), false, false);
+    let _ = g3.step_frame(InputState { buttons: btn::UP }, false, false);
+    assert_eq!(g3.world.progress.gold, gold_before + 150, "Repeat talk with Purple Justin must NOT double-award!");
+}
+
+#[test]
+#[ignore]
+fn render_r16_justins_nook_preview() {
+    let out_dir = std::env::var("OUT_DIR_PREVIEW")
+        .unwrap_or_else(|_| "target/r16_preview".to_string());
+    let _ = std::fs::create_dir_all(&out_dir);
+
+    let load_strip = |bank: &mut crate::png_sheet::SpriteBank, key: crate::png_sheet::SpriteKey, name: &str, cols: usize, rows: usize| {
+        let p = format!("{out_dir}/{name}.rgba");
+        let meta_p = format!("{out_dir}/{name}.meta");
+        if let (Ok(rgba), Ok(meta)) = (std::fs::read(&p), std::fs::read_to_string(&meta_p)) {
+            let mut it = meta.split_whitespace().filter_map(|s| s.parse::<usize>().ok());
+            if let (Some(w), Some(h)) = (it.next(), it.next()) {
+                let _ = bank.set_grid_rgba(key, w, h, cols, rows, &rgba);
+            }
+        }
+    };
+
+    let write_ppm = |fb: &[u32], name: &str| {
+        let mut raw = Vec::with_capacity(SCREEN_W * SCREEN_H * 3);
+        for &c in fb {
+            raw.push(((c >> 16) & 0xFF) as u8);
+            raw.push(((c >> 8) & 0xFF) as u8);
+            raw.push((c & 0xFF) as u8);
+        }
+        let ppm_path = format!("{out_dir}/{name}.ppm");
+        let mut bytes = format!("P6\n{} {}\n255\n", SCREEN_W, SCREEN_H).into_bytes();
+        bytes.extend_from_slice(&raw);
+        std::fs::write(&ppm_path, bytes).expect("write ppm");
+        println!("WROTE {ppm_path}");
+    };
+
+    let mut g = CubeGame::new(48_000, 0);
+    load_strip(&mut g.sprites, crate::png_sheet::SpriteKey::Cube, "cube", 4, 2);
+    load_strip(&mut g.sprites, crate::png_sheet::SpriteKey::PurpleJustin, "purple_justin", 4, 1);
+    load_strip(&mut g.sprites, crate::png_sheet::SpriteKey::TarnishedBell, "bell", 1, 1);
+    load_strip(&mut g.sprites, crate::png_sheet::SpriteKey::WallTorch, "torch", 4, 1);
+
+    g.restart(0, true);
+    g.world.menu.pending_r00_intro = false;
+    g.world.progress.seen_flags = 0;
+    let r16 = g.room_by_key("justins_nook").unwrap();
+
+    // 1. Start balcony looking across Kicker -> Bell 1 -> Prism
+    g.enter_room(r16, 72.0, 240.0, None);
+    g.world.fx.fade_dir = 0;
+    g.world.fx.fade_alpha = 0;
+    for _ in 0..30 {
+        let _ = g.step_frame(InputState::default(), false, false);
+    }
+    g.render();
+    write_ppm(&g.fb, "r16_start");
+
+    // 2. Purple Justin perched balcony with [Up] prompt
+    g.enter_room(r16, 824.0, 144.0, None);
+    g.world.fx.fade_dir = 0;
+    g.world.fx.fade_alpha = 0;
+    for _ in 0..24 {
+        let _ = g.step_frame(InputState::default(), false, false);
+    }
+    g.render();
+    write_ppm(&g.fb, "r16_justin");
+
+    // 3. Talking to Purple Justin (portrait + line + +150g!)
+    let _ = g.step_frame(InputState { buttons: btn::UP }, false, false);
+    for _ in 0..85 {
+        let _ = g.step_frame(InputState::default(), false, false);
+    }
+    g.render();
+    write_ppm(&g.fb, "r16_dialogue");
 }

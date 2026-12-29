@@ -260,6 +260,7 @@ fn load_external_assets(game: &mut CubeGame, root: &std::path::Path) -> (usize, 
         ("pedestal", SpriteKey::Pedestal),
         ("torch", SpriteKey::WallTorch),
         ("uncle_semtex", SpriteKey::UncleSemtex),
+        ("purple_justin", SpriteKey::PurpleJustin),
     ];
     let mut sprites_loaded = 0usize;
     for &(stem, key) in sprite_files {

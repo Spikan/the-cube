@@ -115,6 +115,7 @@ impl DialogueBank {
                                         "ashton" => Speaker::Ashton,
                                         "tablet" => Speaker::Tablet,
                                         "merchant" => Speaker::Merchant,
+                                        "justin" => Speaker::PurpleJustin,
                                         _ => Speaker::Cube,
                                     };
                                     lines.push((speaker, txt.to_string()));
@@ -146,6 +147,7 @@ impl DialogueBank {
                                         "ashton" => Speaker::Ashton,
                                         "tablet" => Speaker::Tablet,
                                         "merchant" => Speaker::Merchant,
+                                        "justin" => Speaker::PurpleJustin,
                                         _ => Speaker::Cube,
                                     };
                                     lines.push((speaker, txt.to_string()));
@@ -175,6 +177,8 @@ impl DialogueBank {
 pub const SEEN_R00_INTRO: u64 = 1u64 << 16;
 /// Bit in `seen_flags: u64` marking that the player has met the Merchant Pilgrim in `R01`.
 pub const SEEN_MERCHANT_INTRO: u64 = 1u64 << 17;
+/// Bit in `seen_flags: u64` marking that the player found Purple Justin in `R16` (`justins_nook`).
+pub const SEEN_JUSTIN_R16: u64 = 1u64 << 18;
 
 impl CubeGame {
     /// Proto Man–style drop-in: when the player reaches the `R00` exit door for the first time,
@@ -547,6 +551,42 @@ impl CubeGame {
                     (Speaker::Merchant, "Keep gathering those shiny yellow circles, friend! My stall will be open for you in Clockwork Keep."),
                     (Speaker::Cube, "Ooh, The Cube is totally gonna win the giant plushie, uh yeah."),
                 ]);
+                self.audio.trigger(Sfx::UiConfirm);
+                return;
+            }
+        }
+        if let Some((jx, jy)) = self.world.rooms[cur].justin {
+            if (self.world.player.px - jx).abs() < 32.0 && (self.world.player.py - jy).abs() < 44.0 {
+                if (self.world.progress.seen_flags & SEEN_JUSTIN_R16) == 0 {
+                    self.world.progress.seen_flags |= SEEN_JUSTIN_R16;
+                    self.world.progress.gold = self.world.progress.gold.saturating_add(150);
+                    self.world.fx.dmg_pops.push(DamagePop {
+                        x: jx,
+                        y: jy - 36.0,
+                        text: "+150g".to_string(),
+                        color: 0xFFD23F,
+                        life: 48,
+                    });
+                    self.spawn_burst(jx, jy - 18.0, 0xC792FF, 18);
+                    self.audio.trigger(Sfx::ItemGet);
+                    if let Some(lines) = self.dialogue_bank.scripted_events.get("justin_r16_intro").cloned() {
+                        let borrowed: Vec<(Speaker, &str)> =
+                            lines.iter().map(|(s, t)| (*s, t.as_str())).collect();
+                        self.start_scripted_dialogue(borrowed);
+                    } else {
+                        self.start_scripted_dialogue(vec![
+                            (Speaker::PurpleJustin, "Oh. Hey. Didn't think anybody actually climbed up here."),
+                            (Speaker::Cube, "Um, hi! The Cube almost fell off like twelve times, uh yeah. Why are you up in the rafters?"),
+                            (Speaker::PurpleJustin, "Quiet. Good view of the ash. Nobody asks you to fix anything up here."),
+                            (Speaker::PurpleJustin, "Here. Take these yellow circles. I don't need 'em anymore."),
+                        ]);
+                    }
+                } else {
+                    self.start_scripted_dialogue(vec![
+                        (Speaker::PurpleJustin, "Still up here. Still just vibing."),
+                        (Speaker::Cube, "Oh cool, The Cube respects a good roof nap, yeah."),
+                    ]);
+                }
                 self.audio.trigger(Sfx::UiConfirm);
                 return;
             }

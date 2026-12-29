@@ -176,6 +176,7 @@ pub fn export_act1_ldtk(rooms: &[WorldRoom]) -> String {
         entity_def_json("Shrine", 15, 24, 32, "#57E37A", ""),
         entity_def_json("Ashton", 16, 16, 28, "#FF8C9E", ""),
         entity_def_json("Merchant", 17, 24, 32, "#FFE27A", ""),
+        entity_def_json("PurpleJustin", 25, 16, 32, "#C792FF", ""),
         entity_def_json("Torch", 18, 8, 16, "#FF9F43", ""),
         entity_def_json("Pedestal", 19, 20, 28, "#70FFDF", ""),
         entity_def_json("Tablet", 20, 16, 24, "#9DEFFF", ""),
@@ -276,6 +277,9 @@ pub fn export_act1_ldtk(rooms: &[WorldRoom]) -> String {
         }
         if let Some((x, y)) = r.merchant {
             push_ent("Merchant", 17, x.round() as i32, y.round() as i32, 24, 32, String::new());
+        }
+        if let Some((x, y)) = r.justin {
+            push_ent("PurpleJustin", 25, x.round() as i32, y.round() as i32, 16, 32, String::new());
         }
         for &(tx, ty) in &r.torches {
             push_ent("Torch", 18, tx, ty, 8, 16, String::new());
@@ -504,6 +508,7 @@ pub fn apply_ldtk_overrides(rooms: &mut [WorldRoom], json: &str) -> Result<usize
                     let mut shrine = None;
                     let mut ashton = None;
                     let mut merchant = None;
+                    let mut justin = None;
                     let mut pit_respawn = None;
                     let mut coins = Vec::new();
 
@@ -646,6 +651,7 @@ pub fn apply_ldtk_overrides(rooms: &mut [WorldRoom], json: &str) -> Result<usize
                             "Shrine" => shrine = Some((ex, ey)),
                             "Ashton" => ashton = Some((ex, ey)),
                             "Merchant" => merchant = Some((ex, ey)),
+                            "PurpleJustin" => justin = Some((ex, ey)),
                             "PitRespawn" => pit_respawn = Some((ex, ey)),
                             "Coin" => coins.push((ex, ey)),
                             "Torch" => torches.push((ex.round() as i32, ey.round() as i32)),
@@ -691,6 +697,7 @@ pub fn apply_ldtk_overrides(rooms: &mut [WorldRoom], json: &str) -> Result<usize
                     room.shrine = shrine;
                     room.ashton = ashton;
                     room.merchant = merchant;
+                    room.justin = justin;
                     room.pit_respawn = pit_respawn;
                     room.coins = coins;
                     if !pedestals.is_empty() {

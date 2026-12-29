@@ -32,6 +32,13 @@
       ["merchant", "Ha! That's Abbey Gold, friend—worth a small fortune! My stall isn't open out here, though."],
       ["merchant", "Come visit me in Clockwork Keep and bring every yellow circle you find. I'll trade you something great!"],
       ["cube", "Ooh, like a prize booth? Ashton really went all out on the set budget, yeah!"]
+    ],
+    "justin_r16_intro": [
+      ["justin", "Oh. Hey. Didn't think anybody actually climbed all the way up here."],
+      ["cube", "Um, hi! The Cube almost fell off like twelve times, uh yeah. Why are you hanging out in the rafters?"],
+      ["justin", "Quiet. Good view of the ash. Nobody asks you to fix anything up here."],
+      ["cube", "Totally fair, yeah! Nice purple hoodie too, real cozy vibes."],
+      ["justin", "Thanks. Here—take these yellow circles. I don't need 'em anymore."]
     ]
   },
   "tablets": [

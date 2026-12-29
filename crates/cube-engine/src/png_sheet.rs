@@ -28,9 +28,10 @@ pub enum SpriteKey {
     Pedestal = 18,
     WallTorch = 19,
     UncleSemtex = 20,
+    PurpleJustin = 21,
 }
 
-pub const SPRITE_KEY_COUNT: usize = 21;
+pub const SPRITE_KEY_COUNT: usize = 22;
 
 #[derive(Clone)]
 pub struct SpriteImage {

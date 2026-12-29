@@ -777,6 +777,30 @@ impl CubeGame {
                 draw_text_centered(fb, mx as i32 + ox, my as i32 - 42 + oy, &msg, 0xFFE27A, 1);
             }
         }
+        if let Some((jx, jy)) = room.justin {
+            let (jsx, jsy) = (jx as i32 + ox, jy as i32 + oy);
+            radial_glow(fb, jsx, jsy - 18, 22, 0x5B2D8E, 34);
+            let j_frame = (self.world.tick as usize / 15) % self.sprites.frame_count(SpriteKey::PurpleJustin).max(1);
+            let j_flip = self.world.player.px < jx;
+            if !self.sprites.blit_frame_bottom_center(
+                SpriteKey::PurpleJustin,
+                fb,
+                jsx,
+                jsy,
+                j_frame,
+                j_flip,
+                false,
+            ) {
+                draw_merchant(fb, jsx, jsy, self.world.tick);
+            }
+            if (self.world.player.px - jx).abs() < 32.0
+                && (self.world.player.py - jy).abs() < 44.0
+                && self.world.dialogue.is_none()
+            {
+                let msg = format!("[{}] Justin", dev.up());
+                draw_text_centered(fb, jsx, jsy - 46, &msg, 0xC792FF, 1);
+            }
+        }
 
         if room.id == 0 && self.world.dialogue.is_none() {
             if (self.world.progress.seen_flags & (1 << 12)) == 0 {

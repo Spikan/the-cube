@@ -251,6 +251,7 @@ pub enum Speaker {
     Cube,
     Ashton,
     Merchant,
+    PurpleJustin,
     Tablet,
 }
 

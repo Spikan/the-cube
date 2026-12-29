@@ -528,6 +528,25 @@ impl CubeGame {
                             draw_cube_portrait(fb, px, py, rising);
                         }
                     }
+                    Speaker::PurpleJustin => {
+                        fill_rect(fb, px, py, 28, 28, 0x180D29);
+                        fill_rect(fb, px + 1, py + 1, 26, 26, 0x321A52);
+                        if self.sprites.has(crate::png_sheet::SpriteKey::PurpleJustin) {
+                            self.sprites.blit_portrait_clipped(
+                                crate::png_sheet::SpriteKey::PurpleJustin,
+                                fb,
+                                px + 1,
+                                py + 1,
+                                26,
+                                26,
+                                false,
+                                true,
+                                0,
+                            );
+                        } else {
+                            draw_cube_portrait(fb, px, py, rising);
+                        }
+                    }
                     _ => {
                         if self.sprites.has(crate::png_sheet::SpriteKey::Cube) {
                             fill_rect(fb, px, py, 28, 28, 0x101321);
@@ -551,6 +570,7 @@ impl CubeGame {
                 let (lbl, lcol) = match cur_sp {
                     Speaker::Ashton => ("Ashton", 0xFF8C9E),
                     Speaker::Merchant => ("Quinn", 0xFFE27A),
+                    Speaker::PurpleJustin => ("Purple Justin", 0xC792FF),
                     _ => ("The Cube", 0x7CF3FF),
                 };
                 draw_text_shadow(fb, 74, by + 6, lbl, lcol, 1);

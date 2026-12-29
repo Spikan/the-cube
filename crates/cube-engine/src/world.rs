@@ -108,6 +108,7 @@ pub struct WorldRoom {
     pub urns: Vec<crate::rooms::Urn>,
     pub shrine: Option<(f32, f32)>,
     pub merchant: Option<(f32, f32)>,
+    pub justin: Option<(f32, f32)>,
     pub ashton: Option<(f32, f32)>,
     pub pit_respawn: Option<(f32, f32)>,
     pub coins: Vec<(f32, f32)>,
@@ -173,6 +174,7 @@ fn blank_room(
         urns: Vec::new(),
         shrine: None,
         merchant: None,
+        justin: None,
         ashton: None,
         pit_respawn: None,
         coins: Vec::new(),
@@ -200,6 +202,7 @@ pub fn build_world() -> Vec<WorldRoom> {
         blank_room(13, "kiln_bridge_overlook", "THE KILN BRIDGE", 4, 150, 52, 40, ROOM_H, RoomKind::Start),
         blank_room(14, "chime_courtyard", "CHIME COURTYARD", 2, 2, -11, 39, 28, RoomKind::Start),
         blank_room(15, "glacier_run", "GLACIER RUN", 1, -158, 11, 96, 32, RoomKind::Start),
+        blank_room(16, "justins_nook", "JUSTIN'S PERCH", 2, 150, -7, 60, 24, RoomKind::Treasure),
     ];
 
     // Doors, room tiles, coordinates, and entities are loaded directly from

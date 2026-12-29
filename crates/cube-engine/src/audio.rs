@@ -289,6 +289,10 @@ impl ChiptuneEngine {
                 // Warm, hollow mystical abbey chime-organ murmur
                 self.ym.play_sfx(PATCH_GOTHIC_ORGAN, 255.0 * j, 272.0 * j, 10.0, 0.038, 0.13, 0, 0.0, 40.0, 0.20);
             }
+            crate::types::Speaker::PurpleJustin => {
+                // Detached, soft low-register hoodie-drifter murmur
+                self.ym.play_sfx(PATCH_SOFT_WOOD, 212.0 * j, 198.0 * j, 12.0, 0.034, 0.12, 0, 0.0, 46.0, 0.18);
+            }
             crate::types::Speaker::Tablet => {
                 // Soft solemn stone-etch tick on carved abbey steles
                 self.ym.play_sfx(PATCH_WOOD_SMASH, 148.0 * j, 88.0 * j, 22.0, 0.018, 0.085, 0, 0.05, 52.0, 0.16);
