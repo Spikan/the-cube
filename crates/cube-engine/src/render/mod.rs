@@ -802,11 +802,7 @@ impl CubeGame {
             }
         }
 
-        if room.id == 0 && self.world.dialogue.is_none() {
-            if (self.world.progress.seen_flags & (1 << 12)) == 0 {
-                draw_text_centered(fb, 88 + ox, 108 + oy, "Hold Down on slopes", 0x9DEFFF, 1);
-            }
-        } else if room.id == 1
+        if room.id == 1
             && (self.world.progress.seen_flags & (1 << 14)) == 0
             && self.world.player.px > 96.0
             && self.world.dialogue.is_none()

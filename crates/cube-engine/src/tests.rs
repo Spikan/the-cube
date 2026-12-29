@@ -913,7 +913,7 @@ fn ice_kicker_launches_skating_cube_without_disturbing_slow_walk() {
     g.world.player.wall_hit_cd = 0;
     g.step_frame(
         InputState {
-            buttons: btn::RIGHT | btn::DOWN,
+            buttons: btn::RIGHT | btn::JUMP,
         },
         false,
         false,
@@ -1362,7 +1362,7 @@ fn slopes_respect_uphill_and_idle_and_r04_slope_feeds_kicker() {
     g.world.player.on_ground = true;
     let mut launched = false;
     for _ in 0..6 {
-        g.step_frame(InputState { buttons: btn::RIGHT | btn::DOWN }, false, false);
+        g.step_frame(InputState { buttons: btn::RIGHT | btn::JUMP }, false, false);
         if g.world.player.vy < -5.0 {
             launched = true;
             break;
@@ -1622,7 +1622,7 @@ fn act1_headless_playthrough_verifies_key_jumps_and_prism_chains() {
     g.step_frame(InputState::default(), false, false);
     let mut cleared_moat = false;
     for _ in 0..140 {
-        g.step_frame(InputState { buttons: btn::RIGHT | btn::DOWN }, false, false);
+        g.step_frame(InputState { buttons: btn::RIGHT }, false, false);
         if g.world.player.px >= 720.0 && g.world.rooms[g.world.cur_room].key == "frost_causeway" {
             cleared_moat = true;
             break;
@@ -1967,12 +1967,12 @@ fn r00_aim_to_bell_tutorial_gap_requires_aimed_launch_or_bell_bounce() {
     g3.world.player.py = 240.0;
     g3.world.player.on_ground = true;
     g3.world.player.vx = 2.2;
-    g3.world.player.skating = true;
+    g3.world.player.slide_timer = 18;
     let mut landed_far = false;
     let mut hit_bell = false;
     let mut max_x = 0.0f32;
     for _ in 0..140 {
-        let _ = g3.step_frame(InputState { buttons: btn::RIGHT | btn::DOWN }, false, false);
+        let _ = g3.step_frame(InputState { buttons: btn::RIGHT }, false, false);
         if g3.world.player.py < 260.0 {
             max_x = max_x.max(g3.world.player.px);
         }
@@ -2330,6 +2330,7 @@ fn r01_kicker_automatically_chains_two_bells_into_prism() {
     let r1 = g.room_by_key("silent_narthex").unwrap();
     g.enter_room(r1, 320.0, 304.0, None);
     g.world.player.vx = 3.45;
+    g.world.player.slide_timer = 22;
     g.world.player.skating = true;
     g.world.player.on_ground = true;
 
@@ -2337,7 +2338,8 @@ fn r01_kicker_automatically_chains_two_bells_into_prism() {
     let mut hit_prism = false;
     for _ in 0..90 {
         let prev_vy = g.world.player.vy;
-        let _ = g.step_frame(InputState { buttons: btn::RIGHT | btn::DOWN }, false, false);
+        let btns = if g.world.player.px >= 380.0 && g.world.player.px <= 404.0 { btn::RIGHT | btn::JUMP } else { btn::RIGHT };
+        let _ = g.step_frame(InputState { buttons: btns }, false, false);
         max_combo = max_combo.max(g.world.player.bell_pitch_step);
         if prev_vy < 0.0 && g.world.player.vy > 2.5 && g.world.player.px >= 600.0 {
             hit_prism = true;
@@ -2362,7 +2364,7 @@ fn r07_floor_kickers_launch_directly_into_bells() {
     g.world.fx.fade_alpha = 0;
     g.world.fx.fade_dir = 0;
     let r7 = g.room_by_key("first_kiln").unwrap();
-    g.enter_room(r7, 140.0, 320.0, None);
+    g.enter_room(r7, 188.0, 320.0, None);
     g.world.enemies.clear(); // isolate Kicker -> Bell geometry check
     g.world.rooms[r7].cleared = true;
     g.world.progress.seen_flags = u64::MAX;
@@ -2370,12 +2372,13 @@ fn r07_floor_kickers_launch_directly_into_bells() {
     g.world.fx.room_grace = 0;
     g.world.fx.boss_drop_timer = 0;
     g.world.player.vx = 3.45;
+    g.world.player.slide_timer = 14;
     g.world.player.skating = true;
     g.world.player.on_ground = true;
 
     let mut hit_bell = false;
     for _ in 0..80 {
-        let _ = g.step_frame(InputState { buttons: btn::RIGHT | btn::DOWN }, false, false);
+        let _ = g.step_frame(InputState { buttons: btn::RIGHT }, false, false);
         if g.world.player.bell_pitch_step > 0 {
             hit_bell = true;
             break;
@@ -2492,12 +2495,14 @@ fn math_check_r02_zigzag_r04_kicker_and_r11_bay3_prism() {
     g4a.world.dialogue = None;
     g4a.world.fx.room_grace = 0;
     g4a.world.player.vx = 3.45;
+    g4a.world.player.slide_timer = 0;
     g4a.world.player.on_ground = true;
-    g4a.set_analog_aim(0.95, -0.32);
+    g4a.set_analog_aim(0.88, -0.47);
     let mut r4_aim_hits = 0u8;
     for f in 0..140 {
-        let slide_held = (36..48).contains(&f);
-        let _ = g4a.step_frame(InputState { buttons: btn::RIGHT | btn::DOWN }, slide_held, false);
+        let slide_held = (32..40).contains(&f);
+        let btns = if g4a.world.player.px >= 164.0 && g4a.world.player.px <= 178.0 { btn::RIGHT | btn::JUMP } else { btn::RIGHT };
+        let _ = g4a.step_frame(InputState { buttons: btns }, slide_held, false);
         r4_aim_hits = r4_aim_hits.max(g4a.world.player.bell_pitch_step);
     }
     eprintln!("R04 passive={r4_pass_hits} ({:.1},{:.1}) | aim={r4_aim_hits} ({:.1},{:.1})", g4p.world.player.px, g4p.world.player.py, g4a.world.player.px, g4a.world.player.py);
@@ -2521,7 +2526,8 @@ fn math_check_r02_zigzag_r04_kicker_and_r11_bay3_prism() {
     let mut b3_trace = Vec::new();
     for f in 0..160 {
         let slide_held = (35..46).contains(&f);
-        let _ = g11.step_frame(InputState { buttons: btn::RIGHT | btn::DOWN }, slide_held, false);
+        let btns = if g11.world.player.px >= 1044.0 && g11.world.player.px <= 1058.0 { btn::RIGHT | btn::JUMP } else { btn::RIGHT };
+        let _ = g11.step_frame(InputState { buttons: btns }, slide_held, false);
         r11_hits = r11_hits.max(g11.world.player.bell_pitch_step);
         if f % 8 == 0 {
             b3_trace.push(format!("({:.0},{:.0})", g11.world.player.px, g11.world.player.py));
@@ -3943,7 +3949,8 @@ fn r16_justins_nook_passive_fails_aim_launch_hits_bell_and_reward_is_once() {
     g2.set_analog_aim(1.0, -0.45);
     for f in 0..180 {
         let slide_held = (24..31).contains(&f);
-        let _ = g2.step_frame(InputState { buttons: btn::RIGHT | btn::DOWN }, slide_held, false);
+        let btns = if g2.world.player.px >= 122.0 && g2.world.player.px <= 144.0 { btn::RIGHT | btn::JUMP } else { btn::RIGHT };
+        let _ = g2.step_frame(InputState { buttons: btns }, slide_held, false);
         if g2.world.player.bell_pitch_step >= 1 {
             b1_hit = true;
             break;

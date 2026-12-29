@@ -470,16 +470,16 @@ impl CubeGame {
         None
     }
 
-    /// One-way stone launch ramp: zero hidden `skating` state!
-    /// Launches ONLY on an active player input: `Dash` (`slide_timer > 0`),
-    /// `Jump` (`jump_buf > 0`), or `Dive-Pump` (holding `Down` while fast!).
+    /// One-way stone launch slope lip: zero `Hold Down` gimmick!
+    /// Launches when you actively `Dash` (`slide_timer > 0`), press/buffer `Jump` (`jump_buf > 0`),
+    /// or carry real downhill shred speed (`>= 5.5`, e.g. Glacier Run ski-jump!).
     pub(super) fn check_ice_kicker(&mut self) -> bool {
         if self.world.player.prism_cd > 0 {
             return false;
         }
         let fast = self.world.player.slide_timer > 0
             || self.world.player.jump_buf > 0
-            || (self.world.input.prev_down && self.world.player.vx.abs() >= 2.2);
+            || self.world.player.vx.abs() >= 5.5;
         let Some((ty, nvx, nvy)) = self.find_ice_kicker(
             self.world.player.px,
             self.world.player.py,
@@ -1147,7 +1147,7 @@ impl CubeGame {
         was_ground: bool,
         left_now: bool,
         right_now: bool,
-        down_now: bool,
+        _down_now: bool,
     ) -> Option<RoomTile> {
         if self.world.player.vy < -0.5 || self.world.player.clinging_wall != 0 {
             return None;
@@ -1198,11 +1198,9 @@ impl CubeGame {
                     || (downhill_dir < 0.0 && right_now && !left_now);
             let walk_spd = super::WALK_SPD + self.world.progress.stats.skate_bonus * 0.45;
 
-            if down_now || moving_downhill {
-                // Automatic downhill acceleration — holding Down pumps even harder (*Tiny Wings*)!
-                let accel = if down_now { 0.46 } else { 0.30 };
-                let cap = if down_now { 8.4 } else { 6.8 };
-                self.world.player.vx = (self.world.player.vx + downhill_dir * accel).clamp(-cap, cap);
+            if moving_downhill || self.world.player.vx * downhill_dir > 0.25 {
+                // Smooth automatic downhill acceleration — zero `Hold Down` gimmick required!
+                self.world.player.vx = (self.world.player.vx + downhill_dir * 0.42).clamp(-8.4, 8.4);
                 if self.world.player.vx.abs() > 1.2 {
                     self.world.player.skating = true;
                 }
