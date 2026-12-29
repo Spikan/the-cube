@@ -4,7 +4,7 @@ use std::collections::{HashSet, VecDeque};
 #[test]
 fn act1_world_has_10_rooms_zero_overlaps_exact_32px_links_and_third_person_dialogue() {
     let rooms = build_world();
-    assert_eq!(rooms.len(), 15, "Act 1 must have 15 focused rooms!");
+    assert_eq!(rooms.len(), 16, "Act 1 must have 16 focused rooms!");
 
     for r in &rooms {
         for line in &r.tablets {
@@ -77,7 +77,7 @@ fn act1_world_has_10_rooms_zero_overlaps_exact_32px_links_and_third_person_dialo
             }
         }
     }
-    assert_eq!(seen.len(), 15, "All 15 Act 1 rooms must be connected!");
+    assert_eq!(seen.len(), 16, "All 16 Act 1 rooms must be connected!");
 }
 
 #[test]
@@ -596,7 +596,7 @@ fn ldtk_export_round_trips_all_10_rooms_and_png_sprite_overrides_blit() {
 
     let mut g = CubeGame::new(48_000, 0);
     let n = g.load_ldtk_json(&json).expect("LDtk export must parse cleanly!");
-    assert_eq!(n, 15);
+    assert_eq!(n, 16);
     assert_eq!(g.world.rooms[1].bumpers.len(), rooms[1].bumpers.len());
     assert_eq!(g.world.rooms[3].ashton, rooms[3].ashton);
     assert_eq!(g.world.rooms[7].spawns.len(), rooms[7].spawns.len());
@@ -3809,4 +3809,34 @@ fn playtest_r14_report() {
     for leg in &f_legs {
         println!("   f={:3} dir={:?} at ({},{})", leg.0, leg.1, leg.2, leg.3);
     }
+}
+
+#[test]
+fn glacier_run_chill_downhill_shreds_into_frost_causeway() {
+    let mut g = CubeGame::new(48_000, 0);
+    g.world.mode = Mode::Playing;
+    g.world.dialogue = None;
+    let r15 = g.room_by_key("glacier_run").expect("glacier_run room must exist");
+    let r00 = g.room_by_key("frost_causeway").expect("frost_causeway room must exist");
+    g.enter_room(r15, 64.0, 72.0, None);
+    let start_hp = g.world.player.hp;
+    let mut max_vx = 0.0f32;
+    let mut reached_r00_at = None;
+
+    // Pure chill ride: hold Right + Down dive down the alpine ski run!
+    for f in 0..900 {
+        let _ = g.step_frame(InputState { buttons: btn::RIGHT | btn::DOWN }, false, false);
+        max_vx = max_vx.max(g.world.player.vx);
+        if g.world.cur_room == r00 {
+            reached_r00_at = Some(f);
+            break;
+        }
+    }
+    assert_eq!(g.world.player.hp, start_hp, "Glacier Run must be zero-danger (no damage taken)!");
+    assert!(max_vx >= 4.0, "Glacier Run slopes/kickers should build fast alpine speed (max_vx={max_vx:.2})");
+    assert!(
+        reached_r00_at.is_some(),
+        "Holding Right+Down on Glacier Run must shred cleanly into frost_causeway (ended at room {} px={:.1} py={:.1} max_vx={max_vx:.2})",
+        g.world.cur_room, g.world.player.px, g.world.player.py
+    );
 }
