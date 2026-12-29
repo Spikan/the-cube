@@ -1342,9 +1342,9 @@ fn slopes_respect_uphill_and_idle_and_r04_slope_feeds_kicker() {
         g.step_frame(InputState { buttons: btn::RIGHT }, false, false);
     }
     assert!(
-        g.world.player.skating && g.world.player.vx > 2.8,
-        "Running uphill on slope must boost momentum! skating={}, vx={}",
-        g.world.player.skating, g.world.player.vx
+        g.world.player.vx > 0.5 && g.world.player.vx <= 3.46,
+        "Running uphill on slope must stay controlled (no turbo boost)! vx={}",
+        g.world.player.vx
     );
 
     // Physics lip-probe guard: riding right fast over a SlopeUpRight directly into a KickerRight MUST launch!
@@ -2497,7 +2497,7 @@ fn math_check_r02_zigzag_r04_kicker_and_r11_bay3_prism() {
     let mut r4_aim_hits = 0u8;
     for f in 0..140 {
         let slide_held = (36..48).contains(&f);
-        let _ = g4a.step_frame(InputState { buttons: btn::RIGHT }, slide_held, false);
+        let _ = g4a.step_frame(InputState { buttons: btn::RIGHT | btn::DOWN }, slide_held, false);
         r4_aim_hits = r4_aim_hits.max(g4a.world.player.bell_pitch_step);
     }
     eprintln!("R04 passive={r4_pass_hits} ({:.1},{:.1}) | aim={r4_aim_hits} ({:.1},{:.1})", g4p.world.player.px, g4p.world.player.py, g4a.world.player.px, g4a.world.player.py);

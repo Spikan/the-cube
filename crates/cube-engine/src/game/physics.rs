@@ -1094,8 +1094,8 @@ impl CubeGame {
     pub(super) fn slope_floor_y(tile: RoomTile, tx: i32, ty: i32, px: f32) -> Option<f32> {
         let u = (px - tx as f32 * 16.0).clamp(0.0, 16.0);
         match tile {
-            RoomTile::SlopeUpRight => Some((ty + 1) as f32 * 16.0 - u),
-            RoomTile::SlopeUpLeft => Some(ty as f32 * 16.0 + u),
+            RoomTile::SlopeUpRight | RoomTile::KickerRight => Some((ty + 1) as f32 * 16.0 - u),
+            RoomTile::SlopeUpLeft | RoomTile::KickerLeft => Some(ty as f32 * 16.0 + u),
             _ => None,
         }
     }
@@ -1164,8 +1164,8 @@ impl CubeGame {
         self.cash_out_air_chain();
 
         let downhill_dir = match tile {
-            RoomTile::SlopeUpLeft => 1.0,
-            RoomTile::SlopeUpRight => -1.0,
+            RoomTile::SlopeUpLeft | RoomTile::KickerLeft => 1.0,
+            RoomTile::SlopeUpRight | RoomTile::KickerRight => -1.0,
             _ => 0.0,
         };
         if downhill_dir != 0.0 {
@@ -1186,17 +1186,18 @@ impl CubeGame {
                     self.world.player.skating = true;
                 }
             } else if moving_uphill {
-                // Uphill booster: running up a 45° ramp builds crisp launch momentum into Kickers!
+                // Natural uphill physics: no artificial uphill turbo!
+                // Running uphill settles gently below flat-ground run speed, and gravity bleeds excess speed.
                 let uphill_dir = -downhill_dir;
-                let boost_cap = (walk_spd + 1.75).max(5.2);
-                if self.world.player.vx.abs() < boost_cap {
-                    self.world.player.vx =
-                        (self.world.player.vx + uphill_dir * 0.22).clamp(-boost_cap, boost_cap);
+                let uphill_cap = (walk_spd * 0.85).max(2.6);
+                if self.world.player.vx.abs() > uphill_cap {
+                    self.world.player.vx += downhill_dir * 0.09;
+                    if self.world.player.vx.abs() < uphill_cap {
+                        self.world.player.vx = uphill_dir * uphill_cap;
+                    }
                 } else {
-                    self.world.player.vx += downhill_dir * 0.06;
-                }
-                if self.world.player.vx.abs() > 2.4 {
-                    self.world.player.skating = true;
+                    self.world.player.vx =
+                        (self.world.player.vx + uphill_dir * 0.14).clamp(-uphill_cap, uphill_cap);
                 }
             } else if self.world.player.vx.abs() < 1.8 {
                 // Stay calmly planted when standing idle on a slope instead of creeping backward!
