@@ -1525,11 +1525,19 @@ impl CubeGame {
                     self.world.player.visual_angle,
                 );
             }
-            if !self.sprites.blit_bottom_center_transformed(
+            let cube_col = (self.world.tick as usize / 28) % self.sprites.frame_count(SpriteKey::Cube).max(1);
+            let cube_row = if self.world.player.hp <= 2 && self.sprites.row_count(SpriteKey::Cube) >= 2 {
+                1
+            } else {
+                0
+            };
+            if !self.sprites.blit_grid_bottom_center_transformed(
                 SpriteKey::Cube,
                 fb,
                 cube_sx,
                 cube_sy,
+                cube_col,
+                cube_row,
                 !self.world.player.facing_right,
                 hurt_blink,
                 self.world.player.visual_angle,

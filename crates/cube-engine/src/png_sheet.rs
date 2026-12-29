@@ -226,17 +226,18 @@ impl SpriteBank {
             return false;
         };
         let fw = img.frame_w;
+        let fh = img.frame_h;
         let x0 = x + (box_w - fw as i32) / 2;
         let y0 = if top_crop {
             y + 2 + y_offset
         } else {
-            y + (box_h - img.h as i32) / 2 + y_offset
+            y + (box_h - fh as i32) / 2 + y_offset
         };
         let min_x = x.max(0);
         let max_x = (x + box_w).min(SCREEN_W as i32);
         let min_y = y.max(0);
         let max_y = (y + box_h).min(SCREEN_H as i32);
-        for py in 0..img.h {
+        for py in 0..fh {
             let dy = y0 + py as i32;
             if dy < min_y || dy >= max_y {
                 continue;

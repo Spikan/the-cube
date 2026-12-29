@@ -124,84 +124,140 @@ impl Stats {
 
 pub fn draw_item_icon(fb: &mut [u32], x: i32, y: i32, id: ItemId) {
     let col = id.color();
-    fill_rect(fb, x, y, 10, 10, 0x101321);
-    stroke_rect(fb, x, y, 10, 10, col);
+    let ink = 0x120A18;
+    // Free-floating crisp dark-ink-outlined 12x12 pixel-art relics (no clunky square box!)
     match id {
         ItemId::RimeHeart => {
-            fill_rect(fb, x + 2, y + 3, 6, 3, col);
-            fill_rect(fb, x + 3, y + 6, 4, 1, col);
-            put_px(fb, x + 4, y + 7, col);
-            put_px(fb, x + 3, y + 3, 0xFFFFFF);
+            // Faceted glowing crystal heart
+            fill_rect(fb, x + 1, y + 1, 4, 2, ink);
+            fill_rect(fb, x + 5, y + 1, 4, 2, ink);
+            fill_rect(fb, x, y + 2, 10, 4, ink);
+            fill_rect(fb, x + 1, y + 6, 8, 2, ink);
+            fill_rect(fb, x + 3, y + 8, 4, 2, ink);
+            fill_rect(fb, x + 2, y + 2, 2, 2, col);
+            fill_rect(fb, x + 6, y + 2, 2, 2, col);
+            fill_rect(fb, x + 1, y + 3, 8, 3, col);
+            fill_rect(fb, x + 2, y + 6, 6, 1, 0x3596D9);
+            fill_rect(fb, x + 4, y + 7, 2, 2, 0x266FA8);
+            put_px(fb, x + 2, y + 2, 0xFFFFFF);
+            put_px(fb, x + 3, y + 3, 0xE8FCFF);
         }
         ItemId::QuicksilverGlaze => {
-            // Swept speed droplet / wing
-            fill_rect(fb, x + 2, y + 6, 5, 2, col);
-            fill_rect(fb, x + 3, y + 4, 4, 2, col);
+            // Swept mercury wing-drop
+            fill_rect(fb, x + 1, y + 5, 7, 4, ink);
+            fill_rect(fb, x + 3, y + 1, 6, 6, ink);
+            fill_rect(fb, x + 2, y + 6, 5, 2, 0x3AC2A6);
+            fill_rect(fb, x + 3, y + 4, 5, 2, col);
             fill_rect(fb, x + 5, y + 2, 3, 2, 0xE8FCFF);
-            put_px(fb, x + 2, y + 3, col);
+            put_px(fb, x + 6, y + 2, 0xFFFFFF);
         }
         ItemId::IroncladRime => {
-            // Heater shield silhouette
+            // Ornate gothic heater shield
+            fill_rect(fb, x + 1, y + 1, 8, 6, ink);
+            fill_rect(fb, x + 2, y + 7, 6, 2, ink);
+            fill_rect(fb, x + 4, y + 9, 2, 1, ink);
             fill_rect(fb, x + 2, y + 2, 6, 4, col);
-            fill_rect(fb, x + 3, y + 6, 4, 1, col);
-            fill_rect(fb, x + 4, y + 7, 2, 1, col);
-            fill_rect(fb, x + 3, y + 3, 1, 3, 0xFFFFFF);
-        }
-        ItemId::BellClapper => {
-            // Small bronze/cyan bell silhouette
-            fill_rect(fb, x + 4, y + 2, 2, 1, col);
-            fill_rect(fb, x + 3, y + 3, 4, 3, col);
-            fill_rect(fb, x + 2, y + 6, 6, 1, col);
-            put_px(fb, x + 4, y + 7, 0xFFFFFF);
-            put_px(fb, x + 5, y + 7, 0xFFFFFF);
-        }
-        ItemId::GlacierCore => {
-            // Faceted crystal diamond
-            put_px(fb, x + 4, y + 2, 0xFFFFFF);
-            put_px(fb, x + 5, y + 2, col);
-            fill_rect(fb, x + 3, y + 3, 4, 2, col);
-            fill_rect(fb, x + 2, y + 4, 6, 2, col);
-            fill_rect(fb, x + 3, y + 6, 4, 1, col);
-            put_px(fb, x + 4, y + 7, col);
+            fill_rect(fb, x + 3, y + 6, 4, 2, 0x5E7CC2);
+            fill_rect(fb, x + 2, y + 2, 2, 4, 0xE8F4FF);
             put_px(fb, x + 4, y + 4, 0xFFFFFF);
         }
+        ItemId::BellClapper => {
+            // Ornate bronze Resonant Bell with gleaming clapper pearl
+            fill_rect(fb, x + 3, y, 4, 2, ink);
+            fill_rect(fb, x + 2, y + 2, 6, 4, ink);
+            fill_rect(fb, x + 1, y + 6, 8, 3, ink);
+            fill_rect(fb, x + 3, y + 8, 4, 2, ink);
+            fill_rect(fb, x + 4, y + 1, 2, 1, 0xC49438);
+            fill_rect(fb, x + 3, y + 2, 4, 4, col);
+            fill_rect(fb, x + 2, y + 6, 6, 2, 0xD99626);
+            fill_rect(fb, x + 3, y + 2, 1, 4, 0xFFF7B8);
+            fill_rect(fb, x + 4, y + 8, 2, 1, 0x9DEFFF);
+            put_px(fb, x + 4, y + 8, 0xFFFFFF);
+        }
+        ItemId::GlacierCore => {
+            // Faceted crystal diamond core
+            fill_rect(fb, x + 3, y, 4, 10, ink);
+            fill_rect(fb, x + 1, y + 3, 8, 4, ink);
+            fill_rect(fb, x + 4, y + 1, 2, 8, col);
+            fill_rect(fb, x + 2, y + 4, 6, 2, col);
+            fill_rect(fb, x + 4, y + 2, 1, 3, 0xFFFFFF);
+        }
         ItemId::MirrorShades => {
-            fill_rect(fb, x + 1, y + 4, 3, 2, 0x0A0812);
-            fill_rect(fb, x + 6, y + 4, 3, 2, 0x0A0812);
+            // Chromatic shades icon
+            fill_rect(fb, x, y + 2, 10, 6, ink);
             fill_rect(fb, x + 1, y + 3, 8, 1, col);
+            fill_rect(fb, x + 1, y + 4, 3, 3, 0x100A1C);
+            fill_rect(fb, x + 6, y + 4, 3, 3, 0x100A1C);
+            put_px(fb, x + 2, y + 4, 0xFFFFFF);
+            put_px(fb, x + 7, y + 4, 0xFFFFFF);
         }
         ItemId::GildedFrost => {
-            // Gleaming gold coin-star
+            fill_rect(fb, x + 2, y + 1, 6, 8, ink);
+            fill_rect(fb, x + 1, y + 2, 8, 6, ink);
             fill_rect(fb, x + 3, y + 2, 4, 6, col);
             fill_rect(fb, x + 2, y + 3, 6, 4, col);
             fill_rect(fb, x + 4, y + 3, 2, 4, 0xFFF7B8);
             put_px(fb, x + 3, y + 3, 0xFFFFFF);
         }
         ItemId::SpireKeystone => {
-            fill_rect(fb, x + 4, y + 2, 2, 6, col);
-            fill_rect(fb, x + 2, y + 4, 6, 3, col);
-            put_px(fb, x + 4, y + 4, 0xFFFFFF);
+            // Crowned gothic Abbey Keystone with bright frost core
+            fill_rect(fb, x + 3, y, 4, 10, ink);
+            fill_rect(fb, x + 1, y + 2, 8, 5, ink);
+            fill_rect(fb, x + 4, y + 1, 2, 8, col);
+            fill_rect(fb, x + 2, y + 3, 6, 3, 0xE6B84C);
+            fill_rect(fb, x + 4, y + 3, 2, 3, 0x9DEFFF);
+            put_px(fb, x + 4, y + 3, 0xFFFFFF);
+            put_px(fb, x + 2, y + 2, 0xFFF7B8);
+            put_px(fb, x + 7, y + 2, 0xFFF7B8);
         }
         ItemId::RefractionLens => {
-            // Cyan prism-lens with bent golden ray
-            fill_rect(fb, x + 4, y + 2, 2, 6, col);
-            fill_rect(fb, x + 3, y + 3, 4, 4, col);
-            fill_rect(fb, x + 2, y + 4, 6, 2, 0xE8FCFF);
-            put_px(fb, x + 1, y + 6, 0xFFD23F);
-            put_px(fb, x + 2, y + 5, 0xFFD23F);
-            put_px(fb, x + 7, y + 3, 0xFFD23F);
-            put_px(fb, x + 8, y + 2, 0xFFD23F);
+            // Crystalline cyan prism-lens with bent golden light ray
+            fill_rect(fb, x + 3, y, 4, 10, ink);
+            fill_rect(fb, x + 2, y + 2, 6, 6, ink);
+            fill_rect(fb, x + 4, y + 1, 2, 8, col);
+            fill_rect(fb, x + 3, y + 3, 4, 4, 0xB8F8FF);
+            put_px(fb, x + 4, y + 3, 0xFFFFFF);
+            // Refracted golden beam entering bottom-left and exiting top-right
+            put_px(fb, x, y + 7, 0xFFD23F);
+            put_px(fb, x + 1, y + 6, 0xFFF2A6);
+            put_px(fb, x + 8, y + 3, 0xFFF2A6);
+            put_px(fb, x + 9, y + 2, 0xFFD23F);
         }
     }
+    let _ = stroke_rect;
 }
 
+/// Smooth 4-frame spinning embossed Abbey Gold coin ("Yellow Circle")!
 pub fn draw_coin_icon(fb: &mut [u32], cx: i32, cy: i32, tick: u32) {
-    let narrow = (tick / 8) % 4 == 2;
-    let w = if narrow { 3 } else { 7 };
-    fill_rect(fb, cx - w / 2 - 1, cy - 4, w + 2, 9, 0x1A1008);
-    fill_rect(fb, cx - w / 2, cy - 3, w, 7, 0xFFC933);
-    if !narrow {
-        fill_rect(fb, cx - 1, cy - 2, 2, 5, 0xFFF5A8);
-        put_px(fb, cx, cy, 0xE68A17);
+    let phase = (tick / 7) % 4;
+    let ink = 0x1A1008;
+    match phase {
+        0 => {
+            // Full face with rounded corners & stamped bell glint
+            fill_rect(fb, cx - 3, cy - 5, 7, 11, ink);
+            fill_rect(fb, cx - 4, cy - 4, 9, 9, ink);
+            fill_rect(fb, cx - 2, cy - 4, 5, 9, 0xE6951E);
+            fill_rect(fb, cx - 3, cy - 3, 7, 7, 0xFFC933);
+            fill_rect(fb, cx - 2, cy - 3, 4, 6, 0xFFE26A);
+            fill_rect(fb, cx - 1, cy - 2, 2, 4, 0xFFF7B8);
+            put_px(fb, cx - 2, cy - 3, 0xFFFFFF);
+            put_px(fb, cx, cy, 0xD97D16);
+        }
+        1 | 3 => {
+            // 3/4 turn with bright gold rim bevel
+            fill_rect(fb, cx - 2, cy - 5, 5, 11, ink);
+            fill_rect(fb, cx - 3, cy - 4, 7, 9, ink);
+            fill_rect(fb, cx - 1, cy - 4, 3, 9, 0xD97D16);
+            fill_rect(fb, cx - 2, cy - 3, 5, 7, 0xFFC933);
+            let hi_x = if phase == 1 { cx - 1 } else { cx };
+            fill_rect(fb, hi_x, cy - 3, 2, 6, 0xFFF5A8);
+            put_px(fb, hi_x, cy - 3, 0xFFFFFF);
+        }
+        _ => {
+            // Thin vertical edge flash
+            fill_rect(fb, cx - 1, cy - 5, 3, 11, ink);
+            fill_rect(fb, cx, cy - 4, 1, 9, 0xFFE26A);
+            fill_rect(fb, cx, cy - 3, 1, 4, 0xFFFFFF);
+        }
     }
 }

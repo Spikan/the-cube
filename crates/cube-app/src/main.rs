@@ -260,6 +260,7 @@ fn load_external_assets(game: &mut CubeGame, root: &std::path::Path) -> (usize, 
     let mut sprites_loaded = 0usize;
     for &(stem, key) in sprite_files {
         let grid_spec: Option<(&str, usize, usize)> = match key {
+            SpriteKey::Cube => Some(("assets/sprites/cube_sheet.png", 4, 2)),
             SpriteKey::KilnWarden => Some(("assets/sprites/kiln_warden_sheet.png", 4, 6)),
             SpriteKey::ShieldAcolyte => Some(("assets/sprites/shield_acolyte_sheet.png", 4, 2)),
             SpriteKey::KilnBrute => Some(("assets/sprites/kiln_brute_sheet.png", 4, 3)),
