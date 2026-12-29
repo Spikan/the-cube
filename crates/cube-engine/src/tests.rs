@@ -3999,6 +3999,35 @@ fn r01_r14_chime_courtyard_entry_and_exit_have_no_bounce_trap() {
 }
 
 #[test]
+fn pressing_jump_on_kicker_without_down_launches_cube() {
+    let mut g = CubeGame::new(48_000, 0);
+    g.restart(0, true);
+    g.world.fx.fade_alpha = 0;
+    g.world.fx.fade_dir = 0;
+    g.world.dialogue = None;
+    g.world.progress.seen_flags = u64::MAX;
+    let r16 = g.room_by_key("justins_nook").unwrap();
+    g.enter_room(r16, 132.0, 240.0, None);
+    g.world.fx.fade_alpha = 0;
+    g.world.fx.fade_dir = 0;
+    g.world.fx.room_grace = 0;
+    g.world.player.vx = 3.2;
+    g.world.player.skating = false;
+    g.world.player.slide_timer = 0;
+    g.world.player.on_ground = true;
+    g.world.player.coyote = 6;
+
+    // Press JUMP ONLY (no Down, no Dash, no skating) directly on KickerRight (8,14)!
+    let _ = g.step_frame(InputState { buttons: btn::RIGHT | btn::JUMP }, false, false);
+    assert!(
+        g.world.player.vy < -5.0 && g.world.player.vx >= 4.0,
+        "Pressing JUMP on KickerRight (without Down/Dash) MUST fire the ramp launch! vx={} vy={}",
+        g.world.player.vx,
+        g.world.player.vy
+    );
+}
+
+#[test]
 #[ignore]
 fn render_r16_justins_nook_preview() {
     let out_dir = std::env::var("OUT_DIR_PREVIEW")

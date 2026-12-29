@@ -191,6 +191,14 @@ impl CubeGame {
             0
         };
         if self.world.player.jump_buf > 0 && (self.world.player.coyote > 0 || active_wall != 0) {
+            // Check stone launch ramps BEFORE consuming `jump_buf` for a flat ground jump!
+            if self.world.player.coyote > 0 && self.check_ice_kicker() {
+                self.world.player.jump_buf = 0;
+                self.world.player.coyote = 0;
+                self.world.player.aiming = false;
+                self.world.player.aim_lock_pt = None;
+                return;
+            }
             self.world.progress.seen_flags |= 1 << 13;
             // Pressing Jump while grounded in Bullet-Time Aim fires a wavedash!
             if self.world.player.aiming && self.world.player.coyote > 0 {
