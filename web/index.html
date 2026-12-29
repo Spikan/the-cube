@@ -181,8 +181,18 @@
     #btn-prism { display: none; width: 56px; height: 56px; right: 61px; bottom: 102px; border-color: #57e37a; color: #b8ffca; font-size: 11px; }
     #btn-prism.unlocked { display: flex; }
     #btn-prism.toggled { background: rgba(45, 195, 95, 0.45); border-color: #b8ffca; box-shadow: 0 0 12px rgba(87, 227, 122, 0.55); }
-    #btn-gadget { display: none; width: 50px; height: 50px; right: 2px; bottom: 122px; border-color: #ff9b42; color: #ffe4c4; font-size: 9px; }
+    #btn-gadget { display: none; width: 52px; height: 52px; right: 2px; bottom: 122px; border-color: #ff9b42; color: #ffe4c4; font-size: 9px; }
     #btn-gadget.unlocked { display: flex; }
+    #btn-gadget.cancel { border-color: #ff6b7a; background: rgba(90, 20, 32, 0.72); color: #ffd4d8; }
+    #btn-gadget::after {
+      content: '';
+      position: absolute;
+      inset: -8px;
+      border-radius: 999px;
+      border: 1px dashed rgba(255, 155, 66, 0.25);
+      pointer-events: none;
+    }
+    #btn-gadget.cancel::after { border-color: rgba(255, 107, 122, 0.65); }
     #debug-bar {
       display: none;
       position: fixed;
@@ -984,8 +994,76 @@
       el.addEventListener('lostpointercapture', release);
     }
     bindTouchBtn('btn-jump', (v) => { if (v) touchMask |= BTN.A; else touchMask &= ~BTN.A; });
+    // BOMB button mirrors DASH: hold+drag for 360° slow-mo parabolic aim, drag >88px to CANCEL!
     const btnGadget = document.getElementById('btn-gadget');
-    bindTouchBtn('btn-gadget', (v) => { touchGadget = v; });
+    let gadgetPtrId = null, gadgetOriginX = 0, gadgetOriginY = 0;
+    let gadgetAimX = 0, gadgetAimY = 0, gadgetAimActive = false, gadgetAimGrace = 0;
+    let gadgetCancel = false;
+    function updateGadgetDrag(cx, cy) {
+      const dx = cx - gadgetOriginX;
+      const dy = cy - gadgetOriginY;
+      const dist = Math.hypot(dx, dy);
+      const nowCancel = dist > 88;
+      if (nowCancel !== gadgetCancel) {
+        gadgetCancel = nowCancel;
+        haptic(nowCancel ? 14 : 8);
+        btnGadget.classList.toggle('cancel', nowCancel);
+        btnGadget.textContent = nowCancel ? 'CANCEL' : 'BOMB';
+      }
+      if (dist > 8) {
+        gadgetAimActive = true;
+        gadgetAimX = dx / dist;
+        gadgetAimY = dy / dist;
+        const clamp = Math.min(dist, 24);
+        btnGadget.style.transform = `translate(${((dx / dist) * clamp).toFixed(1)}px, ${((dy / dist) * clamp).toFixed(1)}px)`;
+      } else {
+        gadgetAimActive = false;
+        gadgetAimX = 0;
+        gadgetAimY = 0;
+        btnGadget.style.transform = '';
+      }
+    }
+    btnGadget.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      ensureAudio.unlock();
+      haptic(10);
+      try { btnGadget.setPointerCapture(e.pointerId); } catch (_) {}
+      gadgetPtrId = e.pointerId;
+      gadgetOriginX = e.clientX;
+      gadgetOriginY = e.clientY;
+      gadgetAimActive = false;
+      gadgetAimX = 0;
+      gadgetAimY = 0;
+      gadgetAimGrace = 0;
+      gadgetCancel = false;
+      touchGadget = true;
+      btnGadget.classList.add('active');
+      btnGadget.classList.remove('cancel');
+      if (btnGadget.textContent !== 'BOMB') btnGadget.textContent = 'BOMB';
+      activeInputDevice = 3;
+      canvas.classList.add('cursor-hidden');
+    });
+    const endGadgetPtr = (e) => {
+      if (e.pointerId === gadgetPtrId || (gadgetPtrId !== null && (e.type === 'lostpointercapture' || e.type === 'pointercancel'))) {
+        gadgetPtrId = null;
+        if (gadgetCancel) {
+          cancelPulse = 2;
+          gadgetAimActive = false;
+          gadgetAimGrace = 0;
+        } else if (gadgetAimActive) {
+          gadgetAimGrace = 3;
+        }
+        touchGadget = false;
+        gadgetCancel = false;
+        btnGadget.classList.remove('active', 'cancel');
+        if (btnGadget.textContent !== 'BOMB') btnGadget.textContent = 'BOMB';
+        btnGadget.style.transform = '';
+      }
+    };
+    window.addEventListener('pointerup', endGadgetPtr);
+    window.addEventListener('pointercancel', endGadgetPtr);
+    btnGadget.addEventListener('lostpointercapture', endGadgetPtr);
     // SPIKE button is hidden until Frost Spikes are unlocked, and works as a thumb-friendly toggle!
     const btnPrism = document.getElementById('btn-prism');
     btnPrism.addEventListener('pointerdown', (e) => {
@@ -1053,6 +1131,8 @@
     window.addEventListener('pointermove', (e) => {
       if (e.pointerId === dashPtrId && touchSlide) {
         updateDashDrag(e.clientX, e.clientY);
+      } else if (e.pointerId === gadgetPtrId && touchGadget) {
+        updateGadgetDrag(e.clientX, e.clientY);
       }
     });
     const endDashPtr = (e) => {
@@ -1083,14 +1163,20 @@
       stickAimX = 0;
       stickAimY = 0;
       dashPtrId = null;
+      gadgetPtrId = null;
       touchSlide = false;
+      touchGadget = false;
       dashCancel = false;
+      gadgetCancel = false;
       touchMask = 0;
       stickBase.classList.remove('show');
       stickNub.style.transform = '';
       btnSlide.classList.remove('active', 'cancel');
       if (btnSlide.textContent !== 'DASH') btnSlide.textContent = 'DASH';
       btnSlide.style.transform = '';
+      btnGadget.classList.remove('active', 'cancel');
+      if (btnGadget.textContent !== 'BOMB') btnGadget.textContent = 'BOMB';
+      btnGadget.style.transform = '';
       document.getElementById('btn-jump').classList.remove('active');
     }
     window.addEventListener('touchend', (e) => {
@@ -1106,14 +1192,18 @@
       stickAimX = 0;
       stickAimY = 0;
       dashPtrId = null;
+      gadgetPtrId = null;
       canvasAimPtr = null;
       canvasAimActive = false;
       touchSlide = false;
       touchPrism = false;
       touchGadget = false;
       dashCancel = false;
+      gadgetCancel = false;
       dashAimActive = false;
       dashAimGrace = 0;
+      gadgetAimActive = false;
+      gadgetAimGrace = 0;
       dashTapPulse = 0;
       cancelPulse = 0;
       touchMask = 0;
@@ -1122,6 +1212,9 @@
       btnSlide.classList.remove('active', 'cancel');
       if (btnSlide.textContent !== 'DASH') btnSlide.textContent = 'DASH';
       btnSlide.style.transform = '';
+      btnGadget.classList.remove('active', 'cancel');
+      if (btnGadget.textContent !== 'BOMB') btnGadget.textContent = 'BOMB';
+      btnGadget.style.transform = '';
       document.getElementById('btn-jump').classList.remove('active');
       document.getElementById('btn-prism').classList.remove('active', 'toggled');
       document.getElementById('btn-gadget').classList.remove('active');
@@ -1178,8 +1271,15 @@
         mouseAimActive = false;
       }
 
-      // Touch DASH-drag, canvas swipe-to-dash, or live mouse cursor aim (preserved across release frame!)
-      if ((dashAimActive && touchSlide) || dashAimGrace > 0) {
+      // Touch BOMB-drag, DASH-drag, canvas swipe-to-dash, or live mouse cursor aim (preserved across release frame!)
+      if ((gadgetAimActive && touchGadget) || gadgetAimGrace > 0) {
+        aimX = gadgetAimX;
+        aimY = gadgetAimY;
+        if (gadgetAimGrace > 0) {
+          gadgetAimGrace--;
+          if (gadgetAimGrace === 0) gadgetAimActive = false;
+        }
+      } else if ((dashAimActive && touchSlide) || dashAimGrace > 0) {
         aimX = dashAimX;
         aimY = dashAimY;
         if (dashAimGrace > 0) {
@@ -1238,7 +1338,7 @@
       if (document.visibilityState === 'visible') requestWakeLock();
     });
 
-      const WASM_URL = './cube_web.wasm?v=20261229f';
+      const WASM_URL = './cube_web.wasm?v=20261229g';
       let res = await fetch(WASM_URL);
       let instance;
       if (WebAssembly.instantiateStreaming) {
