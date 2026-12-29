@@ -449,15 +449,16 @@ impl CubeGame {
         None
     }
 
-    /// One-way stone launch ramp: never auto-launches on a flat jog.
-    /// Fires ONLY when skating with slope momentum, actively dashing, or pressing/buffering `Jump`!
+    /// One-way stone launch ramp: zero hidden `skating` state!
+    /// Launches ONLY on an active player input: `Dash` (`slide_timer > 0`),
+    /// `Jump` (`jump_buf > 0`), or `Dive-Pump` (holding `Down` while fast!).
     pub(super) fn check_ice_kicker(&mut self) -> bool {
         if self.world.player.prism_cd > 0 {
             return false;
         }
-        let fast = self.world.player.skating
-            || self.world.player.slide_timer > 0
-            || self.world.player.jump_buf > 0;
+        let fast = self.world.player.slide_timer > 0
+            || self.world.player.jump_buf > 0
+            || (self.world.input.prev_down && self.world.player.vx.abs() >= 2.2);
         let Some((ty, nvx, nvy)) = self.find_ice_kicker(
             self.world.player.px,
             self.world.player.py,

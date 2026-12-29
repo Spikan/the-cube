@@ -842,7 +842,7 @@ fn holding_direction_does_not_auto_skate() {
     g.world.mode = Mode::Playing;
     assert!(!g.world.player.skating);
     for _ in 0..32 {
-        g.step_frame(InputState { buttons: btn::RIGHT }, false, false);
+        g.step_frame(InputState { buttons: btn::RIGHT | btn::DOWN }, false, false);
     }
     assert!(
         !g.world.player.skating,
@@ -913,7 +913,7 @@ fn ice_kicker_launches_skating_cube_without_disturbing_slow_walk() {
     g.world.player.wall_hit_cd = 0;
     g.step_frame(
         InputState {
-            buttons: btn::RIGHT,
+            buttons: btn::RIGHT | btn::DOWN,
         },
         false,
         false,
@@ -1276,7 +1276,7 @@ fn dash_buffers_across_cooldown_and_wavedash_works_inside_hold_window() {
     assert_eq!(g.world.player.slide_timer, 0, "Still on cooldown!");
     assert!(g.world.player.dash_buf > 0, "Dash press must buffer!");
     for _ in 0..3 {
-        g.step_frame(InputState { buttons: btn::RIGHT }, false, false);
+        g.step_frame(InputState { buttons: btn::RIGHT | btn::DOWN }, false, false);
     }
     assert!(g.world.player.slide_timer > 0, "Buffered Dash must fire as soon as cooldown expires!");
 
@@ -1362,7 +1362,7 @@ fn slopes_respect_uphill_and_idle_and_r04_slope_feeds_kicker() {
     g.world.player.on_ground = true;
     let mut launched = false;
     for _ in 0..6 {
-        g.step_frame(InputState { buttons: btn::RIGHT }, false, false);
+        g.step_frame(InputState { buttons: btn::RIGHT | btn::DOWN }, false, false);
         if g.world.player.vy < -5.0 {
             launched = true;
             break;
@@ -1622,7 +1622,7 @@ fn act1_headless_playthrough_verifies_key_jumps_and_prism_chains() {
     g.step_frame(InputState::default(), false, false);
     let mut cleared_moat = false;
     for _ in 0..140 {
-        g.step_frame(InputState { buttons: btn::RIGHT }, false, false);
+        g.step_frame(InputState { buttons: btn::RIGHT | btn::DOWN }, false, false);
         if g.world.player.px >= 720.0 && g.world.rooms[g.world.cur_room].key == "frost_causeway" {
             cleared_moat = true;
             break;
@@ -1972,7 +1972,7 @@ fn r00_aim_to_bell_tutorial_gap_requires_aimed_launch_or_bell_bounce() {
     let mut hit_bell = false;
     let mut max_x = 0.0f32;
     for _ in 0..140 {
-        let _ = g3.step_frame(InputState { buttons: btn::RIGHT }, false, false);
+        let _ = g3.step_frame(InputState { buttons: btn::RIGHT | btn::DOWN }, false, false);
         if g3.world.player.py < 260.0 {
             max_x = max_x.max(g3.world.player.px);
         }
@@ -2337,7 +2337,7 @@ fn r01_kicker_automatically_chains_two_bells_into_prism() {
     let mut hit_prism = false;
     for _ in 0..90 {
         let prev_vy = g.world.player.vy;
-        let _ = g.step_frame(InputState { buttons: btn::RIGHT }, false, false);
+        let _ = g.step_frame(InputState { buttons: btn::RIGHT | btn::DOWN }, false, false);
         max_combo = max_combo.max(g.world.player.bell_pitch_step);
         if prev_vy < 0.0 && g.world.player.vy > 2.5 && g.world.player.px >= 600.0 {
             hit_prism = true;
@@ -2375,7 +2375,7 @@ fn r07_floor_kickers_launch_directly_into_bells() {
 
     let mut hit_bell = false;
     for _ in 0..80 {
-        let _ = g.step_frame(InputState { buttons: btn::RIGHT }, false, false);
+        let _ = g.step_frame(InputState { buttons: btn::RIGHT | btn::DOWN }, false, false);
         if g.world.player.bell_pitch_step > 0 {
             hit_bell = true;
             break;
@@ -2432,7 +2432,7 @@ fn r11_passive_kicker_touches_nothing_and_aim_launch_hits_bell() {
     g2.set_analog_aim(1.0, -0.18);
     for f in 0..200 {
         let slide_held = (45..52).contains(&f);
-        let _ = g2.step_frame(InputState { buttons: btn::RIGHT }, slide_held, false);
+        let _ = g2.step_frame(InputState { buttons: btn::RIGHT | btn::DOWN }, slide_held, false);
         if g2.world.player.bell_pitch_step > 0 {
             hit_bell = true;
             break;
@@ -2521,7 +2521,7 @@ fn math_check_r02_zigzag_r04_kicker_and_r11_bay3_prism() {
     let mut b3_trace = Vec::new();
     for f in 0..160 {
         let slide_held = (35..46).contains(&f);
-        let _ = g11.step_frame(InputState { buttons: btn::RIGHT }, slide_held, false);
+        let _ = g11.step_frame(InputState { buttons: btn::RIGHT | btn::DOWN }, slide_held, false);
         r11_hits = r11_hits.max(g11.world.player.bell_pitch_step);
         if f % 8 == 0 {
             b3_trace.push(format!("({:.0},{:.0})", g11.world.player.px, g11.world.player.py));
@@ -3943,7 +3943,7 @@ fn r16_justins_nook_passive_fails_aim_launch_hits_bell_and_reward_is_once() {
     g2.set_analog_aim(1.0, -0.45);
     for f in 0..180 {
         let slide_held = (24..31).contains(&f);
-        let _ = g2.step_frame(InputState { buttons: btn::RIGHT }, slide_held, false);
+        let _ = g2.step_frame(InputState { buttons: btn::RIGHT | btn::DOWN }, slide_held, false);
         if g2.world.player.bell_pitch_step >= 1 {
             b1_hit = true;
             break;
