@@ -756,13 +756,14 @@ impl CubeGame {
                 }
             }
             let merch_frame = (self.world.tick as usize / 14) % self.sprites.frame_count(SpriteKey::Merchant).max(1);
+            let quinn_flip = self.world.player.px < mx;
             if !self.sprites.blit_frame_bottom_center(
                 SpriteKey::Merchant,
                 fb,
                 msx,
                 msy,
                 merch_frame,
-                false,
+                quinn_flip,
                 false,
             ) {
                 draw_merchant(fb, msx, msy, self.world.tick);

@@ -204,9 +204,9 @@ impl CubeGame {
                     self.start_scripted_dialogue(borrowed);
                 } else {
                     self.start_scripted_dialogue(vec![
-                        (Speaker::Merchant, "Easy there, frosty traveler! Just packing my lantern-cart."),
+                        (Speaker::Merchant, "Easy there, frosty traveler! Name's Quinn—just packing my satchel."),
                         (Speaker::Cube, "Um, The Cube found these shiny yellow circles, uh yeah."),
-                        (Speaker::Merchant, "Bring every yellow circle you find to Clockwork Keep—I'll trade you something special!"),
+                        (Speaker::Merchant, "Bring every yellow circle you find to Clockwork Keep—I'll trade you something great!"),
                     ]);
                 }
                 self.audio.trigger(Sfx::UiConfirm);
