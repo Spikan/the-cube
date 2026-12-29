@@ -126,7 +126,7 @@ impl CubeGame {
             self.world.fx.shake = 3;
             self.world.fx.shockwaves.push((bx, by, 15, 0xFFF2A6));
             self.spawn_burst(bx, by, 0x9DEFFF, 10);
-            let pitch = self.world.player.bell_pitch_step.min(8);
+            let pitch = self.world.player.bell_pitch_step.min(11);
             let combo = self.advance_chain();
             self.world.player.bells_in_chain = self.world.player.bells_in_chain.saturating_add(1).min(99);
             if combo >= 2 {

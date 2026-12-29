@@ -413,11 +413,55 @@ impl ChiptuneEngine {
                 self.ym.play_sfx(PATCH_SOFT_WOOD, 370.0, 510.0, 16.0, 0.055, 0.17, 0, 0.0, 40.0, 0.2);
             }
             Sfx::Bounce => {
-                // Dedicated single-voice Tarnished Bell slot: rings warmly without stacking into mud!
-                let notes = [57, 60, 62, 65, 67, 69, 72, 74, 77];
-                let n = notes[(param as usize).min(notes.len() - 1)];
+                // Dedicated single-voice Tarnished Bell + escalating harmonic sparkle on higher combos!
+                let notes = [57, 60, 62, 65, 67, 69, 72, 74, 77, 79, 81, 84];
+                let idx = (param as usize).min(notes.len() - 1);
+                let n = notes[idx];
                 let hz = Self::midi_hz(n);
                 self.ym.play_bell(PATCH_BRONZE_BELL, hz, 0.42, 0.38, 0);
+                // Layer warm, stereo-panned crystalline harmonics as the chain climbs!
+                if param >= 3 {
+                    let pan = if (param % 2) == 0 { 1 } else { -1 };
+                    let fifth_hz = Self::midi_hz(n + 7);
+                    self.seq_queue.push(SeqEvent {
+                        patch: PATCH_SOFT_WOOD,
+                        start_hz: fifth_hz,
+                        end_hz: fifth_hz * 1.005,
+                        sweep: 4.0,
+                        gate_dur: 0.14,
+                        vol: 0.14,
+                        pan,
+                        delay_frames: 2,
+                    });
+                }
+                if param >= 6 {
+                    let pan = if (param % 2) == 0 { -1 } else { 1 };
+                    let oct_hz = Self::midi_hz((n + 12).min(96));
+                    self.seq_queue.push(SeqEvent {
+                        patch: PATCH_SOFT_WOOD,
+                        start_hz: oct_hz,
+                        end_hz: oct_hz,
+                        sweep: 0.0,
+                        gate_dur: 0.16,
+                        vol: 0.13,
+                        pan,
+                        delay_frames: 4,
+                    });
+                }
+                if param >= 10 {
+                    // Euphoric S/SS/SSS shimmering upper sparkle triad tail!
+                    let spark_hz = Self::midi_hz((n + 14).min(98));
+                    self.seq_queue.push(SeqEvent {
+                        patch: PATCH_FM_BRASS,
+                        start_hz: spark_hz,
+                        end_hz: spark_hz,
+                        sweep: 0.0,
+                        gate_dur: 0.18,
+                        vol: 0.10,
+                        pan: 0,
+                        delay_frames: 6,
+                    });
+                }
             }
             Sfx::ItemGet => {
                 let notes = [74, 78, 81];
@@ -532,16 +576,17 @@ impl ChiptuneEngine {
             4 => 64, // SS
             _ => 67, // SSS
         };
-        for &(off, delay, vol) in &[(0, 0u16, 0.18f32), (7, 3, 0.20)] {
+        let high = tier >= 3;
+        for &(off, delay, vol) in &[(0, 0u16, 0.18f32), (7, 2, 0.19), (12, 5, 0.21)] {
             let hz = Self::midi_hz(base_midi + off);
             self.seq_queue.push(SeqEvent {
-                patch: PATCH_SOFT_WOOD,
+                patch: if high && off == 12 { PATCH_FM_BRASS } else { PATCH_SOFT_WOOD },
                 start_hz: hz,
-                end_hz: hz * 1.01,
-                sweep: 6.0,
-                gate_dur: 0.10,
+                end_hz: hz * 1.008,
+                sweep: 5.0,
+                gate_dur: if off == 12 { 0.18 } else { 0.10 },
                 vol,
-                pan: 0,
+                pan: if off == 7 { -1 } else if off == 12 { 1 } else { 0 },
                 delay_frames: delay,
             });
         }
