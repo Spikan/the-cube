@@ -758,7 +758,7 @@ impl CubeGame {
                 && self.world.dialogue.is_none()
             {
                 let has_shop_stock = room.pedestals.iter().any(|p| !p.taken && p.price > 0);
-                let msg = format!("[{}] {}", dev.up(), if has_shop_stock { "Shop" } else { "Talk" });
+                let msg = format!("[{}] {}", dev.up(), if has_shop_stock { "Quinn's Shop" } else { "Quinn" });
                 draw_text_centered(fb, mx as i32 + ox, my as i32 - 42 + oy, &msg, 0xFFE27A, 1);
             }
         }

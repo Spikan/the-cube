@@ -522,7 +522,7 @@ impl CubeGame {
                 }
                 let (lbl, lcol) = match cur_sp {
                     Speaker::Ashton => ("Ashton", 0xFF8C9E),
-                    Speaker::Merchant => ("Pilgrim Merchant", 0xFFE27A),
+                    Speaker::Merchant => ("Quinn", 0xFFE27A),
                     _ => ("The Cube", 0x7CF3FF),
                 };
                 draw_text_shadow(fb, 74, by + 6, lbl, lcol, 1);

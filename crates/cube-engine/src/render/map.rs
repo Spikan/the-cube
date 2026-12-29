@@ -224,7 +224,7 @@ impl CubeGame {
         let ly = 223;
         let items = [
             (78, 0x62E8FF, "Font"),
-            (142, 0xFFB042, "Shop"),
+            (142, 0xFFB042, "Quinn"),
             (208, 0xFF6B81, "Ashton"),
             (284, 0xFF5A6E, "Boss"),
             (346, 0xFFD23F, "Relic"),
