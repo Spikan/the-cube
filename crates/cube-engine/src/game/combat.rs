@@ -1172,46 +1172,100 @@ impl CubeGame {
     /// Throw along active aim vector (or facing lob) -> banks off 45° Prisms -> sticks to walls,
     /// Bells, or enemies -> blinks & beeps -> detonates for 3 AoE dmg + rings Bells + **Option C
     /// safe zero-damage mini-hop/momentum boost** -> zips smoothly back to The Cube!
-    pub(super) fn update_semtex(&mut self, gadget_edge: bool) {
+    /// Shared unit throw direction for both live Uncle Semtex throw and amber arc preview.
+    pub(crate) fn semtex_aim_dir(&self) -> (f32, f32) {
+        let len = self.world.player.aim_dx.hypot(self.world.player.aim_dy);
+        if len > 0.2 {
+            (self.world.player.aim_dx / len, self.world.player.aim_dy / len)
+        } else if self.world.player.facing_right {
+            (0.92, -0.39)
+        } else {
+            (-0.92, -0.39)
+        }
+    }
+
+    /// Pure shared parabolic preview for Uncle Semtex (matches live gravity `0.18`, speed `7.2`, and Prism bounces!).
+    /// Returns sampled `(world_x, world_y, hit_surface)`.
+    pub(crate) fn simulate_semtex_preview(&self) -> Vec<(f32, f32, bool)> {
+        let (dx, dy) = self.semtex_aim_dir();
+        let spd = 7.2f32;
+        let mut x = self.world.player.px + dx * 10.0;
+        let mut y = (self.world.player.py - 12.0) + dy * 10.0;
+        let mut vx = dx * spd;
+        let mut vy = dy * spd;
+        let mut prism_cd = 0u8;
+        let mut pts = Vec::with_capacity(28);
+        let cur = self.world.cur_room;
+        for f in 1..=52 {
+            if prism_cd > 0 {
+                prism_cd -= 1;
+            }
+            vy = (vy + 0.18).min(8.5);
+            let nx = x + vx;
+            let ny = y + vy;
+            if prism_cd == 0 {
+                if let Some((_ptx, _pty, tile)) = self.find_prism_hit(nx, ny, vx, vy) {
+                    let slash = tile == crate::rooms::RoomTile::PrismSlash;
+                    let (rvx, rvy) = Self::reflect_prism(slash, vx, vy);
+                    vx = rvx;
+                    vy = rvy;
+                    prism_cd = 6;
+                }
+            }
+            x += vx;
+            y += vy;
+            let hit_enemy = self.world.enemies.iter().any(|e| {
+                e.alive && (x - e.x).abs() < 15.0 && (y - (e.y - 12.0)).abs() < 16.0
+            });
+            let hit_bell = self.world.rooms[cur].bumpers.iter().any(|b| {
+                (x - b.x).hypot(y - b.y) < 18.0
+            });
+            let tx = (x / 16.0).floor() as i32;
+            let ty = (y / 16.0).floor() as i32;
+            let hit_solid = self.tile_at(tx, ty) == crate::rooms::RoomTile::Solid;
+            if hit_enemy || hit_bell || hit_solid {
+                pts.push((x, y, true));
+                break;
+            }
+            if f % 2 == 0 {
+                pts.push((x, y, false));
+            }
+        }
+        pts
+    }
+
+    pub(super) fn throw_semtex(&mut self) {
         use crate::types::{GadgetKind, SemtexPhase, SemtexState};
+        if self.world.player.gadget != GadgetKind::UncleSemtex
+            || self.world.player.semtex.is_some()
+            || self.world.player.gadget_cd > 0
+        {
+            return;
+        }
+        let (dx, dy) = self.semtex_aim_dir();
+        let spd = 7.2;
+        let ox = self.world.player.px + dx * 10.0;
+        let oy = (self.world.player.py - 12.0) + dy * 10.0;
+        self.world.player.semtex = Some(SemtexState {
+            phase: SemtexPhase::Flying,
+            x: ox,
+            y: oy,
+            vx: dx * spd,
+            vy: dy * spd,
+            fuse: 70,
+            prism_cd: 0,
+            stick_off_x: 0.0,
+            stick_off_y: 0.0,
+        });
+        self.audio.trigger(Sfx::Dash);
+        self.spawn_burst(ox, oy, 0xFF8A44, 5);
+    }
+
+    pub(super) fn update_semtex(&mut self) {
+        use crate::types::SemtexPhase;
 
         if self.world.player.gadget_cd > 0 {
             self.world.player.gadget_cd -= 1;
-        }
-
-        // Launch Uncle Semtex when pressed and ready
-        if gadget_edge
-            && self.world.player.gadget == GadgetKind::UncleSemtex
-            && self.world.player.semtex.is_none()
-            && self.world.player.gadget_cd == 0
-        {
-            let (dx, dy) = if self.world.player.aiming
-                || self.world.player.aim_dx.hypot(self.world.player.aim_dy) > 0.2
-            {
-                let len = self.world.player.aim_dx.hypot(self.world.player.aim_dy).max(0.001);
-                (self.world.player.aim_dx / len, self.world.player.aim_dy / len)
-            } else if self.world.player.facing_right {
-                (0.92, -0.39)
-            } else {
-                (-0.92, -0.39)
-            };
-            let spd = 7.2;
-            let ox = self.world.player.px + dx * 10.0;
-            let oy = (self.world.player.py - 12.0) + dy * 10.0;
-            self.world.player.semtex = Some(SemtexState {
-                phase: SemtexPhase::Flying,
-                x: ox,
-                y: oy,
-                vx: dx * spd,
-                vy: dy * spd,
-                fuse: 70,
-                prism_cd: 0,
-                stick_off_x: 0.0,
-                stick_off_y: 0.0,
-            });
-            self.audio.trigger(Sfx::Dash);
-            self.spawn_burst(ox, oy, 0xFF8A44, 5);
-            return;
         }
 
         let Some(mut st) = self.world.player.semtex else {

@@ -3858,9 +3858,16 @@ fn uncle_semtex_sticks_detonates_boosts_safely_and_returns() {
     g.world.player.aim_dy = 0.0;
     let start_hp = g.world.player.hp;
 
-    // Throw Uncle Semtex!
+    // Holding GADGET enters 360° slow-mo aim & shows parabolic preview!
     let _ = g.step_frame(InputState { buttons: btn::GADGET }, false, false);
-    assert!(g.world.player.semtex.is_some(), "Pressing GADGET must throw Uncle Semtex!");
+    assert!(g.world.player.semtex_aiming, "Holding GADGET must enter slow-mo aim!");
+    assert!(!g.simulate_semtex_preview().is_empty(), "Semtex aim preview must return trajectory dots!");
+    assert!(g.world.player.semtex.is_none(), "Semtex must wait until release to throw!");
+
+    // Releasing GADGET throws Uncle Semtex!
+    let _ = g.step_frame(InputState::default(), false, false);
+    assert!(!g.world.player.semtex_aiming, "Releasing GADGET must exit aim mode!");
+    assert!(g.world.player.semtex.is_some(), "Releasing GADGET must throw Uncle Semtex!");
 
     // Wait for stick & fuse detonation while Cube stands right next to the sticky grenade
     let mut saw_stuck = false;

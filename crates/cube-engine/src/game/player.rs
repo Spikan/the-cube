@@ -42,7 +42,7 @@ impl CubeGame {
             self.world.player.vx = 0.0;
             self.world.player.vy = 0.0;
             self.world.player.skating = false;
-        } else if self.world.player.aiming {
+        } else if self.world.player.aiming || self.world.player.semtex_aiming {
             // Freeze The Cube completely while aiming (world/enemies stay in slow-mo).
             self.world.player.vx = 0.0;
             self.world.player.vy = 0.0;

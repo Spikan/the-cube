@@ -343,6 +343,7 @@ impl CubeGame {
                 melt_carves: Vec::new(),
                 gadget: crate::types::GadgetKind::None,
                 gadget_cd: 0,
+                semtex_aiming: false,
                 semtex: None,
             },
             progress: ProgressState {

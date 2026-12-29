@@ -484,6 +484,7 @@ pub struct PlayerState {
     /// Dedicated swappable Gadget slot (`Uncle Semtex`, `Tom-E`, etc.).
     pub gadget: GadgetKind,
     pub gadget_cd: u8,
+    pub semtex_aiming: bool,
     pub semtex: Option<SemtexState>,
 }
 

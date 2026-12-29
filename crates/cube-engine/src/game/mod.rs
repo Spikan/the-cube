@@ -266,6 +266,7 @@ impl CubeGame {
         self.world.player.last_launch_banked = false;
         self.world.player.melt_carves.clear();
         self.world.player.semtex = None;
+        self.world.player.semtex_aiming = false;
         self.world.player.gadget_cd = 0;
         self.world.player.air_launches_left = self.max_air_launches();
         {
@@ -434,7 +435,7 @@ impl CubeGame {
     #[inline]
     pub fn music_volume(&self) -> f32 {
         let base = self.audio.music_volume.clamp(0.0, 1.0);
-        if self.world.player.aiming && self.world.mode == Mode::Playing {
+        if (self.world.player.aiming || self.world.player.semtex_aiming) && self.world.mode == Mode::Playing {
             base * 0.48
         } else {
             base
@@ -479,7 +480,7 @@ impl CubeGame {
     #[inline]
     pub fn shader_aim_dim(&self) -> f32 {
         if self.world.mode == Mode::Playing
-            && self.world.player.aiming
+            && (self.world.player.aiming || self.world.player.semtex_aiming)
             && self.world.player.aim_ticks >= 3
         {
             1.0
@@ -1078,7 +1079,7 @@ impl CubeGame {
             down_now,
         );
 
-        let slow_step = !self.world.player.aiming || (self.world.tick % 4) == 0;
+        let slow_step = !(self.world.player.aiming || self.world.player.semtex_aiming) || (self.world.tick % 4) == 0;
         if slow_step {
             self.world.player.enemy_hit_cd = self.world.player.enemy_hit_cd.saturating_sub(1);
             self.world.player.prism_cd = self.world.player.prism_cd.saturating_sub(1);
@@ -1249,9 +1250,64 @@ impl CubeGame {
             }
             self.update_kiln_vents();
             self.update_projectiles();
-            self.update_semtex(gadget_edge);
-        } else if gadget_edge {
-            self.update_semtex(true);
+        }
+        // Hold-to-aim 360° slow-mo for Uncle Semtex (release to throw, Cancel/Esc to abort!)
+        if gadget_edge
+            && self.world.player.gadget == crate::types::GadgetKind::UncleSemtex
+            && self.world.player.semtex.is_none()
+            && self.world.player.gadget_cd == 0
+            && !self.world.player.aiming
+        {
+            self.world.player.semtex_aiming = true;
+            self.world.player.aim_ticks = 0;
+            self.audio.trigger_aim_enter();
+            let (ax, ay) = Self::resolve_aim_dir(
+                self.world.input.analog_x,
+                self.world.input.analog_y,
+                left_now,
+                right_now,
+                up_now,
+                down_now,
+                self.world.player.facing_right,
+            );
+            if ax.hypot(ay) > 0.2 {
+                self.world.player.aim_dx = ax;
+                self.world.player.aim_dy = ay;
+            } else {
+                self.world.player.aim_dx = if self.world.player.facing_right { 0.92 } else { -0.92 };
+                self.world.player.aim_dy = -0.39;
+            }
+        } else if self.world.player.semtex_aiming {
+            self.world.player.aim_ticks = self.world.player.aim_ticks.saturating_add(1);
+            let (ax, ay) = Self::resolve_aim_dir(
+                self.world.input.analog_x,
+                self.world.input.analog_y,
+                left_now,
+                right_now,
+                up_now,
+                down_now,
+                self.world.player.facing_right,
+            );
+            if ax.hypot(ay) > 0.2 {
+                self.world.player.aim_dx = ax;
+                self.world.player.aim_dy = ay;
+                if ax > 0.1 {
+                    self.world.player.facing_right = true;
+                } else if ax < -0.1 {
+                    self.world.player.facing_right = false;
+                }
+            }
+            if cancel_edge || escape_edge {
+                self.world.player.semtex_aiming = false;
+                self.world.player.aim_ticks = 0;
+            } else if !gadget_now {
+                self.world.player.semtex_aiming = false;
+                self.world.player.aim_ticks = 0;
+                self.throw_semtex();
+            }
+        }
+        if slow_step {
+            self.update_semtex();
         }
         if let Some(boss) = self.world.enemies.iter().find(|e| e.alive && e.kind == EnemyKind::KilnWarden) {
             let hp = boss.hp.max(0) as f32;
@@ -1367,6 +1423,7 @@ impl CubeGame {
         self.world.player.last_launch_banked = false;
         self.world.player.melt_carves.clear();
         self.world.player.semtex = None;
+        self.world.player.semtex_aiming = false;
         self.world.player.gadget_cd = 0;
         self.world.player.on_ground = true;
         self.world.player.air_launches_left = self.max_air_launches();
@@ -1497,6 +1554,7 @@ impl CubeGame {
             GadgetKind::UncleSemtex
         };
         self.world.player.semtex = None;
+        self.world.player.semtex_aiming = false;
         self.world.player.gadget_cd = 0;
         let state = if self.world.player.gadget == GadgetKind::UncleSemtex {
             "EQUIPPED (F to throw!)"

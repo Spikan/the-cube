@@ -1407,6 +1407,54 @@ impl CubeGame {
             put_px(fb, x - 1, y - 1, 0xFFFFFF);
         }
 
+        // Floating Uncle Semtex companion hovering behind The Cube's back shoulder when equipped & ready!
+        if self.world.player.gadget == crate::types::GadgetKind::UncleSemtex
+            && self.world.player.semtex.is_none()
+            && self.world.mode == Mode::Playing
+        {
+            let back_dx = if self.world.player.facing_right { -14.0 } else { 14.0 };
+            let bob = (self.world.tick as f32 * 0.11).sin() * 2.5;
+            let cx = (self.world.player.px + back_dx) as i32 + ox;
+            let cy = (self.world.player.py - 24.0 + bob) as i32 + oy;
+            let aiming = self.world.player.semtex_aiming;
+            radial_glow(fb, cx, cy - 2, if aiming { 14 } else { 9 }, 0xFF8A38, if aiming { 105 } else { 42 });
+            let f_idx = if aiming && (self.world.tick / 6) % 2 == 0 {
+                3
+            } else {
+                ((self.world.tick / 10) % 3) as usize
+            };
+            if !self.sprites.blit_frame_bottom_center(
+                crate::png_sheet::SpriteKey::UncleSemtex,
+                fb,
+                cx,
+                cy + 8,
+                f_idx,
+                !self.world.player.facing_right,
+                false,
+            ) {
+                fill_circle(fb, cx, cy, 5, INK);
+                fill_circle(fb, cx, cy, 4, 0x3C424E);
+                put_px(fb, cx, cy - 5, if aiming { 0xFFD23F } else { 0xFF5A42 });
+            }
+        }
+
+        // Amber dotted gravity parabola preview while holding Uncle Semtex aim!
+        if self.world.player.semtex_aiming && self.world.mode == Mode::Playing {
+            let pts = self.simulate_semtex_preview();
+            for (i, &(wx, wy, hit)) in pts.iter().enumerate() {
+                let px_s = wx as i32 + ox;
+                let py_s = wy as i32 + oy;
+                if hit {
+                    let pulse = 5 + ((self.world.tick / 6) % 2) as i32;
+                    draw_ring(fb, px_s, py_s, pulse, 1, 0xFF9B42, 235);
+                    fill_circle(fb, px_s, py_s, 2, 0xFFE27A);
+                } else {
+                    let col = if i % 2 == 0 { 0xFF9B42 } else { 0xFFD27A };
+                    fill_circle(fb, px_s, py_s, 1, col);
+                }
+            }
+        }
+
         // Uncle Semtex (swappable Gadget #1)
         if let Some(st) = self.world.player.semtex {
             let sx = st.x as i32 + ox;
