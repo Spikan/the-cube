@@ -165,8 +165,8 @@ impl CubeGame {
                 // Holding Down on ground/slopes lets you tuck & glide effortlessly!
                 self.world.player.vx *= 0.993;
             } else if self.world.player.skating && self.world.player.vx.abs() > walk_spd + 0.4 {
-                // Gentle bleed when briefly releasing direction at speed so key transitions stay smooth!
-                self.world.player.vx *= 0.88;
+                // Gentle coast bleed when briefly releasing direction at speed so ramp transitions stay buttery!
+                self.world.player.vx *= 0.955;
             } else {
                 self.world.player.vx *= if self.world.player.skid_timer > 0 { 0.76 } else { 0.68 };
                 if self.world.player.vx.abs() < 0.25 {
@@ -288,7 +288,7 @@ impl CubeGame {
             } else {
                 MAX_FALL
             };
-            let zero_grav_rail = self.world.player.slide_timer > 8
+            let zero_grav_rail = self.world.player.slide_timer > 0
                 && self.world.player.vy.abs() < 0.05
                 && self.world.player.vx.abs() > 7.5;
             if zero_grav_rail {

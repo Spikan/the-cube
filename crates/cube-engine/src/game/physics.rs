@@ -286,7 +286,10 @@ impl CubeGame {
     /// Check if a sliding Cube hits a 45-degree Ice Prism tile (2-point sweep prevents
     /// high-speed tunneling at `PRISM_SPD = 9.0`!) and redirect cleanly at 90 degrees!
     pub(super) fn check_prism_reflect(&mut self) -> bool {
-        if self.world.player.slide_timer == 0 || self.world.player.prism_cd > 0 {
+        let fast_enough = self.world.player.slide_timer > 0
+            || self.world.player.skating
+            || self.world.player.vx.hypot(self.world.player.vy) >= 5.0;
+        if !fast_enough || self.world.player.prism_cd > 0 {
             return false;
         }
         let Some((tx, ty, t)) = self.find_prism_hit(
@@ -410,7 +413,7 @@ impl CubeGame {
             _ => return None,
         };
         let t = ((vx.abs() - 2.0) / 4.6).clamp(0.0, 1.0);
-        let speed = vx.abs().max(4.4).min(7.2);
+        let speed = vx.abs().max(4.6).min(7.5);
         let vy = -(5.4 + t * 2.8);
         Some((dir * speed, vy))
     }
@@ -459,8 +462,8 @@ impl CubeGame {
         self.world.player.on_ground = false;
         self.world.player.jump_launched = false;
         self.world.player.skating = true;
-        // Arm slide_timer so Kicker ski-jumps naturally ring Tarnished Bells & trigger 45° Prisms!
-        self.world.player.slide_timer = 16;
+        // Arm slide_timer generously so Kicker ski-jumps soar cleanly into Bells & 45° Prisms!
+        self.world.player.slide_timer = 22;
         self.world.player.slide_cd = 0;
         self.world.player.air_launches_left = self.max_air_launches();
         self.world.player.prism_cd = 8;
@@ -477,7 +480,7 @@ impl CubeGame {
 
     /// Shared wall ricochet velocity calculation for live physics and aim preview.
     pub(super) fn compute_wall_ricochet(dir: f32, vx: f32) -> f32 {
-        dir * (vx.abs() * 0.88).max(3.6)
+        dir * (vx.abs() * 0.94).max(4.4)
     }
 
     /// Shared floor bounce calculation for live physics and aim preview.
@@ -485,7 +488,7 @@ impl CubeGame {
     /// so shallow late-droop landings on narrow islands never bounce players into pits.
     pub(super) fn compute_floor_bounce(vy: f32, slide_timer: u8) -> Option<(f32, u8)> {
         if slide_timer >= 10 && vy > 4.2 {
-            Some(((-vy * 0.74).min(-3.4), slide_timer.min(10)))
+            Some(((-vy * 0.82).min(-3.8), slide_timer.max(12).min(16)))
         } else {
             None
         }
@@ -513,7 +516,7 @@ impl CubeGame {
             slide_timer -= 1;
         }
         // Horizontal cardinal Prism laser rail: zero gravity while zipping cleanly between 45° mirrors!
-        if slide_timer > SLIDE_FRAMES.saturating_sub(18) && vy.abs() < 0.05 && vx.abs() > 7.5 {
+        if slide_timer > 0 && vy.abs() < 0.05 && vx.abs() > 7.5 {
             return (vx, 0.0, slide_timer);
         }
         let grav = if was_sliding {
@@ -696,7 +699,7 @@ impl CubeGame {
                     py = (k_ty as f32 * 16.0).min(py);
                     on_ground = false;
                     sim_skating = true;
-                    sim_slide_timer = 16;
+                    sim_slide_timer = 22;
                     sim_prism_cd = 8;
                     bounced = true;
                     if bounce_pt.is_none() {
@@ -835,7 +838,7 @@ impl CubeGame {
                 } else if vx < -0.1 {
                     sim_facing_right = false;
                 }
-                sim_slide_timer = 10;
+                sim_slide_timer = 18;
                 bounced = true;
                 if bounce_pt.is_none() {
                     bounce_pt = Some((b.x, b.y));

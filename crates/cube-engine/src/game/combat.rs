@@ -34,15 +34,17 @@ impl CubeGame {
         } else {
             -1.0
         };
-        if vx.abs() > 4.0 && vy.abs() < 2.2 {
-            // Fast horizontal chain through a bell: carry momentum forward with a crisp lift!
-            (dir * vx.abs().clamp(4.8, 6.2), -4.6)
+        if vx.abs() > 4.0 && vy.abs() < 2.8 {
+            // Fast horizontal chain through a bell: carry high momentum (including Prism speed!) with a crisp lift!
+            let t = ((vy.abs() - 1.0) / 1.8).clamp(0.0, 1.0);
+            let out_vy = -4.8 - t * 2.1;
+            (dir * vx.abs().clamp(5.0, 7.8), out_vy)
         } else if vy > 0.5 && vx.abs() < 1.2 {
             // Straight drop pogo onto a bell: high vertical spring with light control.
-            (vx * 0.4, -7.6)
+            (vx * 0.4, -7.8)
         } else {
             // Standard upward-and-onward bell vault!
-            (dir * vx.abs().clamp(3.6, 5.2), -6.8)
+            (dir * vx.abs().clamp(3.8, 5.8), -6.9)
         }
     }
 
@@ -111,7 +113,8 @@ impl CubeGame {
             self.world.player.vy = nvy;
             self.world.player.on_ground = false;
             self.world.player.jump_launched = false;
-            self.world.player.slide_timer = 10;
+            self.world.player.skating = true;
+            self.world.player.slide_timer = 18;
             self.world.player.slide_cd = 0;
             self.world.player.is_heavy_launch = false;
             self.world.player.air_launches_left = self.max_air_launches();
