@@ -181,6 +181,7 @@
     #btn-prism { display: none; width: 56px; height: 56px; right: 61px; bottom: 102px; border-color: #57e37a; color: #b8ffca; font-size: 11px; }
     #btn-prism.unlocked { display: flex; }
     #btn-prism.toggled { background: rgba(45, 195, 95, 0.45); border-color: #b8ffca; box-shadow: 0 0 12px rgba(87, 227, 122, 0.55); }
+    #btn-gadget { width: 50px; height: 50px; right: 2px; bottom: 122px; border-color: #ff9b42; color: #ffe4c4; font-size: 9px; }
     #rotate-hint {
       position: fixed;
       left: 50%;
@@ -247,12 +248,13 @@
       <div class="abtn" id="btn-jump">JUMP</div>
       <div class="abtn" id="btn-slide">DASH</div>
       <div class="abtn" id="btn-prism">SPIKE</div>
+      <div class="abtn" id="btn-gadget">BOMB</div>
     </div>
   </div>
 
   <script>
   (() => {
-    const BTN = { A: 1, B: 2, SELECT: 4, START: 8, UP: 16, DOWN: 32, LEFT: 64, RIGHT: 128, CANCEL: 256, ESCAPE: 512, SLICK: 1024 };
+    const BTN = { A: 1, B: 2, SELECT: 4, START: 8, UP: 16, DOWN: 32, LEFT: 64, RIGHT: 128, CANCEL: 256, ESCAPE: 512, SLICK: 1024, GADGET: 2048 };
     const LOGICAL_W = 480, LOGICAL_H = 270;
     const canvas = document.getElementById('game');
     const loading = document.getElementById('loading');
@@ -560,7 +562,7 @@
     // --- Input state (Keyboard + Gamepad + Mouse Aim + Touch Swipe-to-Dash!) ---
     const keys = new Set();
     let keyTapMask = 0, keyTapFrames = 0;
-    let touchMask = 0, touchSlide = false, touchPrism = false, mapPulse = 0, menuPulse = 0;
+    let touchMask = 0, touchSlide = false, touchPrism = false, touchGadget = false, mapPulse = 0, menuPulse = 0;
     let swallowNextCanvasClick = false;
     let canvasAimActive = false, canvasAimPtr = null, swipeStartX = 0, swipeStartY = 0;
     let canvasAimX = 0, canvasAimY = 0, mouseAimActive = false, mouseCanvasX = 240, mouseCanvasY = 135;
@@ -937,6 +939,7 @@
       el.addEventListener('lostpointercapture', release);
     }
     bindTouchBtn('btn-jump', (v) => { if (v) touchMask |= BTN.A; else touchMask &= ~BTN.A; });
+    bindTouchBtn('btn-gadget', (v) => { touchGadget = v; });
     // SPIKE button is hidden until Frost Spikes are unlocked, and works as a thumb-friendly toggle!
     const btnPrism = document.getElementById('btn-prism');
     btnPrism.addEventListener('pointerdown', (e) => {
@@ -1061,6 +1064,7 @@
       canvasAimActive = false;
       touchSlide = false;
       touchPrism = false;
+      touchGadget = false;
       dashCancel = false;
       dashAimActive = false;
       dashAimGrace = 0;
@@ -1111,9 +1115,10 @@
       let slide = touchSlide || dashTapPulse > 0 || mouseSlideHeld || canvasAimActive || keys.has('KeyK') || keys.has('KeyX') || keys.has('KeyJ');
       if (dashTapPulse > 0) dashTapPulse--;
       let prism = touchPrism || mousePrismHeld || keys.has('KeyC') || keys.has('KeyQ') || keys.has('KeyE') || keys.has('KeyL');
+      if (touchGadget || keys.has('KeyF')) m |= BTN.GADGET;
       let aimX = 0, aimY = 0;
 
-      if (touchMask !== 0 || touchSlide || touchPrism || canvasAimActive) {
+      if (touchMask !== 0 || touchSlide || touchPrism || touchGadget || canvasAimActive) {
         activeInputDevice = 3;
         canvas.classList.add('cursor-hidden');
       } else if (kbActive || mouseSlideHeld || mousePrismHeld) {
@@ -1186,7 +1191,7 @@
       if (document.visibilityState === 'visible') requestWakeLock();
     });
 
-      const WASM_URL = './cube_web.wasm?v=20261229b';
+      const WASM_URL = './cube_web.wasm?v=20261229c';
       let res = await fetch(WASM_URL);
       let instance;
       if (WebAssembly.instantiateStreaming) {
@@ -1430,6 +1435,7 @@
             btnPrism.classList.toggle('unlocked', spOn);
             if (!spOn && touchPrism) {
               touchPrism = false;
+      touchGadget = false;
               btnPrism.classList.remove('toggled');
             }
           }
