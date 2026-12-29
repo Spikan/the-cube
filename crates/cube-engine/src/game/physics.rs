@@ -419,8 +419,8 @@ impl CubeGame {
             return None;
         }
         let dir = match tile {
-            RoomTile::KickerRight if vx > 2.0 => 1.0,
-            RoomTile::KickerLeft if vx < -2.0 => -1.0,
+            RoomTile::KickerRight | RoomTile::SlopeUpRight if vx > 2.0 => 1.0,
+            RoomTile::KickerLeft | RoomTile::SlopeUpLeft if vx < -2.0 => -1.0,
             _ => return None,
         };
         let t = ((vx.abs() - 2.0) / 4.6).clamp(0.0, 1.0);
@@ -429,20 +429,41 @@ impl CubeGame {
         Some((dir * speed, vy))
     }
 
-    /// Shared Ice Kicker tile probe: checks the Cube's lower body AND the top lip directly
+    /// Shared slope/kicker launch probe: checks the Cube's lower body AND the top lip directly
     /// under its feet when riding off an adjacent `SlopeUpRight`/`SlopeUpLeft` (e.g. R04 `(26,21)->(27,21)`).
+    /// Only triggers at the **lip/end** of an upward slope (never mid-climb when another slope continues ahead!).
     fn find_ice_kicker(&self, px: f32, py: f32, vx: f32, vy: f32, fast: bool) -> Option<(i32, f32, f32)> {
         let tx = (px / 16.0).floor() as i32;
         let ty = ((py - 4.0) / 16.0).floor() as i32;
-        if let Some((nvx, nvy)) = Self::compute_ice_kicker(self.tile_at(tx, ty), vx, fast) {
-            return Some((ty, nvx, nvy));
+        let tile = self.tile_at(tx, ty);
+        if let Some((nvx, nvy)) = Self::compute_ice_kicker(tile, vx, fast) {
+            let dir = if nvx >= 0.0 { 1 } else { -1 };
+            let next_up = self.tile_at(tx + dir, ty - 1);
+            let continues = matches!(
+                (dir, next_up),
+                (1, RoomTile::SlopeUpRight | RoomTile::KickerRight)
+                    | (-1, RoomTile::SlopeUpLeft | RoomTile::KickerLeft)
+            );
+            if !continues {
+                return Some((ty, nvx, nvy));
+            }
         }
-        if vy >= -0.2 && self.tile_at(tx, ty) != RoomTile::Solid {
+        if vy >= -0.2 && tile != RoomTile::Solid {
             let ty2 = ((py + 1.0) / 16.0).floor() as i32;
             let lip_y = ty2 as f32 * 16.0;
             if py >= lip_y - 2.0 && py <= lip_y + 2.0 {
-                if let Some((nvx, nvy)) = Self::compute_ice_kicker(self.tile_at(tx, ty2), vx, fast) {
-                    return Some((ty2, nvx, nvy));
+                let tile2 = self.tile_at(tx, ty2);
+                if let Some((nvx, nvy)) = Self::compute_ice_kicker(tile2, vx, fast) {
+                    let dir = if nvx >= 0.0 { 1 } else { -1 };
+                    let next_up = self.tile_at(tx + dir, ty2 - 1);
+                    let continues = matches!(
+                        (dir, next_up),
+                        (1, RoomTile::SlopeUpRight | RoomTile::KickerRight)
+                            | (-1, RoomTile::SlopeUpLeft | RoomTile::KickerLeft)
+                    );
+                    if !continues {
+                        return Some((ty2, nvx, nvy));
+                    }
                 }
             }
         }
