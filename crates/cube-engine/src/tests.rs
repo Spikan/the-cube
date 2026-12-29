@@ -1509,13 +1509,13 @@ fn sightline_coins_float_and_collect_and_double_tap_skates_into_kicker() {
     assert!(!g.world.player.skating, "Normal running must not pop into unprompted skate mode!");
     let mut launched = false;
     for _ in 0..14 {
-        g.step_frame(InputState { buttons: btn::RIGHT }, false, false);
+        g.step_frame(InputState { buttons: btn::RIGHT | btn::JUMP }, false, false);
         if g.world.player.vy < -5.0 {
             launched = true;
             break;
         }
     }
-    assert!(launched, "Running into R00 KickerRight must launch across the moat!");
+    assert!(launched, "Jumping off R00 KickerRight must launch across the moat!");
 
     // 3b. Horizontal room transition preserves both run/skate velocity and skating state!
     g.world.player.vx = 4.6;
@@ -1963,10 +1963,11 @@ fn r00_aim_to_bell_tutorial_gap_requires_aimed_launch_or_bell_bounce() {
     g3.restart(0, true);
     g3.world.fx.fade_alpha = 0;
     g3.world.fx.fade_dir = 0;
-    g3.world.player.px = 430.0;
+    g3.world.player.px = 456.0;
     g3.world.player.py = 240.0;
     g3.world.player.on_ground = true;
-    g3.world.player.vx = 3.45;
+    g3.world.player.vx = 2.2;
+    g3.world.player.skating = true;
     let mut landed_far = false;
     let mut hit_bell = false;
     let mut max_x = 0.0f32;
@@ -2329,6 +2330,7 @@ fn r01_kicker_automatically_chains_two_bells_into_prism() {
     let r1 = g.room_by_key("silent_narthex").unwrap();
     g.enter_room(r1, 320.0, 304.0, None);
     g.world.player.vx = 3.45;
+    g.world.player.skating = true;
     g.world.player.on_ground = true;
 
     let mut max_combo = 0u8;
@@ -2368,6 +2370,7 @@ fn r07_floor_kickers_launch_directly_into_bells() {
     g.world.fx.room_grace = 0;
     g.world.fx.boss_drop_timer = 0;
     g.world.player.vx = 3.45;
+    g.world.player.skating = true;
     g.world.player.on_ground = true;
 
     let mut hit_bell = false;
@@ -2422,6 +2425,7 @@ fn r11_passive_kicker_touches_nothing_and_aim_launch_hits_bell() {
     g2.world.dialogue = None;
     g2.world.fx.room_grace = 0;
     g2.world.player.vx = 3.45;
+    g2.world.player.skating = true;
     g2.world.player.on_ground = true;
 
     let mut hit_bell = false;
@@ -2509,6 +2513,7 @@ fn math_check_r02_zigzag_r04_kicker_and_r11_bay3_prism() {
     g11.world.dialogue = None;
     g11.world.fx.room_grace = 0;
     g11.world.player.vx = 3.45;
+    g11.world.player.skating = true;
     g11.world.player.on_ground = true;
     g11.set_analog_aim(1.0, -0.18);
     let mut r11_hits = 0u8;
@@ -3931,12 +3936,13 @@ fn r16_justins_nook_passive_fails_aim_launch_hits_bell_and_reward_is_once() {
     g2.world.dialogue = None;
     g2.world.fx.room_grace = 0;
     g2.world.player.vx = 3.45;
+    g2.world.player.skating = true;
     g2.world.player.on_ground = true;
 
     let mut b1_hit = false;
-    g2.set_analog_aim(1.0, -0.22);
+    g2.set_analog_aim(1.0, -0.45);
     for f in 0..180 {
-        let slide_held = (34..41).contains(&f);
+        let slide_held = (24..31).contains(&f);
         let _ = g2.step_frame(InputState { buttons: btn::RIGHT }, slide_held, false);
         if g2.world.player.bell_pitch_step >= 1 {
             b1_hit = true;

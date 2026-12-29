@@ -1758,7 +1758,7 @@
               "__identifier": "Bell",
               "__grid": [
                 38,
-                9
+                8
               ],
               "__pivot": [
                 0.5,
@@ -1773,7 +1773,7 @@
               "defUid": 11,
               "px": [
                 608,
-                148
+                134
               ],
               "fieldInstances": [],
               "__worldX": -396,

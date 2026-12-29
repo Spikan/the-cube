@@ -1099,15 +1099,22 @@ pub fn draw_room_tiles(
                     }
                 }
                 RoomTile::KickerRight | RoomTile::KickerLeft => {
-                    // Integrated chiseled stone ramp blended seamlessly with adjacent Solid blocks,
-                    // inlaid with a sleek brass launch strip so it reads clearly without looking detached!
+                    // Seamless architectural stone ramp matching SlopeUpRight/SlopeUpLeft pixel-for-pixel
+                    // (zero detached orange glow, gold stripe, or floating chevron!).
                     let right = t == RoomTile::KickerRight;
-                    let hi = if (tick / 10) % 2 == 0 { 0xFFF2A6 } else { 0xFFB042 };
+                    let rim_hi = if b.id == 0 || b.id == 4 {
+                        0xFFFFFF
+                    } else {
+                        tint(b.stone_hi, 28)
+                    };
+                    let rim_mid = if b.id == 0 || b.id == 4 {
+                        0xC8E8FA
+                    } else {
+                        b.stone_hi
+                    };
+                    let h = tile_hash(tx, ty, b.id as u32 + 37);
                     let mortar = tint(b.stone_edge, -10);
-                    let base = tint(b.stone_dark, -4);
-                    let face = tint(b.stone_mid, -4);
-                    let h = tile_hash(tx, ty, b.id as u32 + 53);
-                    radial_glow(fb, x + TILE / 2, y + TILE / 2, 11, 0xFFB042, 22);
+                    let (base, face) = (tint(b.stone_dark, -4), tint(b.stone_mid, -5));
                     for row in 0..TILE {
                         let start_x = if right { TILE - 1 - row } else { 0 };
                         let end_x = if right { TILE - 1 } else { row };
@@ -1115,11 +1122,9 @@ pub fn draw_room_tiles(
                         for cx in start_x..=end_x {
                             let d = if right { cx - start_x } else { end_x - cx };
                             let col = if d == 0 {
-                                hi
+                                rim_hi
                             } else if d == 1 {
-                                0xE6A82E
-                            } else if d == 2 {
-                                0x8F561A
+                                rim_mid
                             } else if row == 7 || ((cx as u32 + h) % 8 == 0 && row > 7) {
                                 mortar
                             } else {
@@ -1128,19 +1133,6 @@ pub fn draw_room_tiles(
                             };
                             put_px(fb, x + cx, y + row, col);
                         }
-                    }
-                    // Subtle brass chevron gliding above the lip
-                    let ax = if right { x + 3 } else { x + 10 };
-                    let ay = y + 2 - ((tick / 12) % 2) as i32;
-                    put_px(fb, ax, ay, hi);
-                    put_px(fb, ax + 1, ay, hi);
-                    put_px(fb, ax + 2, ay, hi);
-                    if right {
-                        put_px(fb, ax + 2, ay + 1, hi);
-                        put_px(fb, ax + 2, ay + 2, hi);
-                    } else {
-                        put_px(fb, ax, ay + 1, hi);
-                        put_px(fb, ax, ay + 2, hi);
                     }
                 }
                 RoomTile::SlopeUpRight | RoomTile::SlopeUpLeft => {
