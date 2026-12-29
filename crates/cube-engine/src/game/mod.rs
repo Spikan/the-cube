@@ -946,7 +946,6 @@ impl CubeGame {
             let track = self.current_music_track();
             return self.audio.step_frame_stereo_track(true, track);
         }
-        self.check_r01_merchant_cameo();
         if self.world.fx.hitstop > 0 {
             if jump_edge {
                 self.world.player.jump_buf = 8;

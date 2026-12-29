@@ -450,14 +450,15 @@ impl CubeGame {
     }
 
     /// One-way icy ski-jump kicker: walking slowly across does nothing, while
-    /// riding a slope/momentum or dashing into it launches The Cube at a speed-scaled arc!
+    /// skating/momentum (`>= 2.85`), dashing, or actively pressing/buffering `Jump` launches!
     pub(super) fn check_ice_kicker(&mut self) -> bool {
         if self.world.player.prism_cd > 0 {
             return false;
         }
         let fast = self.world.player.skating
             || self.world.player.slide_timer > 0
-            || self.world.player.vx.abs() >= 2.35;
+            || self.world.player.vx.abs() >= 2.85
+            || self.world.player.jump_buf > 0;
         let Some((ty, nvx, nvy)) = self.find_ice_kicker(
             self.world.player.px,
             self.world.player.py,

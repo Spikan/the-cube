@@ -187,6 +187,8 @@ impl CubeGame {
     /// Returns `true` while the drop/push cutscene is actively animating (pauses normal input).
     /// Trigger the one-time early Merchant Pilgrim cameo in `R01` (`silent_narthex`) when
     /// The Cube walks up to his lantern-cart — introduces "Yellow Circles" & teases Clockwork Keep!
+    /// Legacy auto-trigger (no longer called so Quinn stays strictly opt-in and never interrupts flow).
+    #[allow(dead_code)]
     pub(super) fn check_r01_merchant_cameo(&mut self) {
         if self.world.dialogue.is_some()
             || (self.world.progress.seen_flags & SEEN_MERCHANT_INTRO) != 0
