@@ -12,7 +12,7 @@ impl CubeGame {
         right_now: bool,
         left_edge: bool,
         right_edge: bool,
-        down_now: bool,
+        _down_now: bool,
         jump_now: bool,
         _slow_step: bool,
     ) {
@@ -73,13 +73,34 @@ impl CubeGame {
                         self.world.player.slide_timer = 0;
                     }
                 } else {
-                    self.world.player.vx *= if down_now { 0.994 } else { 0.985 };
+                    self.world.player.vx *= 0.985;
                     // Flowing out of a grounded Dash preserves momentum automatically!
                     if self.world.player.slide_timer == 0
                         && ((right_now && self.world.player.vx > 1.5)
                             || (left_now && self.world.player.vx < -1.5))
                     {
                         self.world.player.skating = true;
+                    }
+                }
+            } else {
+                // Crisp mid-air steering after Bell bounces, ramp launches, and air-dashes!
+                // (Only pure horizontal Prism laser rails stay locked on-axis.)
+                let on_prism_rail = self.world.player.vy.abs() < 0.05 && self.world.player.vx.abs() > 7.5;
+                if !on_prism_rail {
+                    if right_now && !left_now {
+                        self.world.player.facing_right = true;
+                        if self.world.player.vx < 0.0 {
+                            self.world.player.vx = (self.world.player.vx + 0.42).min(walk_spd);
+                        } else if self.world.player.vx < walk_spd {
+                            self.world.player.vx = (self.world.player.vx + 0.34).min(walk_spd);
+                        }
+                    } else if left_now && !right_now {
+                        self.world.player.facing_right = false;
+                        if self.world.player.vx > 0.0 {
+                            self.world.player.vx = (self.world.player.vx - 0.42).max(-walk_spd);
+                        } else if self.world.player.vx > -walk_spd {
+                            self.world.player.vx = (self.world.player.vx - 0.34).max(-walk_spd);
+                        }
                     }
                 }
             }
@@ -114,8 +135,7 @@ impl CubeGame {
                     self.world.player.vx = (self.world.player.vx + accel).min(target_spd);
                 } else if self.world.player.on_ground {
                     // Smooth momentum coast coming off slopes, kickers, or dashes!
-                    let drag = if down_now { 0.992 } else { 0.978 };
-                    self.world.player.vx = (self.world.player.vx * drag).max(target_spd);
+                    self.world.player.vx = (self.world.player.vx * 0.982).max(target_spd);
                 } else {
                     self.world.player.vx = (self.world.player.vx - accel).max(target_spd);
                 }
@@ -151,8 +171,7 @@ impl CubeGame {
                 if self.world.player.vx > -target_spd {
                     self.world.player.vx = (self.world.player.vx - accel).max(-target_spd);
                 } else if self.world.player.on_ground {
-                    let drag = if down_now { 0.992 } else { 0.978 };
-                    self.world.player.vx = (self.world.player.vx * drag).min(-target_spd);
+                    self.world.player.vx = (self.world.player.vx * 0.982).min(-target_spd);
                 } else {
                     self.world.player.vx = (self.world.player.vx + accel).min(-target_spd);
                 }
@@ -161,12 +180,9 @@ impl CubeGame {
                 self.spawn_dust(self.world.player.px + 6.0, self.world.player.py, 0.7, 1);
             }
         } else if self.world.player.on_ground {
-            if down_now && self.world.player.vx.abs() > 0.3 {
-                // Holding Down on ground/slopes lets you tuck & glide effortlessly!
-                self.world.player.vx *= 0.993;
-            } else if self.world.player.skating && self.world.player.vx.abs() > walk_spd + 0.4 {
-                // Gentle coast bleed when briefly releasing direction at speed so ramp transitions stay buttery!
-                self.world.player.vx *= 0.955;
+            if self.world.player.skating && self.world.player.vx.abs() > 0.4 {
+                // Gentle coast bleed when briefly releasing direction at speed so slopes & ramps stay buttery!
+                self.world.player.vx *= 0.96;
             } else {
                 self.world.player.vx *= if self.world.player.skid_timer > 0 { 0.76 } else { 0.68 };
                 if self.world.player.vx.abs() < 0.25 {
@@ -274,16 +290,9 @@ impl CubeGame {
                 || self.world.player.vy.abs() > 0.25
                 || !self.world.player.on_ground)
         {
-            // Tiny Wings active dive: holding Down near apex/descent slams you into downslopes
-            // without chopping fresh upward Kicker or Bell launch arcs!
-            let diving = down_now
-                && !self.world.player.on_ground
-                && self.world.player.vy > -1.2
-                && self.world.player.prism_cd == 0;
+            // Clean platformer gravity (no accidental mid-air Down fast-fall trap on mobile thumbsticks!)
             let grav_mult = if self.world.player.slide_timer > 0 {
                 0.58
-            } else if diving {
-                1.95
             } else if self.world.player.vy.abs() < 1.1 && jump_now {
                 0.55
             } else if self.world.player.vy > 1.2 {
@@ -291,11 +300,7 @@ impl CubeGame {
             } else {
                 1.0
             };
-            let max_fall = if diving {
-                MAX_FALL * 1.25
-            } else {
-                MAX_FALL
-            };
+            let max_fall = MAX_FALL;
             let zero_grav_rail = self.world.player.slide_timer > 0
                 && self.world.player.vy.abs() < 0.05
                 && self.world.player.vx.abs() > 7.5;

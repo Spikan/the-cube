@@ -516,15 +516,10 @@ impl CubeGame {
         dir * (vx.abs() * 0.94).max(4.4)
     }
 
-    /// Shared floor bounce calculation for live physics and aim preview.
-    /// Requires a fresh, intentional steep downward launch (`slide_timer >= 10 && vy > 4.2`)
-    /// so shallow late-droop landings on narrow islands never bounce players into pits.
-    pub(super) fn compute_floor_bounce(vy: f32, slide_timer: u8) -> Option<(f32, u8)> {
-        if slide_timer >= 10 && vy > 4.2 {
-            Some(((-vy * 0.82).min(-3.8), slide_timer.max(12).min(16)))
-        } else {
-            None
-        }
+    /// Shared floor bounce calculation — disabled so landing from any angle flows cleanly
+    /// along the floor without random pinball pop-ups (Bells & Prisms own all bouncing!).
+    pub(super) fn compute_floor_bounce(_vy: f32, _slide_timer: u8) -> Option<(f32, u8)> {
+        None
     }
 
     /// Shared ceiling bounce calculation for live physics and aim preview.
