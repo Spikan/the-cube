@@ -203,6 +203,9 @@ pub fn build_world() -> Vec<WorldRoom> {
         blank_room(14, "chime_courtyard", "CHIME COURTYARD", 2, 2, -11, 39, 28, RoomKind::Start),
         blank_room(15, "glacier_run", "GLACIER RUN", 1, -158, 11, 96, 32, RoomKind::Start),
         blank_room(16, "justins_nook", "JUSTIN'S PERCH", 2, 150, -7, 60, 24, RoomKind::Treasure),
+        blank_room(17, "grand_belfry", "THE GRAND BELFRY", 2, 192, 29, 110, 40, RoomKind::Combat),
+        blank_room(18, "skybridge_gallery", "SKYBRIDGE GALLERY", 5, 304, 18, 100, 28, RoomKind::Combat),
+        blank_room(19, "ashen_undercroft", "ASHEN UNDERCROFT", 4, 304, 48, 100, 24, RoomKind::Combat),
     ];
 
     // Doors, room tiles, coordinates, and entities are loaded directly from

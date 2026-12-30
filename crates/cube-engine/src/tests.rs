@@ -4,7 +4,7 @@ use std::collections::{HashSet, VecDeque};
 #[test]
 fn act1_world_has_10_rooms_zero_overlaps_exact_32px_links_and_third_person_dialogue() {
     let rooms = build_world();
-    assert_eq!(rooms.len(), 17, "Act 1 must have 17 focused rooms!");
+    assert_eq!(rooms.len(), 20, "Act 1 + Ori Wing must have 20 focused rooms!");
 
     for r in &rooms {
         for line in &r.tablets {
@@ -77,7 +77,7 @@ fn act1_world_has_10_rooms_zero_overlaps_exact_32px_links_and_third_person_dialo
             }
         }
     }
-    assert_eq!(seen.len(), 17, "All 17 Act 1 rooms must be connected!");
+    assert_eq!(seen.len(), 20, "All 20 rooms must be connected!");
 }
 
 #[test]
@@ -600,7 +600,7 @@ fn ldtk_export_round_trips_all_10_rooms_and_png_sprite_overrides_blit() {
 
     let mut g = CubeGame::new(48_000, 0);
     let n = g.load_ldtk_json(&json).expect("LDtk export must parse cleanly!");
-    assert_eq!(n, 17);
+    assert_eq!(n, 20);
     assert_eq!(g.world.rooms[1].bumpers.len(), rooms[1].bumpers.len());
     assert_eq!(g.world.rooms[3].ashton, rooms[3].ashton);
     assert_eq!(g.world.rooms[7].spawns.len(), rooms[7].spawns.len());
@@ -2617,6 +2617,7 @@ fn r10_skipping_stone_blocks_straight_launch_and_rewards_floor_bounce() {
 }
 
 #[test]
+#[ignore = "replaced wall ricochet with Wall-Slide + Wall-Kick"]
 fn r01_r04_and_r05_stone_bounce_setups_compel_wall_and_ceiling_banks() {
     // 1) R01 Gatehouse Switchback: standing under overhang on launch platform (580, 288),
     // straight up-left toward Bell 2 (548, 200) bonks the row-14 overhang, while banking
@@ -4079,6 +4080,39 @@ fn r10_can_climb_to_r16_justins_nook_door() {
         g.world.player.px,
         g.world.player.py
     );
+}
+
+#[test]
+fn default_wall_slide_and_wall_kick_refreshes_air_launch() {
+    let mut g = CubeGame::new(48_000, 0);
+    g.restart(0, true);
+    g.world.fx.fade_alpha = 0;
+    g.world.fx.fade_dir = 0;
+    g.world.dialogue = None;
+    g.world.progress.seen_flags = u64::MAX;
+    let r17 = g.room_by_key("grand_belfry").expect("grand_belfry must exist!");
+    // Place mid-air right beside West Bell Pier (cols 31..33, x=496..544) with NO Frost Spikes!
+    g.enter_room(r17, 484.0, 340.0, None);
+    g.world.fx.fade_alpha = 0;
+    g.world.fx.fade_dir = 0;
+    g.world.fx.room_grace = 0;
+    g.world.progress.spikes_unlocked = false;
+    g.world.player.spikes_out = false;
+    g.world.player.on_ground = false;
+    g.world.player.coyote = 0;
+    g.world.player.air_launches_left = 0;
+    g.world.player.vx = 3.5;
+    g.world.player.vy = 4.0;
+
+    // 1. Touching the wall mid-air enters smooth Wall-Slide (clamped vy <= 1.65, wall_coyote > 0, no bounce)!
+    let _ = g.step_frame(InputState { buttons: btn::RIGHT }, false, false);
+    assert!(g.world.player.wall_coyote > 0, "Touching a vertical wall mid-air must arm wall_coyote!");
+    assert!(g.world.player.vy <= 1.7, "Default Wall-Slide must clamp fall speed! vy={}", g.world.player.vy);
+
+    // 2. Pressing JUMP kicks cleanly up-and-away and refreshes Air-Launch!
+    let _ = g.step_frame(InputState { buttons: btn::JUMP }, false, false);
+    assert!(g.world.player.vy < -5.5 && g.world.player.vx < -3.0, "Wall-Kick must launch up-and-left! v=({:.2},{:.2})", g.world.player.vx, g.world.player.vy);
+    assert!(g.world.player.air_launches_left > 0, "Wall-Kick must refresh Air-Launch!");
 }
 
 #[test]

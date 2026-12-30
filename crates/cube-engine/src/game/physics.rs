@@ -177,10 +177,24 @@ impl CubeGame {
         let wall_side = if push_dir < 0.0 { 1 } else { -1 };
         if self.world.player.spikes_out && !was_ground {
             self.stick_to_wall(wall_side);
-        } else if self.world.player.slide_timer > 0 && self.world.player.wall_hit_cd == 0 {
-            self.ricochet_x(push_dir);
+        } else if !was_ground {
+            // Default Wall-Slide: smooth, controlled frosty descent + generous Wall-Kick window!
+            // (Zero surprise pinball bounce knocking you backward off pillars.)
+            self.world.player.vx = 0.0;
+            self.world.player.slide_timer = 0;
+            self.world.player.skating = false;
+            self.world.player.last_wall = wall_side;
+            self.world.player.wall_coyote = 8;
+            if self.world.player.vy > 1.65 {
+                self.world.player.vy = 1.65;
+            }
+            if self.world.tick % 6 == 0 {
+                let wx = self.world.player.px + wall_side as f32 * HALF_W;
+                self.spawn_dust(wx, self.world.player.py - 10.0, -wall_side as f32 * 0.4, 1);
+            }
         } else {
             self.world.player.vx = 0.0;
+            self.world.player.slide_timer = 0;
             self.world.player.skating = false;
         }
     }
@@ -772,17 +786,10 @@ impl CubeGame {
                     }
                     pts.push((px, py - 12.0, true));
                     break;
-                } else if sim_slide_timer > 0 && sim_wall_cd == 0 {
-                    vx = Self::compute_wall_ricochet(push_dir, vx);
-                    sim_facing_right = push_dir > 0.0;
-                    sim_slide_timer = (sim_slide_timer + 6).min(SLIDE_FRAMES);
-                    sim_wall_cd = 6;
-                    bounced = true;
-                    if bounce_pt.is_none() {
-                        bounce_pt = Some((px - push_dir * HALF_W, py - 12.0));
-                    }
                 } else {
-                    vx = 0.0;
+                    // Plain walls stop cleanly into Wall-Slide (matches live physics 1:1!)
+                    pts.push((px, py - 12.0, false));
+                    break;
                 }
             }
 

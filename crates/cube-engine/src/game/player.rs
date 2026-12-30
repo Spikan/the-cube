@@ -233,11 +233,15 @@ impl CubeGame {
                 self.audio.trigger(Sfx::UiCancel);
             } else {
                 if self.world.player.coyote == 0 && active_wall == -1 {
-                    self.world.player.vx = walk_spd + 1.85;
+                    self.world.player.vx = walk_spd + 1.45;
                     self.world.player.facing_right = true;
+                    self.world.player.slide_cd = 0;
+                    self.world.player.air_launches_left = self.max_air_launches();
                 } else if self.world.player.coyote == 0 && active_wall == 1 {
-                    self.world.player.vx = -(walk_spd + 1.85);
+                    self.world.player.vx = -(walk_spd + 1.45);
                     self.world.player.facing_right = false;
+                    self.world.player.slide_cd = 0;
+                    self.world.player.air_launches_left = self.max_air_launches();
                 }
                 if self.world.player.skating && self.world.player.on_ground && self.world.player.vx.abs() > 3.2 && self.world.tick % 3 == 0 {
                     self.spawn_dust(
