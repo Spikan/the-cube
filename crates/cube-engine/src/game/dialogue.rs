@@ -197,7 +197,7 @@ impl CubeGame {
             return;
         }
         let cur = self.world.cur_room;
-        if self.world.rooms[cur].key != "silent_narthex" {
+        if self.world.rooms[cur].key != "grand_belfry" {
             return;
         }
         if let Some((mx, my)) = self.world.rooms[cur].merchant {
@@ -224,15 +224,15 @@ impl CubeGame {
         if self.world.dialogue.is_some()
             || self.world.mode != crate::types::Mode::Playing
             || self.world.fx.fade_alpha > 40
-            || self.world.rooms[self.world.cur_room].key != "frost_causeway"
+            || self.world.rooms[self.world.cur_room].key != "glacier_run"
             || (self.world.progress.seen_flags & SEEN_R00_INTRO) != 0
             || !self.world.menu.pending_r00_intro
         {
             return false;
         }
         let cur = self.world.cur_room;
-        let ax = 908.0;
-        let ground_y = 240.0;
+        let ax = 1812.0;
+        let ground_y = 528.0;
         let settle_cube = |p: &mut crate::types::PlayerState| {
             p.vx = 0.0;
             p.skating = false;
@@ -272,7 +272,7 @@ impl CubeGame {
         };
         match self.world.menu.r00_intro_stage {
             0 => {
-                if self.world.player.px >= 840.0 {
+                if self.world.player.px >= 1740.0 {
                     self.world.menu.r00_intro_stage = 1;
                     self.world.menu.r00_ashton_y = -24.0;
                     settle_cube(&mut self.world.player);
@@ -304,7 +304,7 @@ impl CubeGame {
                 // Physically push The Cube back slightly across the causeway snow!
                 self.world.rooms[cur].ashton = Some((ax, ground_y));
                 settle_cube(&mut self.world.player);
-                let target_px = 844.0;
+                let target_px = 1744.0;
                 if self.world.player.px > target_px {
                     self.world.player.px = (self.world.player.px - 4.0).max(target_px);
                     self.spawn_dust(self.world.player.px, self.world.player.py, 1.0, 2);

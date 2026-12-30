@@ -43,7 +43,7 @@
   },
   "tablets": [
     {
-      "room_key": "frost_causeway",
+      "room_key": "glacier_run",
       "flag_bit": 0,
       "inscription": "Pilgrim, turn back. Hot ash drifts up from the First Kiln.",
       "cube_lines": [
@@ -53,31 +53,32 @@
       ]
     },
     {
-      "room_key": "belfry_shaft",
+      "room_key": "grand_belfry",
       "flag_bit": 1,
-      "inscription": "Only those clad in rime-thorns may scale the High Spire Flue.",
-      "cube_lines": [
-        "Super smooth walls going straight up? The Cube slid right back down, uh yeah.",
-        "Needs pointy ice spikes to climb that. Like a tactical ladder, yeah?",
-        "Um, something cold is glowing behind that left door. Good vibes, yeah."
-      ]
-    },
-    {
-      "room_key": "cryo_sanctuary",
-      "flag_bit": 2,
-      "inscription": "Drink of the Cryo Font, that thy frost endure the ash.",
+      "inscription": "By decree of Archbishop BDB, drink of the Cryo Font and ring the cooling bells to lull the Kilns.",
       "cube_lines": [
         "Enemy birdbath secured. Um, feels awesome on The Cube's corners, uh yeah.",
-        "Wait, if this is the green room, where are the little triangle sandwiches?"
+        "Whoa, Archbishop BDB? What does BDB stand for, yeah? Um, Big Donut Baker? Yeah?",
+        "Either way, The Cube is still gonna ring the good bells, uh yeah."
       ]
     },
     {
-      "room_key": "kiln_threshold",
-      "flag_bit": 3,
-      "inscription": "Beyond waits the Belfry Keeper, sworn guardian of the bridge seal. Freeze time to thread his embers, and ring the Bells to shatter his poise.",
+      "room_key": "skybridge_gallery",
+      "flag_bit": 2,
+      "inscription": "Only those clad in rime-thorns may scale the High Spire Flue above.",
       "cube_lines": [
-        "Warning, hostile really big bell dude inbound. Shades are getting all foggy, yeah.",
-        "Okay Ashton, come out before The Cube gets toasted. Huge prank, uh yeah."
+        "Super smooth walls going straight up? The Cube slid right back down, uh yeah.",
+        "Needs pointy ice spikes to climb that. Like a tactical ladder, yeah?"
+      ]
+    },
+    {
+      "room_key": "ashen_undercroft",
+      "flag_bit": 3,
+      "inscription": "Below waits the Belfry Keeper, sworn guardian of the bridge seal. Master Bobakanoosh sealed the cooling flues, and even old friend Grickus grows restless in the heat.",
+      "cube_lines": [
+        "Warning, hostile really big bell dude below. Shades are getting all foggy, yeah.",
+        "Ooh, Master Bobakanoosh sounds like a cool DJ name, uh yeah.",
+        "And an old friend named Grickus? Ashton really splurged on the season finale cast, yeah?"
       ]
     },
     {
@@ -87,24 +88,6 @@
       "cube_lines": [
         "Big castle in the clouds! The Cube bets there is a giant trophy up there. Or a dog?",
         "Episode 1 complete! Okay Ashton, come on out with the cameras, uh yeah!"
-      ]
-    },
-    {
-      "room_key": "bell_foundry",
-      "flag_bit": 5,
-      "inscription": "By decree of Archbishop BDB, the cooling bells were cast here to lull the Kilns. When the Incident struck, the foundry froze and the molds cracked.",
-      "cube_lines": [
-        "Whoa, Archbishop BDB? What does BDB stand for, yeah? Um, Big Donut Baker? Yeah?",
-        "Either way, The Cube is still gonna ring the good bells, uh yeah."
-      ]
-    },
-    {
-      "room_key": "kiln_bridge_overlook",
-      "flag_bit": 6,
-      "inscription": "The bridge to Clockwork Keep fell when the Kilns woke. Master Bobakanoosh sealed the cooling flues, and even old friend Grickus grows restless in the heat.",
-      "cube_lines": [
-        "Ooh, Master Bobakanoosh sounds like a cool DJ name, uh yeah.",
-        "And an old friend named Grickus? Ashton really splurged on the season finale cast, yeah?"
       ]
     }
   ],
@@ -121,24 +104,24 @@
       ]
     },
     {
-      "room_key": "kiln_threshold",
+      "room_key": "ashen_undercroft",
       "flag_bit": null,
       "cond": "always",
       "lines": [
-        ["cube", "Um, Ashton, the big toaster guy is making this whole hallway real sweaty, yeah?"],
-        ["ashton", "He's not a toaster. If you're really going in, ring those bells to rattle his armor."],
-        ["ashton", "...And there's a cold core past that pit to the right if you want more punch."],
+        ["cube", "Um, Ashton, the big toaster guy downstairs is making this whole cavern real sweaty, yeah?"],
+        ["ashton", "He's not a toaster. If you're really dropping into the Chancel, ring those bells to rattle his armor."],
+        ["ashton", "...And there's a cold core up on that west terrace if you want more punch."],
         ["cube", "Ooh, a secret bonus prop! The Cube is definitely winning Prank'd today, uh yeah!"],
         ["ashton", "There is no trophy. Please just survive."]
       ]
     },
     {
-      "room_key": "cryo_sanctuary",
+      "room_key": "grand_belfry",
       "flag_bit": 0,
       "cond": "always",
       "lines": [
-        ["cube", "Hey! Ashton! Nice little chilly corner you got here, yeah?"],
-        ["ashton", "Oh no. You actually made it to the Font."],
+        ["cube", "Hey! Ashton! Nice giant bell cathedral you got here, yeah?"],
+        ["ashton", "Oh no. You actually made it into the Belfry."],
         ["cube", "Setting a whole church on fire to prank The Cube? Wild budget, uh yeah."],
         ["ashton", "I didn't touch the Kilns. There are no cameras. Please leave me alone."]
       ]
@@ -177,7 +160,7 @@
     {
       "room_key": null,
       "flag_bit": 4,
-      "cond": "visited_any:kiln_threshold,first_kiln",
+      "cond": "visited_any:ashen_undercroft,first_kiln",
       "lines": [
         ["cube", "Enemy picture of a mad bronze bell guy inbound! Um, is that your cousin, yeah?"],
         ["ashton", "That's the Belfry Keeper. He's supposed to keep the bridge sealed, and you're going to get yourself melted."],
@@ -187,7 +170,7 @@
     {
       "room_key": null,
       "flag_bit": 5,
-      "cond": "visited_at_least:6",
+      "cond": "visited_at_least:5",
       "lines": [
         ["cube", "Um, The Cube walked everywhere and still can't find the snack table? Did it move, yeah?"],
         ["ashton", "Because nobody invited you to this belfry, Cube."]

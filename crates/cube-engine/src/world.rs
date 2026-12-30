@@ -3,7 +3,7 @@
 //! Ashton, torches) are loaded directly from **`levels/world.ldtk`** — the single source of truth!
 
 use crate::ldtk::apply_ldtk_overrides;
-use crate::rooms::{Pedestal, RoomKind, RoomTile, ROOM_H, ROOM_W};
+use crate::rooms::{Pedestal, RoomKind, RoomTile};
 use crate::types::RuneTablet;
 
 /// Embedded single source of truth for world tiles, doors & entities (shared by desktop, web & tests!).
@@ -186,26 +186,14 @@ fn blank_room(
 
 pub fn build_world() -> Vec<WorldRoom> {
     let mut rooms = vec![
-        blank_room(0, "frost_causeway", "FROST CAUSEWAY", 1, -60, 26, 60, ROOM_H, RoomKind::Start),
-        blank_room(1, "silent_narthex", "SILENT NARTHEX", 2, 2, 19, 48, 24, RoomKind::Combat),
-        blank_room(2, "belfry_shaft", "BELFRY SHAFT", 2, 52, 19, ROOM_W, 54, RoomKind::Combat),
-        blank_room(3, "cryo_sanctuary", "CRYO SANCTUARY", 2, 20, 56, ROOM_W, ROOM_H, RoomKind::Start),
-        blank_room(4, "bell_rope_nave", "BELL-ROPE NAVE", 2, 84, 19, 64, 24, RoomKind::Combat),
-        blank_room(5, "soot_cistern", "SOOT CISTERN", 3, 84, 45, 64, 28, RoomKind::Combat),
-        blank_room(6, "kiln_threshold", "CHANCEL THRESHOLD", 4, 84, 75, ROOM_W, ROOM_H, RoomKind::Start),
-        blank_room(7, "first_kiln", "THE SUNKEN CHANCEL", 4, 20, 75, 62, 22, RoomKind::Boss),
-        blank_room(8, "cooling_flue", "COOLING FLUE", 3, -12, 56, ROOM_W, 41, RoomKind::Combat),
-        blank_room(9, "high_spire_overlook", "HIGH SPIRE OVERLOOK", 5, 43, 0, 48, ROOM_H, RoomKind::Treasure),
-        blank_room(10, "prism_cloister", "PRISM CLOISTER", 2, 93, 0, 55, ROOM_H, RoomKind::Treasure),
-        blank_room(11, "ember_gauntlet", "EMBER GAUNTLET", 4, 116, 75, 32, ROOM_H, RoomKind::Combat),
-        blank_room(12, "bell_foundry", "THE BELL FOUNDRY", 2, 150, 26, ROOM_W, ROOM_H, RoomKind::Start),
-        blank_room(13, "kiln_bridge_overlook", "THE KILN BRIDGE", 4, 150, 52, 40, ROOM_H, RoomKind::Start),
-        blank_room(14, "chime_courtyard", "CHIME COURTYARD", 2, 2, -11, 39, 28, RoomKind::Start),
-        blank_room(15, "glacier_run", "GLACIER RUN", 1, -158, 11, 96, 32, RoomKind::Start),
-        blank_room(16, "justins_nook", "JUSTIN'S PERCH", 2, 150, -7, 60, 24, RoomKind::Treasure),
-        blank_room(17, "grand_belfry", "THE GRAND BELFRY", 2, 192, 29, 110, 40, RoomKind::Combat),
-        blank_room(18, "skybridge_gallery", "SKYBRIDGE GALLERY", 5, 304, 18, 100, 28, RoomKind::Combat),
-        blank_room(19, "ashen_undercroft", "ASHEN UNDERCROFT", 4, 304, 48, 100, 24, RoomKind::Combat),
+        blank_room(0, "glacier_run", "GLACIER DESCENT", 1, 0, 18, 120, 35, RoomKind::Start),
+        blank_room(1, "grand_belfry", "THE GRAND BELFRY", 2, 122, 13, 110, 40, RoomKind::Start),
+        blank_room(2, "skybridge_gallery", "SKYBRIDGE GALLERY", 5, 234, 2, 100, 28, RoomKind::Combat),
+        blank_room(3, "ashen_undercroft", "ASHEN UNDERCROFT", 4, 234, 32, 100, 28, RoomKind::Combat),
+        blank_room(4, "first_kiln", "THE SUNKEN CHANCEL", 4, 218, 62, 80, 26, RoomKind::Boss),
+        blank_room(5, "cooling_flue", "COOLING CHIMNEY", 3, 122, 55, 94, 37, RoomKind::Combat),
+        blank_room(6, "justins_nook", "JUSTIN'S PERCH", 2, 336, 2, 64, 24, RoomKind::Treasure),
+        blank_room(7, "high_spire_overlook", "HIGH SPIRE OVERLOOK", 5, 260, -20, 60, 20, RoomKind::Treasure),
     ];
 
     // Doors, room tiles, coordinates, and entities are loaded directly from
@@ -213,13 +201,11 @@ pub fn build_world() -> Vec<WorldRoom> {
 
     // Tablet placement anchors only — all inscription & Cube text lives in `dialogue/world.json`.
     const TABLET_DEFS: &[(&str, f32, f32, u8)] = &[
-        ("frost_causeway", 780.0, 240.0, 0),
-        ("belfry_shaft", 112.0, 832.0, 1),
-        ("cryo_sanctuary", 248.0, 240.0, 2),
-        ("kiln_threshold", 168.0, 240.0, 3),
-        ("high_spire_overlook", 240.0, 240.0, 4),
-        ("bell_foundry", 264.0, 240.0, 5),
-        ("kiln_bridge_overlook", 480.0, 240.0, 6),
+        ("glacier_run", 1680.0, 528.0, 0),
+        ("grand_belfry", 240.0, 608.0, 1),
+        ("skybridge_gallery", 896.0, 320.0, 2),
+        ("ashen_undercroft", 624.0, 400.0, 3),
+        ("high_spire_overlook", 336.0, 256.0, 4),
     ];
 
     const BOSS_DEFS: &[(&str, u8, &str)] = &[("first_kiln", 0, "THE BELFRY KEEPER")];

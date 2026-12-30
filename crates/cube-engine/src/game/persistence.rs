@@ -80,7 +80,7 @@ impl CubeGame {
         self.world.input.input_device = prev_dev;
         self.transition = None;
         self.audio.reset_music();
-        self.enter_room(0, 68.0, 144.0, None);
+        self.enter_room(0, 64.0, 128.0, None);
         if start_playing {
             self.world.fx.fade_alpha = 256;
             self.world.fx.fade_dir = -1;
@@ -168,8 +168,8 @@ impl CubeGame {
             let _ = crate::ldtk::apply_ldtk_overrides(&mut w.rooms, json);
         }
         if (w.progress.bosses_defeated & 1) != 0 {
-            if let Some(r6) = w.rooms.iter_mut().find(|r| r.key == "kiln_threshold") {
-                r6.ashton = None;
+            if let Some(r3) = w.rooms.iter_mut().find(|r| r.key == "ashen_undercroft") {
+                r3.ashton = None;
             }
         }
         let spawn_room = w.progress.shrine_room;
@@ -189,7 +189,7 @@ impl CubeGame {
     }
 
     pub(super) fn shrine_spawn_in(rooms: &[crate::world::WorldRoom], room_idx: usize) -> (f32, f32) {
-        rooms[room_idx].shrine.unwrap_or((68.0, 144.0))
+        rooms[room_idx].shrine.unwrap_or((64.0, 128.0))
     }
 
     pub fn has_power(&self, id: &str) -> bool {

@@ -764,7 +764,7 @@ impl CubeGame {
                     self.meta_dirty = true;
                     self.restart(0, true);
                     if let Some(glacier) = self.room_by_key("glacier_run") {
-                        self.enter_room(glacier, 64.0, 80.0, None);
+                        self.enter_room(glacier, 64.0, 128.0, None);
                     }
                     self.world.menu.pending_r00_intro = true;
                     self.world.fx.fade_alpha = 256;
