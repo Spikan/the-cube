@@ -2536,7 +2536,7 @@ fn math_check_r02_zigzag_r04_kicker_and_r11_bay3_prism() {
     let mut reached_vault = false;
     let mut b3_trace = Vec::new();
     for f in 0..160 {
-        let slide_held = (35..46).contains(&f);
+        let slide_held = (30..38).contains(&f);
         let btns = if g11.world.player.px >= 1044.0 && g11.world.player.px <= 1058.0 { btn::RIGHT | btn::JUMP } else { btn::RIGHT };
         let _ = g11.step_frame(InputState { buttons: btns }, slide_held, false);
         r11_hits = r11_hits.max(g11.world.player.bell_pitch_step);
@@ -4042,6 +4042,42 @@ fn pressing_jump_on_kicker_without_down_launches_cube() {
         "Pressing JUMP on KickerRight (without Down/Dash) MUST fire the ramp launch! vx={} vy={}",
         g.world.player.vx,
         g.world.player.vy
+    );
+}
+
+#[test]
+fn r10_can_climb_to_r16_justins_nook_door() {
+    let mut g = CubeGame::new(48_000, 0);
+    g.restart(0, true);
+    g.world.fx.fade_alpha = 0;
+    g.world.fx.fade_dir = 0;
+    g.world.dialogue = None;
+    g.world.progress.seen_flags = u64::MAX;
+    let r10 = g.room_by_key("prism_cloister").unwrap();
+    g.enter_room(r10, 720.0, 240.0, None);
+    g.world.fx.fade_alpha = 0;
+    g.world.fx.fade_dir = 0;
+    g.world.fx.room_grace = 0;
+
+    // Jump onto the mid-step platform (736..784, y=192) -> jump into Bell (760, 152) -> steer right into R16!
+    let mut reached_r16 = false;
+    for f in 0..180 {
+        let mut btns = if f < 16 { btn::RIGHT | btn::JUMP } else if f < 26 { 0 } else if f < 36 { btn::JUMP } else { btn::RIGHT };
+        if f >= 50 && g.world.player.on_ground && g.world.player.py > 140.0 {
+            btns |= btn::JUMP;
+        }
+        let _ = g.step_frame(InputState { buttons: btns }, false, false);
+        if g.world.rooms[g.world.cur_room].key == "justins_nook" {
+            reached_r16 = true;
+            break;
+        }
+    }
+    assert!(
+        reached_r16,
+        "Player must be able to climb R10's eastern Bell & ledges cleanly into R16 (justins_nook)! room={} pos=({:.1},{:.1})",
+        g.world.rooms[g.world.cur_room].key,
+        g.world.player.px,
+        g.world.player.py
     );
 }
 

@@ -472,28 +472,33 @@ impl CubeGame {
                 }
                 EnemyKind::KilnWarden => {
                     let enrage = e.hp <= e.max_hp / 2;
-                    let period = if enrage { 164 } else { 196 };
+                    let period = if enrage { 184 } else { 216 };
                     let cyc = e.timer % period;
-                    let swing_at = if enrage { 46 } else { 56 };
-                    let jump_at = if enrage { 114 } else { 136 };
-                    let bloom_at = if enrage { 148 } else { 176 };
+                    let swing_at = if enrage { 52 } else { 62 };
+                    let jump_at = if enrage { 126 } else { 148 };
+                    let bloom_at = if enrage { 164 } else { 194 };
+                    let tele_w = if enrage { 36 } else { 44 };
                     let radial_cycle = (e.timer / period) % 2 == 1;
 
                     if e.swing_timer > 0 {
                         e.swing_timer -= 1;
-                        // Heavy forward lunge that decelerates cleanly into the follow-through
+                        // Heavy forward lunge that decelerates cleanly into a readable follow-through
                         let dir = if e.facing_right { 1.0 } else { -1.0 };
                         let lunge = if e.swing_timer > 10 {
-                            if enrage { 4.2 } else { 3.4 }
+                            if enrage { 3.9 } else { 3.1 }
                         } else {
-                            e.vx.abs() * 0.72
+                            e.vx.abs() * 0.68
                         };
                         e.vx = dir * lunge;
+                        if e.swing_timer == 0 {
+                            // Clear recovery pause after cleave so the player gets a real punish window!
+                            e.slam_timer = if enrage { 18 } else { 26 };
+                        }
                         // Wide melee halberd cleave hitbox during active swing frames (14..=6)
                         if (6..=14).contains(&e.swing_timer) && self.world.player.hurt_timer == 0 && !sliding {
-                            let reach_x = e.x + dir * 40.0;
+                            let reach_x = e.x + dir * 38.0;
                             let reach_y = e.y - 24.0;
-                            if (px - reach_x).abs() < 34.0 && ((py - 12.0) - reach_y).abs() < 26.0 {
+                            if (px - reach_x).abs() < 32.0 && ((py - 12.0) - reach_y).abs() < 24.0 {
                                 hurt_player = true;
                             }
                         }
@@ -501,11 +506,11 @@ impl CubeGame {
                         e.boss_intent = 0;
                     } else {
                         e.facing_right = px >= e.x;
-                        e.boss_intent = if (swing_at - 34..swing_at).contains(&cyc) {
+                        e.boss_intent = if (swing_at - tele_w..swing_at).contains(&cyc) {
                             2 // Halberd Dash-Cleave telegraph ("RING!" to stagger!)
-                        } else if (jump_at - 34..jump_at).contains(&cyc) {
+                        } else if (jump_at - tele_w..jump_at).contains(&cyc) {
                             1 // Leaping Overhead Slam telegraph
-                        } else if radial_cycle && (bloom_at - 24..bloom_at).contains(&cyc) {
+                        } else if radial_cycle && (bloom_at - 28..bloom_at).contains(&cyc) {
                             3 // Punctuated Cathedral Bloom telegraph
                         } else {
                             0
@@ -523,10 +528,10 @@ impl CubeGame {
                             e.y = floor_y;
                             e.vy = 0.0;
                             e.vx *= 0.2;
-                            e.slam_timer = 14;
+                            e.slam_timer = if enrage { 20 } else { 28 };
                             slam_fx = Some((e.x, floor_y));
-                            // Punchy ground shockwave pair + clean upward ember arc
-                            let spd = if enrage { 2.75 } else { 2.2 };
+                            // Clean jumpable ground shockwave pair (no noisy upward spray blocking arena Bells!)
+                            let spd = if enrage { 2.55 } else { 2.05 };
                             for dir in [-1.0f32, 1.0f32] {
                                 shots.push(Projectile {
                                     x: e.x + dir * 20.0,
@@ -541,57 +546,37 @@ impl CubeGame {
                                     grazed: false,
                                 });
                             }
-                            let arc_n = if enrage { 5usize } else { 3usize };
-                            for k in 0..arc_n {
-                                let frac = k as f32 / (arc_n - 1) as f32;
-                                let a = -std::f32::consts::PI * (0.20 + 0.60 * frac);
-                                shots.push(Projectile {
-                                    x: e.x,
-                                    y: floor_y - 18.0,
-                                    vx: a.cos() * if enrage { 2.1 } else { 1.8 },
-                                    vy: a.sin() * if enrage { 2.1 } else { 1.8 },
-                                    damage: 1,
-                                    size: 5,
-                                    color: 0xFF9F43,
-                                    friendly: false,
-                                    life: 160,
-                                    grazed: false,
-                                });
-                            }
                         }
-                    } else if e.swing_timer == 0 && !e.telegraph {
+                    } else if e.swing_timer == 0 && e.slam_timer == 0 && !e.telegraph {
                         // Stalk deliberately toward The Cube between big swings
                         let step = if px >= e.x {
-                            if enrage { 1.05 } else { 0.80 }
+                            if enrage { 0.95 } else { 0.72 }
                         } else if enrage {
-                            -1.05
+                            -0.95
                         } else {
-                            -0.80
+                            -0.72
                         };
                         e.vx = step;
                     } else if e.swing_timer == 0 {
-                        e.vx *= 0.78;
+                        e.vx *= 0.75;
                     }
 
                     e.x = (e.x + e.vx).clamp(44.0, room_w - 44.0);
 
                     if cyc == swing_at && e.y >= floor_y {
                         // Unleash massive horizontal halberd cleave!
+                        // Phase 1 is pure readable melee; Phase 2 adds 1 crisp horizontal ember wave.
                         e.swing_timer = 20;
-                        let dir = if e.facing_right { 1.0 } else { -1.0 };
-                        let fan_half = if enrage { 2i32 } else { 1i32 };
-                        let base_ang = if dir > 0.0 { 0.0 } else { std::f32::consts::PI };
-                        for step_i in -fan_half..=fan_half {
-                            let off = step_i as f32 * 0.24;
-                            let spd = if enrage { 2.55 } else { 2.15 };
+                        if enrage {
+                            let dir = if e.facing_right { 1.0 } else { -1.0 };
                             shots.push(Projectile {
                                 x: e.x + dir * 28.0,
-                                y: e.y - 24.0,
-                                vx: (base_ang + off).cos() * spd,
-                                vy: (base_ang + off).sin() * spd,
+                                y: e.y - 22.0,
+                                vx: dir * 2.5,
+                                vy: 0.0,
                                 damage: 1,
-                                size: 6,
-                                color: if step_i == 0 { 0xFFF2A6 } else { 0xFF7B29 },
+                                size: 7,
+                                color: 0xFFF2A6,
                                 friendly: false,
                                 life: 135,
                                 grazed: false,
@@ -602,11 +587,11 @@ impl CubeGame {
                     } else if cyc == jump_at && e.y >= floor_y {
                         e.vy = -6.0;
                         e.vx = (if px < e.x { -1.0 } else { 1.0 })
-                            * if enrage { 2.6 } else { 2.05 };
+                            * if enrage { 2.45 } else { 1.95 };
                     } else if radial_cycle && cyc == bloom_at && e.y >= floor_y {
-                        // Crisp single cathedral ember bloom (10-way P1, 14-way P2)
-                        let n = if enrage { 14usize } else { 10usize };
-                        let spd = if enrage { 2.15 } else { 1.85 };
+                        // Clean, readable cathedral ember bloom (8-way P1, 10-way P2)
+                        let n = if enrage { 10usize } else { 8usize };
+                        let spd = if enrage { 1.95 } else { 1.65 };
                         for k in 0..n {
                             let a = k as f32 * (std::f32::consts::TAU / n as f32);
                             shots.push(Projectile {
