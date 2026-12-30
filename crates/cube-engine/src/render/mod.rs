@@ -1665,6 +1665,20 @@ impl CubeGame {
                     fill_rect(fb, a, sy, (b - a).max(1), 1, col);
                 }
             }
+            // Unmistakable Wall-Slide tell: bright cyan/white frost scrape bar + rising ice pips
+            // along the wall-contact edge whenever Wall-Kick is armed!
+            if !self.world.player.on_ground
+                && self.world.player.clinging_wall == 0
+                && self.world.player.wall_coyote > 0
+                && self.world.player.last_wall != 0
+            {
+                let wx = cube_sx + self.world.player.last_wall as i32 * 10;
+                radial_glow(fb, wx, cube_sy - 11, 11, 0x9DEFFF, 72);
+                fill_rect(fb, wx - 1, cube_sy - 20, 2, 18, 0x7CF3FF);
+                let pip_off = ((self.world.tick / 2) % 6) as i32;
+                fill_rect(fb, wx - 1, cube_sy - 6 - pip_off * 2, 2, 3, 0xFFFFFF);
+                fill_rect(fb, wx - 1, cube_sy - 14 - (pip_off % 3) * 2, 2, 2, 0xE6FCFF);
+            }
             if !self.sprites.blit_grid_bottom_center_transformed(
                 SpriteKey::Cube,
                 fb,

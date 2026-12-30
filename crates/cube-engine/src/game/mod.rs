@@ -1160,7 +1160,21 @@ impl CubeGame {
                     }
                     _ => 0.0,
                 };
-                if !self.world.player.on_ground
+                let wall_sliding = !self.world.player.on_ground
+                    && self.world.player.clinging_wall == 0
+                    && self.world.player.wall_coyote > 0;
+                if wall_sliding {
+                    // Finish current spin into the nearest 90° flat face parallel to the wall
+                    // (even sideways or upside-down!) so The Cube slaps flush against the wall!
+                    self.world.player.ang_vel = 0.0;
+                    let q = std::f32::consts::FRAC_PI_2;
+                    let snapped = (self.world.player.visual_angle / q).round() * q;
+                    let diff = snapped - self.world.player.visual_angle;
+                    self.world.player.visual_angle += diff * 0.48;
+                    if diff.abs() < 0.03 {
+                        self.world.player.visual_angle = snapped;
+                    }
+                } else if !self.world.player.on_ground
                     && self.world.player.clinging_wall == 0
                     && self.world.player.ang_vel.abs() > 0.015
                 {

@@ -4103,11 +4103,21 @@ fn default_wall_slide_and_wall_kick_refreshes_air_launch() {
     g.world.player.air_launches_left = 0;
     g.world.player.vx = 3.5;
     g.world.player.vy = 4.0;
+    // Arrive spinning nearly upside-down -> must snap flush parallel to the wall UPSIDE DOWN!
+    g.world.player.visual_angle = std::f32::consts::PI - 0.18;
+    g.world.player.ang_vel = 0.25;
 
     // 1. Touching the wall mid-air enters smooth Wall-Slide (clamped vy <= 1.65, wall_coyote > 0, no bounce)!
-    let _ = g.step_frame(InputState { buttons: btn::RIGHT }, false, false);
+    for _ in 0..5 {
+        let _ = g.step_frame(InputState { buttons: btn::RIGHT }, false, false);
+    }
     assert!(g.world.player.wall_coyote > 0, "Touching a vertical wall mid-air must arm wall_coyote!");
     assert!(g.world.player.vy <= 1.7, "Default Wall-Slide must clamp fall speed! vy={}", g.world.player.vy);
+    assert!(
+        (g.world.player.visual_angle - std::f32::consts::PI).abs() < 0.08,
+        "Wall-Slide must finish spin parallel to wall in current 90deg orientation (even upside down)! angle={}",
+        g.world.player.visual_angle
+    );
 
     // 2. Pressing JUMP kicks cleanly up-and-away and refreshes Air-Launch!
     let _ = g.step_frame(InputState { buttons: btn::JUMP }, false, false);

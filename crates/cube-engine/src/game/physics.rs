@@ -179,18 +179,25 @@ impl CubeGame {
             self.stick_to_wall(wall_side);
         } else if !was_ground {
             // Default Wall-Slide: smooth, controlled frosty descent + generous Wall-Kick window!
-            // (Zero surprise pinball bounce knocking you backward off pillars.)
+            // Finish any current spin cleanly into the nearest 90° flat face parallel to the wall!
+            let fresh_grab = self.world.player.wall_coyote == 0;
             self.world.player.vx = 0.0;
             self.world.player.slide_timer = 0;
             self.world.player.skating = false;
             self.world.player.last_wall = wall_side;
             self.world.player.wall_coyote = 8;
+            if fresh_grab {
+                self.world.player.squash = -0.18;
+            }
             if self.world.player.vy > 1.65 {
                 self.world.player.vy = 1.65;
             }
-            if self.world.tick % 6 == 0 {
+            if self.world.tick % 3 == 0 {
                 let wx = self.world.player.px + wall_side as f32 * HALF_W;
-                self.spawn_dust(wx, self.world.player.py - 10.0, -wall_side as f32 * 0.4, 1);
+                self.spawn_dust(wx, self.world.player.py - 10.0, -wall_side as f32 * 0.55, 1);
+                if self.world.tick % 6 == 0 {
+                    self.spawn_burst(wx, self.world.player.py - 14.0, 0xE6FCFF, 2);
+                }
             }
         } else {
             self.world.player.vx = 0.0;
@@ -240,19 +247,17 @@ impl CubeGame {
     const PRISM_SPD: f32 = 9.0;
 
     /// Pure 90-degree mirror reflection across a 45-degree Ice Prism (`/` or `\`),
-    /// shared by both live physics and the 360-degree Aim Preview.
+    /// locked strictly to pure cardinal axes (0°/90°/180°/270°) so every Prism shot is 100% predictable!
     pub(crate) fn reflect_prism(slash: bool, vx: f32, vy: f32) -> (f32, f32) {
-        let (mut rx, mut ry) = if slash { (-vy, -vx) } else { (vy, vx) };
-        // Snap near-cardinal reflections (~12 deg) cleanly onto the exact axis so slight
-        // horizontal-dash gravity droop never misses the upper Prism in dual-Prism shafts!
-        if rx.abs() < ry.abs() * 0.22 {
-            rx = 0.0;
-        } else if ry.abs() < rx.abs() * 0.22 {
-            ry = 0.0;
-        }
-        let mag = rx.hypot(ry).max(0.001);
+        // Snap incoming vector to its dominant cardinal axis first (eliminates unpredictable diagonal spray!)
+        let (cx, cy) = if vx.abs() >= vy.abs() {
+            (if vx >= 0.0 { 1.0 } else { -1.0 }, 0.0)
+        } else {
+            (0.0, if vy >= 0.0 { 1.0 } else { -1.0 })
+        };
+        let (rx, ry) = if slash { (-cy, -cx) } else { (cy, cx) };
         let spd = vx.hypot(vy).max(Self::PRISM_SPD);
-        (rx / mag * spd, ry / mag * spd)
+        (rx * spd, ry * spd)
     }
 
     /// Snap the Cube cleanly to a prism's axis while keeping its 20x24 hitbox
