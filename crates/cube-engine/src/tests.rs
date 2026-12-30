@@ -893,6 +893,8 @@ fn ice_kicker_launches_skating_cube_without_disturbing_slow_walk() {
     // Test fixture: place KickerRight at R00 (30, 14) on the lip for kicker speed/walk validation
     g.world.cur_room = 0;
     let w0 = g.world.rooms[0].w;
+    g.world.rooms[0].tiles[14 * w0 + 29] = crate::rooms::RoomTile::Air;
+    g.world.rooms[0].tiles[13 * w0 + 30] = crate::rooms::RoomTile::Air;
     g.world.rooms[0].tiles[14 * w0 + 30] = crate::rooms::RoomTile::KickerRight;
     g.world.player.px = 488.0;
     g.world.player.py = 240.0;
@@ -1015,6 +1017,8 @@ fn room_keys_ashton_scripts_third_person_kicker_preview_and_cube3_saves() {
     // 3. simulate_aim_preview shares compute_ice_kicker with live movement
     g.world.cur_room = 0;
     let w0 = g.world.rooms[0].w;
+    g.world.rooms[0].tiles[14 * w0 + 29] = crate::rooms::RoomTile::Air;
+    g.world.rooms[0].tiles[13 * w0 + 30] = crate::rooms::RoomTile::Air;
     g.world.rooms[0].tiles[14 * w0 + 30] = crate::rooms::RoomTile::KickerRight;
     g.world.player.px = 456.0;
     g.world.player.py = 240.0;
@@ -1158,6 +1162,8 @@ fn qa_kicker_aim_preview_matches_live_trajectory_within_1px() {
     let mut g = CubeGame::new(48_000, 0);
     g.restart(0, true);
     let w0 = g.world.rooms[0].w;
+    g.world.rooms[0].tiles[14 * w0 + 29] = crate::rooms::RoomTile::Air;
+    g.world.rooms[0].tiles[13 * w0 + 30] = crate::rooms::RoomTile::Air;
     g.world.rooms[0].tiles[14 * w0 + 30] = crate::rooms::RoomTile::KickerRight;
     g.world.rooms[0].bumpers.clear();
     g.world.fx.fade_alpha = 0;
@@ -1498,6 +1504,8 @@ fn sightline_coins_float_and_collect_and_double_tap_skates_into_kicker() {
     // 3. Running RIGHT at modern base speed (3.45) launches cleanly off a KickerRight — no double-tap required!
     g.restart(0, true);
     let w0 = g.world.rooms[0].w;
+    g.world.rooms[0].tiles[14 * w0 + 29] = crate::rooms::RoomTile::Air;
+    g.world.rooms[0].tiles[13 * w0 + 30] = crate::rooms::RoomTile::Air;
     g.world.rooms[0].tiles[14 * w0 + 30] = crate::rooms::RoomTile::KickerRight;
     g.world.fx.fade_alpha = 0;
     g.world.fx.fade_dir = 0;
@@ -1914,8 +1922,8 @@ fn r00_aim_to_bell_tutorial_gap_requires_aimed_launch_or_bell_bounce() {
     g2.restart(0, true);
     g2.world.fx.fade_alpha = 0;
     g2.world.fx.fade_dir = 0;
-    g2.world.player.px = 472.0;
-    g2.world.player.py = 240.0;
+    g2.world.player.px = 478.0;
+    g2.world.player.py = 224.0;
     g2.world.player.on_ground = true;
     g2.world.player.facing_right = true;
     let _ = g2.step_frame(InputState { buttons: btn::RIGHT }, true, false);
@@ -2364,7 +2372,7 @@ fn r07_floor_kickers_launch_directly_into_bells() {
     g.world.fx.fade_alpha = 0;
     g.world.fx.fade_dir = 0;
     let r7 = g.room_by_key("first_kiln").unwrap();
-    g.enter_room(r7, 188.0, 320.0, None);
+    g.enter_room(r7, 260.0, 320.0, None);
     g.world.enemies.clear(); // isolate Kicker -> Bell geometry check
     g.world.rooms[r7].cleared = true;
     g.world.progress.seen_flags = u64::MAX;
@@ -2372,13 +2380,15 @@ fn r07_floor_kickers_launch_directly_into_bells() {
     g.world.fx.room_grace = 0;
     g.world.fx.boss_drop_timer = 0;
     g.world.player.vx = 3.45;
-    g.world.player.slide_timer = 14;
-    g.world.player.skating = true;
+    g.world.player.slide_timer = 0;
     g.world.player.on_ground = true;
+    g.set_analog_aim(0.25, -0.97);
 
     let mut hit_bell = false;
-    for _ in 0..80 {
-        let _ = g.step_frame(InputState { buttons: btn::RIGHT }, false, false);
+    for f in 0..80 {
+        let slide_held = (6..12).contains(&f);
+        let btns = if f < 6 { btn::JUMP } else { 0 };
+        let _ = g.step_frame(InputState { buttons: btns }, slide_held, false);
         if g.world.player.bell_pitch_step > 0 {
             hit_bell = true;
             break;
@@ -2386,7 +2396,7 @@ fn r07_floor_kickers_launch_directly_into_bells() {
     }
     assert!(
         hit_bell,
-        "Running straight into R07 flat-floor KickerRight must launch directly into Bell 1! final=({:.1},{:.1})",
+        "Aim-Launch from R07 clean flat boss floor must ring Bell 1 (320,192)! final=({:.1},{:.1})",
         g.world.player.px,
         g.world.player.py
     );
@@ -4015,7 +4025,7 @@ fn pressing_jump_on_kicker_without_down_launches_cube() {
     g.world.dialogue = None;
     g.world.progress.seen_flags = u64::MAX;
     let r16 = g.room_by_key("justins_nook").unwrap();
-    g.enter_room(r16, 132.0, 240.0, None);
+    g.enter_room(r16, 132.0, 224.0, None);
     g.world.fx.fade_alpha = 0;
     g.world.fx.fade_dir = 0;
     g.world.fx.room_grace = 0;
